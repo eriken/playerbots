@@ -2445,7 +2445,9 @@ std::list<std::string> PlayerbotHolder::HandleRunTest(Player* master, const std:
         }
     }
 
-    if (maxTests && matchingTests.size() > maxTests)
+    // A count picks that many random tests to run; on a list ("?<namepart> <count>") it raises the
+    // line limit instead, and the list keeps its order.
+    if (maxTests && !listTests && matchingTests.size() > maxTests)
     {
         std::shuffle(matchingTests.begin(), matchingTests.end(), *GetRandomGenerator());
         matchingTests.resize(maxTests);
@@ -2477,10 +2479,11 @@ std::list<std::string> PlayerbotHolder::HandleRunTest(Player* master, const std:
     if (listTests)
     {
         messages.push_back("Tests matching '" + param + "':");
+        const size_t listLimit = maxTests ? maxTests : maxListLines;
         size_t shown = 0;
         for (const auto& test : matchingTests)
         {
-            if (shown >= maxListLines)
+            if (shown >= listLimit)
                 break;
             messages.push_back("  " + test);
             ++shown;
@@ -2489,7 +2492,7 @@ std::list<std::string> PlayerbotHolder::HandleRunTest(Player* master, const std:
         if (matchingTests.size() > shown)
         {
             std::ostringstream out;
-            out << "... " << (matchingTests.size() - shown) << " more tests not shown. Add [count] to limit, e.g. '.rndbot runtest " << testNamePart << " 20'.";
+            out << "... " << (matchingTests.size() - shown) << " more tests not shown. Add [count] to show more, e.g. '.rndbot runtest ?" << testNamePart << " 2000'.";
             messages.push_back(out.str());
         }
 
