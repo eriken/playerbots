@@ -657,9 +657,40 @@ TestResult CommandSetupPull::Execute(const std::string& params, Player* bot,
 
     bot->SetSelectionGuid(target->GetObjectGuid());
     bot->Attack(target, true);
-    // Make the boss attack the bot too (prevents evade)
+
+    // Make the boss attack someone too (prevents evade). Outside GM mode that is the fight pull, and
+    // the opener goes to the party's tank, as when a tank pulls, instead of a host that may be a
+    // mage with 370 health (level 23) and whose death ends the test.
+    // A tank is matched by spec too (IsTank(.., false)): the tank strategy is only on in combat. With
+    // no tank in the party, the member with the most health takes the opener, if it has more than the host.
+    Unit* opener = bot;
+    if (!bot->IsGameMaster())
+    {
+        if (Group* group = bot->GetGroup())
+        {
+            Player* tank = nullptr;
+            Player* sturdiest = nullptr;
+            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+            {
+                Player* member = ref->getSource();
+                if (!member || member == bot || !member->IsInWorld() || !member->IsAlive() ||
+                    member->GetMapId() != bot->GetMapId())
+                    continue;
+                if (!tank && PlayerbotAI::IsTank(member, false))
+                    tank = member;
+                if (!sturdiest || member->GetMaxHealth() > sturdiest->GetMaxHealth())
+                    sturdiest = member;
+            }
+            if (tank)
+                opener = tank;
+            else if (sturdiest && sturdiest->GetMaxHealth() > bot->GetMaxHealth())
+                opener = sturdiest;
+        }
+    }
+    if (opener != bot)
+        sLog.outString("[TestAction] pull: %s opens on %s (%u health)", target->GetName(), opener->GetName(), opener->GetMaxHealth());
     if (target->AI())
-        target->AI()->AttackStart(bot);
+        target->AI()->AttackStart(opener);
     // Disable leashing so the boss doesn't evade
     target->GetCombatManager().SetLeashingDisable(true);
     ctx.focusMobEntry = entryId;
