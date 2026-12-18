@@ -517,6 +517,10 @@ void TestRegistry::GenerateBossReachTest()
         "teleport $(instance_entry)",
         // BL-42 follow-up: see instanceGroupTemplate - abort honestly on a short group.
         "teleport group expect=$(group_size)",
+        // Without a destination yet, a leader's travel or rpg AI can pick an errand outside during the wait:
+        // half of the Horde leaders left Ragefire Chasm for Orgrimmar. "set destination" turns travel to
+        // the boss back on.
+        "party strategy nc -travel,-rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump",
         "wait 10",
         "$(start_command)",
         "set destination $(boss_destination)",
