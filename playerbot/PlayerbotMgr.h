@@ -66,7 +66,7 @@ public:
     bool DeleteBot(ObjectGuid guid, bool allowInstant = true);
     void DeleteBotDeferred(ObjectGuid guid, bool allowInstant = true);
 #ifdef GenerateBotTests
-    void DepositTestResult(const std::string& testName, const std::string& result);
+    void DepositTestResult(const std::string& testName, const std::string& result, const std::string& hostName = "");
 #endif
 
     std::list<std::string> HandleGroup(Player* master, const std::string param, AccountTypes security);
@@ -110,6 +110,7 @@ protected:
         uint8 retry = 0;
         uint32 gateSkips = 0;
         time_t started = 0;
+        std::string hostName; // the host bot of the attempt in flight, so its verdict comes back to this entry
     };
 
     uint32 GetUnfinishedTestCount();

@@ -2350,6 +2350,8 @@ std::list<std::string> PlayerbotHolder::HandleRunTest(Player* master, const std:
                 std::string extra;
                 if (pt.pending && pt.started)
                     extra = " age=" + std::to_string(time(nullptr) - pt.started) + "s";
+                if (pt.pending && !pt.hostName.empty())
+                    extra += " host=" + pt.hostName;
                 else if (pt.gateSkips)
                     extra = " skips=" + std::to_string(pt.gateSkips);
                 messages.push_back(std::string("  ") + state + " x" + std::to_string(pt.retry) + " " + res + extra + " " + pt.testName);
@@ -2631,11 +2633,13 @@ void PlayerbotHolder::UpdatePendingTests(uint32 elapsed)
         std::list<std::string> createMsgs = HandleCreate(nullptr, createParams, SEC_PLAYER);
 
         bool created = false;
+        std::string hostName;
         for (auto const& msg : createMsgs)
         {
             if (msg.find("Bot created: ") == 0)
             {
                 created = true;
+                hostName = msg.substr(std::string("Bot created: ").size());
                 break;
             }
         }
@@ -2643,6 +2647,7 @@ void PlayerbotHolder::UpdatePendingTests(uint32 elapsed)
         if (created)
         {
             pt.pending = true;
+            pt.hostName = hostName;
             pt.started = time(nullptr);
             activeTestBots += newTestBotCount;
         }
@@ -2691,18 +2696,27 @@ void PlayerbotHolder::QueueWatchReport()
         sLog.outString("[TestQueue] waiting=%u in-flight=%u finished=%u (pending tests not starting)", waiting, inflight, finished);
 }
 
-void PlayerbotHolder::DepositTestResult(const std::string& testName, const std::string& result)
+void PlayerbotHolder::DepositTestResult(const std::string& testName, const std::string& result, const std::string& hostName)
 {
     std::lock_guard<std::mutex> lock(testResultsMutex);
+
+    // The entry whose attempt this host bot runs. Matching on the name alone credited a verdict to the
+    // first in-flight entry of that name, so repeats of one test took each other's results and the
+    // entry left over was a different attempt than the one still running.
+    bool hostKnown = false;
+    for (const auto& pt : pendingTests)
+        if (pt.pending && !pt.completed && pt.testName == testName && !hostName.empty() && pt.hostName == hostName)
+            hostKnown = true;
 
     for (auto& pt : pendingTests)
     {
         if (!pt.pending)
             continue;
 
-        if (pt.testName == testName && !pt.completed)
+        if (pt.testName == testName && !pt.completed && (!hostKnown || pt.hostName == hostName))
         {
             pt.pending = false;
+            pt.hostName.clear();
             if (result == "ABORT") //Failed this time but might work next time.
             {
                 pt.result = result;

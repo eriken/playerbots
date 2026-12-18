@@ -496,7 +496,7 @@ void TestAction::ReportResult()
 
 #ifdef GenerateBotTests 
     if (ai->GetHolder())
-        ai->GetHolder()->DepositTestResult(ctx.testName, resultStr);
+        ai->GetHolder()->DepositTestResult(ctx.testName, resultStr, bot->GetName());
 #endif
 
     DeactivateStrategy();
