@@ -531,6 +531,25 @@ bool InterruptCurrentSpellAction::Execute(Event& event)
     return interrupted;
 }
 
+bool ResurrectPartyMemberAction::Execute(Event& event)
+{
+    // A bot that follows the dead target (its leader) counts as moving as long as it follows, and stopping
+    // does not end the following, so the cast would fail every time. End it and face the body first.
+    if (Unit* target = GetTarget())
+    {
+        if (sServerFacade.isMoving(bot) || bot->GetMotionMaster()->GetCurrentMovementGeneratorType() == FOLLOW_MOTION_TYPE)
+        {
+            bot->GetMotionMaster()->Clear();
+            ai->StopMoving();
+        }
+
+        if (!sServerFacade.IsInFront(bot, target, sPlayerbotAIConfig.sightDistance, CAST_ANGLE_IN_FRONT))
+            sServerFacade.SetFacingTo(bot, target);
+    }
+
+    return CastSpellAction::Execute(event);
+}
+
 Unit* CastSpellTargetAction::GetTarget()
 {
     // Check for assigned targets

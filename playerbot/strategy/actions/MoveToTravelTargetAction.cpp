@@ -7,6 +7,7 @@
 #include "MotionGenerators/PathFinder.h"
 #include "playerbot/TravelMgr.h"
 #include "playerbot/strategy/values/FreeMoveValues.h"
+#include "playerbot/strategy/values/GroupValues.h"
 #include <iomanip>
 
 using namespace ai;
@@ -30,6 +31,27 @@ bool MoveToTravelTargetAction::Execute(Event& event)
     WorldPosition location = *target->GetPosition();
     
     Group* group = bot->GetGroup();
+
+    // Don't lead the party on while one of its dead is about to be resurrected
+    if (ai->IsGroupLeader() && !bot->IsInCombat())
+    {
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->getSource();
+            if (!member || member->GetMapId() != bot->GetMapId() || !CanGroupResurrect(member))
+                continue;
+
+            ai->TellDebug(ai->GetMaster(), "Waiting for " + std::string(member->GetName()) + " to be resurrected", "debug travel");
+
+            if (bot->IsMoving())
+                ai->StopMoving();
+
+            target->SetExpireIn(target->GetTimeLeft() + 1000);
+            SetDuration(1000);
+            return true;
+        }
+    }
+
     if (ai->IsGroupLeader() && !urand(0, 1) && !bot->IsInCombat())
     {        
         for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())

@@ -3,6 +3,11 @@
 
 namespace ai
 {
+    // Whether a dead, unreleased player in a dungeon has a living group member there who can resurrect
+    // it, or already has an offer. A druid counts only with Rebirth ready and in combat, where bots cast
+    // it, or still casting when the combat has just ended.
+    bool CanGroupResurrect(Player* dead);
+
     class GroupMembersValue : public ObjectGuidListCalculatedValue
     {
     public:

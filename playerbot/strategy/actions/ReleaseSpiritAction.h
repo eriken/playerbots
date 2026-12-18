@@ -6,6 +6,7 @@
 #include "playerbot/strategy/values/LastMovementValue.h"
 #include "ReviveFromCorpseAction.h"
 #include "playerbot/TravelMgr.h"
+#include "playerbot/strategy/values/GroupValues.h"
 
 namespace ai
 {
@@ -83,6 +84,9 @@ namespace ai
             if (bot->GetCorpse())
                 return false;
 
+            if (IsWaitingForResurrect())
+                return false;
+
 #ifndef MANGOSBOT_ZERO
             if (bot->InArena())
                 return false;
@@ -117,6 +121,34 @@ namespace ai
 
             return false;
         }
+
+    private:
+        // Gives the group's resurrector time, but not forever: it may be stuck or out of reach. The
+        // time starts over while anyone in the dungeon group is still fighting.
+        bool IsWaitingForResurrect()
+        {
+            if (!CanGroupResurrect(bot))
+                return false;
+
+            const time_t now = time(nullptr);
+            bool inCombat = false;
+            for (GroupReference* ref = bot->GetGroup()->GetFirstMember(); ref; ref = ref->next())
+            {
+                Player* member = ref->getSource();
+                if (member && member->IsInWorld() && member->GetMap() == bot->GetMap() && member->IsAlive() && member->IsInCombat())
+                    inCombat = true;
+            }
+
+            // A gap since the last check means this is another death
+            if (inCombat || now - lastWaitCheck > 10)
+                waitStart = now;
+            lastWaitCheck = now;
+
+            return now - waitStart < 3 * MINUTE;
+        }
+
+        time_t waitStart = 0;
+        time_t lastWaitCheck = 0;
     };
 
     class RepopAction : public SpiritHealerAction 
@@ -213,6 +245,9 @@ namespace ai
 
         virtual bool isUseful() override
         {
+            if (CanGroupResurrect(bot))
+                return false;
+
             if (bot->InBattleGround())
                 return false;
 

@@ -6,6 +6,36 @@
 
 using namespace ai;
 
+bool ai::CanGroupResurrect(Player* dead)
+{
+    if (!dead || dead->IsAlive() || dead->HasFlag(PLAYER_FLAGS, PLAYER_FLAGS_GHOST) || !dead->IsInWorld() || !dead->GetMap()->IsDungeon())
+        return false;
+
+    Group* group = dead->GetGroup();
+    if (!group)
+        return false;
+
+    if (dead->isRessurectRequested())
+        return true;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->getSource();
+        if (!member || !member->IsInWorld() || member->GetMap() != dead->GetMap() || !member->IsAlive())
+            continue;
+
+        // Resurrection, Redemption, Ancestral Spirit (first ranks)
+        if (member->HasSpell(2006) || member->HasSpell(7328) || member->HasSpell(2008))
+            return true;
+
+        // Rebirth
+        if ((member->IsInCombat() || member->IsNonMeleeSpellCasted(false)) && member->HasSpell(20484) && member->IsSpellReady(20484))
+            return true;
+    }
+
+    return false;
+}
+
 std::list<ObjectGuid> GroupMembersValue::Calculate()
 {
     std::list<ObjectGuid> members;
