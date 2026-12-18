@@ -389,7 +389,7 @@ void TestRegistry::GenerateBossEncounterTest()
         "monitor mob $(boss_entry) is dead => pass \"Boss $(boss_name) killed\"",
         "monitor time > $(timeout_s) => fail \"Timeout: boss not killed after <time elapsed>\"",
         "monitor party wiped => fail \"Party wiped on $(boss_name)\"",
-        "monitor bot dead => abort \"Bot died: released to graveyard and timed out in revive\"",
+        "monitor bot dead => abort \"Bot died: the test's host died in the fight\"",
         "monitor not on map $(instance_entry) => abort \"Bot left instance map\"",
         "monitor group size < $(group_size) => abort \"Group dissolved\"",
         "mgroup size=$(group_size) gear=best",

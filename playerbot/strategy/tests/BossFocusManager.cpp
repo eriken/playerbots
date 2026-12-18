@@ -163,9 +163,9 @@ void BossFocusManager::LogObserveStatus()
             targetInfo += focusDetail.str();
         }
 
-        sLog.outString("[TestAction] Bot %s observing test %s, elapsed %us, monitors: %u, alive: %s, map: %u, combat: %s, target: %s",
+        sLog.outString("[TestAction] Bot %s observing test %s, elapsed %us, monitors: %u, alive: %s, hp: %u/%u, map: %u, combat: %s, target: %s",
             bot->GetName(), ctx.testName.c_str(), elapsed,
-            (uint32)ctx.monitors.size(), bot->IsAlive() ? "yes" : "no",
+            (uint32)ctx.monitors.size(), bot->IsAlive() ? "yes" : "no", bot->GetHealth(), bot->GetMaxHealth(),
             bot->GetMapId(), bot->IsInCombat() ? "yes" : "no", targetInfo.c_str());
         lastObserveLogTime = now;
     }
