@@ -67,6 +67,19 @@ namespace ai
         uint32 partyXpStart = 0;
         bool partyXpCaptured = false;
 
+        // Each party member's state on the last tick, to log deaths and revivals. A dead player has no
+        // attackers any more, so what it was up against has to come from the tick before.
+        struct MemberLife
+        {
+            bool alive = true;
+            uint32 diedAt = 0;
+            uint32 health = 0;
+            uint32 maxHealth = 0;
+            bool inMagma = false;
+            std::string attackers;
+        };
+        std::map<ObjectGuid, MemberLife> partyLife;
+
         // Every dead creature GUID the "dead mobs" monitor has ever observed this run. Counted
         // cumulatively per unique GUID because corpses despawn on loot - a "6 corpses at once"
         // snapshot rarely happens in sparse-start instances even under heavy killing.

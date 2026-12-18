@@ -142,7 +142,10 @@ void BossFocusManager::LogObserveStatus()
         uint32 elapsed = (now - ctx.testStartTime) / 1000;
 
         std::string targetInfo = "no target";
-        if (Unit* target = bot->GetVictim())
+        Unit* target = bot->GetVictim();
+        if (!target && ctx.focusMobGuid)
+            target = bot->GetMap()->GetCreature(ctx.focusMobGuid);
+        if (target)
         {
             float hpPct = target->GetHealthPercent();
             std::ostringstream targetDetail;
@@ -163,20 +166,44 @@ void BossFocusManager::LogObserveStatus()
             targetInfo += focusDetail.str();
         }
 
-        sLog.outString("[TestAction] Bot %s observing test %s, elapsed %us, monitors: %u, alive: %s, hp: %u/%u, map: %u, combat: %s, target: %s",
+        uint32 members = 0, alive = 0, fighting = 0;
+        std::ostringstream party;
+        if (Group* group = bot->GetGroup())
+        {
+            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+            {
+                Player* member = ref->getSource();
+                if (!member)
+                    continue;
+                ++members;
+                if (!member->IsAlive())
+                    continue;
+                ++alive;
+                if (member->IsInCombat())
+                    ++fighting;
+            }
+        }
+        party << alive << "/" << members << " alive, " << fighting << " in combat";
+        if (ctx.destinationPosition && ctx.destinationPosition.getMapId() == bot->GetMapId())
+            party << ", goal " << int(WorldPosition(bot).distance(ctx.destinationPosition)) << " yd";
+
+        sLog.outString("[TestAction] Bot %s observing test %s, elapsed %us, monitors: %u, alive: %s, hp: %u/%u, map: %u, party: %s; combat: %s, target: %s",
             bot->GetName(), ctx.testName.c_str(), elapsed,
             (uint32)ctx.monitors.size(), bot->IsAlive() ? "yes" : "no", bot->GetHealth(), bot->GetMaxHealth(),
-            bot->GetMapId(), bot->IsInCombat() ? "yes" : "no", targetInfo.c_str());
+            bot->GetMapId(), party.str().c_str(), bot->IsInCombat() ? "yes" : "no", targetInfo.c_str());
         lastObserveLogTime = now;
     }
 }
 
 void BossFocusManager::Update()
 {
-    if (!ctx.focusMobEntry || !ctx.observing)
+    if (!ctx.observing)
         return;
 
     LogObserveStatus();
+
+    if (!ctx.focusMobEntry)
+        return;
 
     if (ctx.focusMobPassive)
         return;

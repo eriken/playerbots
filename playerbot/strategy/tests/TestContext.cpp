@@ -27,6 +27,7 @@ void TestContext::Reset()
     destinationPosition = GuidPosition();
     partyXpStart = 0;
     partyXpCaptured = false;
+    partyLife.clear();
     travelCopyTitle.clear();
     observedDeadMobs.clear();
     resurrectMapId = 0;

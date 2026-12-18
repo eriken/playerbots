@@ -2,6 +2,7 @@
 #include "TestAction.h"
 #include "TestRegistry.h"
 #include "playerbot/PlayerbotAIConfig.h"
+#include "playerbot/ChatHelper.h"
 #include "playerbot/BotState.h"
 #include "playerbot/strategy/values/PositionValue.h"
 #include "playerbot/TravelMgr.h"
@@ -237,6 +238,9 @@ bool TestAction::Execute(Event& event)
         return true;
     }
 
+    // Before the monitors, so the death that ends a test is logged ahead of its verdict.
+    LogDeathsAndRevivals();
+
     if (ctx.observing)
     {
         // Re-anchor the start position when the test moves the bot to another map (the instance tests
@@ -381,6 +385,73 @@ void TestAction::CheckMonitors()
                     return;
                 }
             }
+        }
+    }
+}
+
+void TestAction::LogDeathsAndRevivals()
+{
+    std::vector<Player*> members;
+    if (Group* group = bot->GetGroup())
+    {
+        for (auto const& slot : group->GetMemberSlots())
+            if (Player* member = sObjectMgr.GetPlayer(slot.guid))
+                members.push_back(member);
+    }
+    else
+        members.push_back(bot);
+
+    const uint32 now = WorldTimer::getMSTime();
+    const size_t aliveCount = std::count_if(members.begin(), members.end(), [](Player* member) { return member->IsAlive(); });
+
+    for (Player* member : members)
+    {
+        auto [itr, isNew] = ctx.partyLife.try_emplace(member->GetObjectGuid());
+        TestContext::MemberLife& life = itr->second;
+        const bool alive = member->IsAlive();
+
+        if (!isNew && alive != life.alive)
+        {
+            std::ostringstream out;
+            out << (alive ? "[TestRevive] " : "[TestDeath] ") << ctx.testName << " | " << bot->GetName() << " | "
+                << member->GetName() << " (" << ChatHelper::formatClass(member->getClass()) << ") ";
+
+            if (alive)
+                out << "revived after " << WorldTimer::getMSTimeDiff(life.diedAt, now) / 1000 << "s dead, with "
+                    << member->GetHealth() << "/" << member->GetMaxHealth() << " health";
+            else
+                out << "died, last seen with " << life.health << "/" << life.maxHealth << " health, "
+                    << (life.attackers.empty() ? "nothing attacking it" : "attacked by " + life.attackers)
+                    << (life.inMagma || member->IsInMagma() ? ", in lava" : "");
+
+            out << "; " << aliveCount << " of " << members.size() << " alive, "
+                << WorldTimer::getMSTimeDiff(ctx.testStartTime, now) / 1000 << "s into the test";
+            LogToConsole(out.str());
+        }
+
+        if (!alive)
+        {
+            if (isNew || life.alive)
+                life.diedAt = now;
+            life.alive = false;
+            continue;
+        }
+
+        life.alive = true;
+        life.health = member->GetHealth();
+        life.maxHealth = member->GetMaxHealth();
+        life.inMagma = member->IsInMagma();
+        life.attackers.clear();
+
+        // Another map's creatures belong to another thread.
+        if (!member->IsInWorld() || !bot->IsInWorld() || member->GetMap() != bot->GetMap())
+            continue;
+
+        for (Unit* attacker : member->getAttackers())
+        {
+            if (!life.attackers.empty())
+                life.attackers += ", ";
+            life.attackers += std::string(attacker->GetName()) + " (" + std::to_string(int(attacker->GetHealthPercent())) + "%)";
         }
     }
 }
