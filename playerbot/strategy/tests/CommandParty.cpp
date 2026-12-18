@@ -151,6 +151,23 @@ TestResult CommandPartySpawnGroup::Execute(const std::string& params, Player* bo
     return TestResult::PASS;
 }
 
+namespace
+{
+    std::vector<Player*> GetMembers(Player* bot)
+    {
+        std::vector<Player*> members;
+        if (Group* group = bot->GetGroup())
+        {
+            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+                if (Player* member = ref->getSource())
+                    members.push_back(member);
+        }
+        else
+            members.push_back(bot);
+        return members;
+    }
+}
+
 TestResult CommandPartyStrategy::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
@@ -164,18 +181,8 @@ TestResult CommandPartyStrategy::Execute(const std::string& params, Player* bot,
     }
     const BotState state = type == "co" ? BotState::BOT_STATE_COMBAT : BotState::BOT_STATE_NON_COMBAT;
 
-    std::vector<Player*> members;
-    if (Group* group = bot->GetGroup())
-    {
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-            if (Player* member = ref->getSource())
-                members.push_back(member);
-    }
-    else
-        members.push_back(bot);
-
     uint32 changed = 0;
-    for (Player* member : members)
+    for (Player* member : GetMembers(bot))
     {
         if (PlayerbotAI* memberAi = member->GetPlayerbotAI())
         {
@@ -185,5 +192,23 @@ TestResult CommandPartyStrategy::Execute(const std::string& params, Player* bot,
     }
 
     message = type + " " + changes + " for " + std::to_string(changed) + " party member(s)";
+    return TestResult::PASS;
+}
+
+TestResult CommandPartyWaitForResurrect::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    uint32 changed = 0;
+    for (Player* member : GetMembers(bot))
+    {
+        if (PlayerbotAI* memberAi = member->GetPlayerbotAI())
+        {
+            AiObjectContext* context = memberAi->GetAiObjectContext();
+            SET_AI_VALUE2(bool, "manual bool", "wait for resurrect", true);
+            ++changed;
+        }
+    }
+
+    message = std::to_string(changed) + " party member(s)";
     return TestResult::PASS;
 }

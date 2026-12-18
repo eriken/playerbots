@@ -105,6 +105,10 @@ void BossFocusManager::EngageFocusMob(Creature* focusMob)
     // Disable leashing
     focusMob->GetCombatManager().SetLeashingDisable(true);
 
+    // A dead host only watches the rest of the party fight
+    if (!bot->IsAlive())
+        return;
+
     // Ensure boss attacks bot
     if (focusMob->AI() && !focusMob->GetVictim())
         focusMob->AI()->AttackStart(bot);

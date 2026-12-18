@@ -389,7 +389,6 @@ void TestRegistry::GenerateBossEncounterTest()
         "monitor mob $(boss_entry) is dead => pass \"Boss $(boss_name) killed\"",
         "monitor time > $(timeout_s) => fail \"Timeout: boss not killed after <time elapsed>\"",
         "monitor party wiped => fail \"Party wiped on $(boss_name)\"",
-        "monitor bot dead => abort \"Bot died: the test's host died in the fight\"",
         "monitor not on map $(instance_entry) => abort \"Bot left instance map\"",
         "monitor group size < $(group_size) => abort \"Group dissolved\"",
         "mgroup size=$(group_size) gear=best",
@@ -407,6 +406,8 @@ void TestRegistry::GenerateBossEncounterTest()
         // of runs a member (often the leader) set off toward a city errand during the wait below and
         // stood where the boss could not path to it, so the fight never happened.
         "party strategy nc -travel,-rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump,-grind,-gather,-wander,-explore,-tfish,-lfg,-bg,-duel,-guild",
+        // The fight goes on when the host dies: only a full wipe loses it.
+        "party wait for resurrect",
         "wait 5",
         "clear except=$(boss_entry) radius500",
         "pull $(boss_entry)",
@@ -507,7 +508,6 @@ void TestRegistry::GenerateBossReachTest()
         "monitor mob $(boss_entry) is dead => fail \"Boss $(boss_name) died before the party reached it\"",
         "monitor time > $(timeout_s) => fail \"Timeout: boss not reached after <time elapsed> (traveled <distance traveled>)\"",
         "monitor party wiped => fail \"Party wiped on the way to $(boss_name)\"",
-        "monitor bot dead => abort \"Bot died on the way to $(boss_name)\"",
         "monitor not on map $(instance_entry) => abort \"Bot left instance map\"",
         "monitor group size < 2 => abort \"Group dissolved\"",
         "mgroup size=$(group_size) gear=best",

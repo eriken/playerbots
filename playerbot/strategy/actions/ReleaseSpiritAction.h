@@ -81,6 +81,11 @@ namespace ai
             if (!sServerFacade.UnitIsDead(bot))
                 return false;
 
+#ifdef GenerateBotTests
+            if (AI_VALUE2(bool, "manual bool", "wait for resurrect"))
+                return false;
+#endif
+
             if (bot->GetCorpse())
                 return false;
 
@@ -248,6 +253,11 @@ namespace ai
             if (CanGroupResurrect(bot))
                 return false;
 
+#ifdef GenerateBotTests
+            if (!sServerFacade.IsAlive(bot) && AI_VALUE2(bool, "manual bool", "wait for resurrect"))
+                return false;
+
+#endif
             if (bot->InBattleGround())
                 return false;
 
