@@ -13,6 +13,8 @@ namespace ai
     // Summed XP total (level floor + current XP) over all in-world group members, or just the bot
     // when ungrouped. Monotonic per member; callers measure the delta against a captured baseline.
     uint32 GetPartyXpTotal(Player* bot);
+    // One line per party: "<count> bot(s): <name> <level> <race> <class> (<talents a/b/c>)[ tank| healer], ..."
+    std::string DescribeParty(Player* bot);
 
     bool IsFocusTargetHeld(Player* bot, PlayerbotAI* ai, TestContext& ctx);
 

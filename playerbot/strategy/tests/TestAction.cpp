@@ -250,6 +250,7 @@ bool TestAction::Execute(Event& event)
         {
             ctx.partyXpStart = GetPartyXpTotal(bot);
             ctx.partyXpCaptured = true;
+            LogToConsole(std::string("[TestParty] ") + ctx.testName + " | " + bot->GetName() + " | " + DescribeParty(bot));
         }
 
         bossFocusMgr->Update();

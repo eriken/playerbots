@@ -2,6 +2,8 @@
 #include "TestComponent.h"
 #include "playerbot/WorldPosition.h"
 #include "playerbot/PlayerbotTextMgr.h"
+#include "playerbot/AiFactory.h"
+#include "playerbot/ChatHelper.h"
 #include "Grids/GridNotifiers.h"
 #include "Grids/GridNotifiersImpl.h"
 #include "Grids/CellImpl.h"
@@ -9,6 +11,9 @@
 #include <cmath>
 #include <cstdlib>
 #include <algorithm>
+#include <map>
+#include <sstream>
+#include <vector>
 #include <limits>
 
 using namespace ai;
@@ -89,6 +94,35 @@ uint32 ai::GetPartyXpTotal(Player* bot)
     }
 
     return static_cast<uint32>(total > UINT32_MAX ? UINT32_MAX : total);
+}
+
+std::string ai::DescribeParty(Player* bot)
+{
+    std::vector<Player*> members;
+    if (Group* group = bot ? bot->GetGroup() : nullptr)
+    {
+        for (auto itr = group->GetMemberSlots().begin(); itr != group->GetMemberSlots().end(); ++itr)
+            if (Player* member = sObjectMgr.GetPlayer(itr->guid))
+                members.push_back(member);
+    }
+    else if (bot)
+        members.push_back(bot);
+
+    std::ostringstream out;
+    out << members.size() << " bot(s): ";
+    for (size_t i = 0; i < members.size(); ++i)
+    {
+        Player* member = members[i];
+        std::map<uint32, int32> tabs = AiFactory::GetPlayerSpecTabs(member);
+        out << (i ? ", " : "") << member->GetName() << " " << uint32(member->GetLevel()) << " "
+            << ChatHelper::formatRace(member->getRace()) << " " << ChatHelper::formatClass(member->getClass())
+            << " (" << tabs[0] << "/" << tabs[1] << "/" << tabs[2] << ")";
+        if (PlayerbotAI::IsTank(member))
+            out << " tank";
+        else if (PlayerbotAI::IsHeal(member))
+            out << " healer";
+    }
+    return out.str();
 }
 
 bool ai::IsFocusTargetHeld(Player* bot, PlayerbotAI* ai, TestContext& ctx)
