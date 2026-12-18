@@ -203,7 +203,16 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
 
                 if (isUseful)
                 {
-                    if (std::find(modifiedActions.begin(), modifiedActions.end(), action) == modifiedActions.end())
+                    bool skipMultipliers = std::find(modifiedActions.begin(), modifiedActions.end(), action) != modifiedActions.end();
+#ifdef GenerateBotTests
+                    // The test framework's own action drives a test (its script, monitors and timeout).
+                    // Multipliers are behaviour vetoes (a stealthed rogue allows only stealth actions,
+                    // a passive bot only a few), and one that zeroes it stops the test for good: a rogue
+                    // leader that vanished in a boss test logged nothing more and never timed out.
+                    if (action->getName() == "test")
+                        skipMultipliers = true;
+#endif
+                    if (!skipMultipliers)
                     {
                         for (std::list<Multiplier*>::iterator i = multipliers.begin(); i != multipliers.end(); i++)
                         {
