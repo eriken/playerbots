@@ -150,3 +150,40 @@ TestResult CommandPartySpawnGroup::Execute(const std::string& params, Player* bo
 
     return TestResult::PASS;
 }
+
+TestResult CommandPartyStrategy::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    const size_t space = params.find(' ');
+    const std::string type = params.substr(0, space);
+    const std::string changes = space == std::string::npos ? "" : params.substr(space + 1);
+    if ((type != "co" && type != "nc") || changes.empty())
+    {
+        message = "Usage: party strategy <co|nc> <changes>, got: " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+    const BotState state = type == "co" ? BotState::BOT_STATE_COMBAT : BotState::BOT_STATE_NON_COMBAT;
+
+    std::vector<Player*> members;
+    if (Group* group = bot->GetGroup())
+    {
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+            if (Player* member = ref->getSource())
+                members.push_back(member);
+    }
+    else
+        members.push_back(bot);
+
+    uint32 changed = 0;
+    for (Player* member : members)
+    {
+        if (PlayerbotAI* memberAi = member->GetPlayerbotAI())
+        {
+            memberAi->ChangeStrategy(changes, state);
+            ++changed;
+        }
+    }
+
+    message = type + " " + changes + " for " + std::to_string(changed) + " party member(s)";
+    return TestResult::PASS;
+}

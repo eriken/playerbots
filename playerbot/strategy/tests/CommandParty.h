@@ -42,4 +42,16 @@ namespace ai
     protected:
         std::string GetName() const override { return "mgroup"; }
     };
+
+    // party strategy <co|nc> <changes>: applies a strategy change ("-travel,-rpg") to every member of
+    // the host's group, the host included. Boss scenarios use it to turn off the random-bot travel and
+    // roaming AI, which otherwise walks a member off toward a city errand before the pull.
+    class CommandPartyStrategy : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "party strategy"; }
+    };
 }

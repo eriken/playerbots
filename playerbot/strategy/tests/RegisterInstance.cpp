@@ -399,6 +399,10 @@ void TestRegistry::GenerateBossEncounterTest()
         "wait 5",
         "teleport $(boss_destination)",
         "teleport group expect=$(group_size)",
+        // Without this the random-bot travel and roaming AI stays on during the fight: in about 40%
+        // of runs a member (often the leader) set off toward a city errand during the wait below and
+        // stood where the boss could not path to it, so the fight never happened.
+        "party strategy nc -travel,-rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump,-grind,-gather,-wander,-explore,-tfish,-lfg,-bg,-duel,-guild",
         "wait 5",
         "clear except=$(boss_entry) radius500",
         "pull $(boss_entry)",
