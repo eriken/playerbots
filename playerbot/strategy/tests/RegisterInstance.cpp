@@ -398,6 +398,10 @@ void TestRegistry::GenerateBossEncounterTest()
         "teleport $(instance_entry)",
         "wait 5",
         "teleport $(boss_destination)",
+        // The approach point is interpolated between route points, so it can float over a drop: at
+        // Taragaman (Ragefire Chasm) it was the edge of the lava pit, and bots stepping from it fell
+        // in (605-610 damage a tick), which killed hosts with less health outright.
+        "safe spot $(boss_entry)",
         "teleport group expect=$(group_size)",
         // Without this the random-bot travel and roaming AI stays on during the fight: in about 40%
         // of runs a member (often the leader) set off toward a city errand during the wait below and

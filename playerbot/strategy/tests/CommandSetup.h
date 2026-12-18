@@ -15,6 +15,17 @@ namespace ai
         std::string GetName() const override { return "teleport"; }
     };
 
+    // safe spot <creature entry>: if the host stands where there is no floor within 3 yards below it,
+    // or in lava or slime, move it toward that creature a yard at a time to the first point that is
+    // solid and dry. Runs after teleporting to a computed approach point, before "teleport group".
+    class CommandSetupSafeSpot : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "safe spot"; }
+    };
+
     class CommandSetupGM : public TestCommand
     {
     public:

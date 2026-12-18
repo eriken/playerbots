@@ -13,6 +13,8 @@
 #include "playerbot/strategy/values/PossibleTargetsValue.h"
 #include "playerbot/strategy/actions/MovementActions.h"
 #include "Entities/Transports.h"
+#include "Groups/Group.h"
+#include "Maps/GridMap.h"
 
 using namespace ai;
 
@@ -82,6 +84,101 @@ TestResult CommandSetupTeleport::Execute(const std::string& params, Player* bot,
         message = "Teleport failed to " + params;
         return TestResult::IMPOSSIBLE;
     }
+}
+
+TestResult CommandSetupSafeSpot::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    const uint32 entry = (uint32)atoi(params.c_str());
+    if (!entry)
+    {
+        message = "Invalid creature entry: " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
+    if (!bot->IsInWorld() || bot->IsBeingTeleported())
+    {
+        message = "Waiting for the teleport to finish";
+        return TestResult::PENDING;
+    }
+
+    Map* map = bot->GetMap();
+    TerrainInfo const* terrain = map ? map->GetTerrain() : nullptr;
+    if (!terrain)
+        return TestResult::PASS;
+
+    Creature* toward = nullptr;
+    auto& store = map->GetObjectsStore();
+    for (auto itr = store.begin<Creature>(); itr != store.end<Creature>(); ++itr)
+    {
+        if (Creature* c = itr->second)
+        {
+            if (c->GetEntry() == entry && c->IsAlive())
+            {
+                toward = c;
+                break;
+            }
+        }
+    }
+
+    // A point is solid and dry with a floor at most 3 yards below (2 above) and no lava or slime there.
+    auto solid = [terrain](float x, float y, float z, float& floor)
+    {
+        floor = terrain->GetHeightStatic(x, y, z, true, 6.0f);
+        if (floor <= INVALID_HEIGHT || z - floor > 3.0f || floor - z > 2.0f)
+            return false;
+        return terrain->getLiquidStatus(x, y, floor + 0.5f, MAP_LIQUID_TYPE_MAGMA | MAP_LIQUID_TYPE_SLIME) == LIQUID_MAP_NO_WATER;
+    };
+    // A spot is safe when it and the ground 2 and 4 yards around it in 8 directions are: the party
+    // spreads out from it, and a step off an edge was enough to fall in. z is set onto the floor.
+    auto safe = [&solid](float x, float y, float& z)
+    {
+        float floor;
+        if (!solid(x, y, z, floor))
+            return false;
+        for (float r : { 2.0f, 4.0f })
+        {
+            for (int i = 0; i < 8; ++i)
+            {
+                const float a = i * M_PI_F / 4.0f;
+                float around;
+                if (!solid(x + r * cos(a), y + r * sin(a), floor + 0.5f, around) || std::fabs(around - floor) > 2.0f)
+                    return false;
+            }
+        }
+        z = floor + 0.5f;
+        return true;
+    };
+
+    const float x0 = bot->GetPositionX(), y0 = bot->GetPositionY(), z0 = bot->GetPositionZ();
+    float z = z0;
+    if (safe(x0, y0, z))
+        return TestResult::PASS;
+
+    if (!toward)
+    {
+        message = "Unsafe spot and no creature " + params + " to move toward";
+        return TestResult::PASS;
+    }
+
+    const float dist = bot->GetDistance(toward);
+    for (float d = 1.0f; d < dist; d += 1.0f)
+    {
+        const float t = d / dist;
+        const float x = x0 + (toward->GetPositionX() - x0) * t;
+        const float y = y0 + (toward->GetPositionY() - y0) * t;
+        z = z0 + (toward->GetPositionZ() - z0) * t;
+        if (safe(x, y, z))
+        {
+            sLog.outString("[TestAction] safe spot: moved %s %.0f yd toward %s, from (%.1f, %.1f, %.1f) to (%.1f, %.1f, %.1f)",
+                bot->GetName(), d, toward->GetName(), x0, y0, z0, x, y, z);
+            bot->NearTeleportTo(x, y, z, bot->GetOrientation());
+            message = "moved " + std::to_string(int(d)) + " yd toward " + toward->GetName();
+            return TestResult::PASS;
+        }
+    }
+
+    message = "No safe spot found toward " + std::string(toward->GetName());
+    return TestResult::PASS;
 }
 
 TestResult CommandSetupGM::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
