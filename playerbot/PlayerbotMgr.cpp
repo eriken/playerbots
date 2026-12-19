@@ -2268,6 +2268,15 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
     uint32 continue_role = 0, continue_race = 0, continue_class = 0;
     std::map<uint8, uint32> classesCreated;
 
+    // A five-player group gets five different classes. Tank and healer come first, so that the others leave
+    // them a class; beside a Horde warrior who deals damage the tank is still a warrior, the only one there is.
+    const bool differentClasses = groupSize <= 5;
+    std::set<uint8> classesPresent = { masterClass };
+    if (group)
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+            if (ref->getSource())
+                classesPresent.insert(ref->getSource()->getClass());
+
     while (currentGroupSize < groupSize)
     {
         maxTries--;
@@ -2285,7 +2294,7 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
         if (availableRoles.empty())
             break;
 
-        BotRoles role = availableRoles[urand(0, (uint32)availableRoles.size() - 1)];
+        BotRoles role = differentClasses ? availableRoles.front() : availableRoles[urand(0, (uint32)availableRoles.size() - 1)];
 
         uint8 cls = factory.GetRandomClass(0, role);
 
@@ -2314,6 +2323,12 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
             continue;
         }
 
+        if (differentClasses && role != BOT_ROLE_TANK && classesPresent.count(cls))
+        {
+            continue_class++;
+            continue;
+        }
+
         // The class must have a talent build for the role: ours have none for a tanking druid, who would
         // get any build and leave the group without a tank.
         if (ChangeTalentsAction::getPremadePaths(cls, "", role).empty())
@@ -2335,6 +2350,7 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
                 needsResurrector = false;
 
             classesCreated[cls]++;
+            classesPresent.insert(cls);
             botsCreated++;
             currentGroupSize++;
 
