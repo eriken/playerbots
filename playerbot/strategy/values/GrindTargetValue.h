@@ -16,5 +16,8 @@ namespace ai
     private:
         int GetTargetingPlayerCount(Unit* unit);
         Unit* FindTargetForGrinding(int assistCount);
+        bool IsLongDetour(Unit* unit);
+
+        std::unordered_map<ObjectGuid, bool> longDetour; // answers for the current calculation
     };
 }

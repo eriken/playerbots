@@ -9,11 +9,14 @@
 #include "playerbot/strategy/actions/ChooseTargetActions.h"
 #include "playerbot/strategy/values/FreeMoveValues.h"
 #include "Tools/Formulas.h"
+#include "MotionGenerators/PathFinder.h"
 
 using namespace ai;
 
 ObjectGuid GrindTargetValue::Calculate()
 {
+    longDetour.clear();
+
     uint32 memberCount = 1;
     Group* group = bot->GetGroup();
     if (group)
@@ -287,7 +290,7 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
                 if (needForQuest)
                     memberDistance *= 0.5f;
 
-                if (!result || memberDistance < distance)
+                if ((!result || memberDistance < distance) && !IsLongDetour(unit))
                 {
                     distance = memberDistance;
                     result = unit;
@@ -296,7 +299,7 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
         }
         else
         {
-            if (!result || (newdistance < distance && urand(0, abs(distance - newdistance)) > sPlayerbotAIConfig.sightDistance * 0.1))
+            if ((!result || (newdistance < distance && urand(0, abs(distance - newdistance)) > sPlayerbotAIConfig.sightDistance * 0.1)) && !IsLongDetour(unit))
             {
                 distance = newdistance;
                 result = unit;
@@ -315,6 +318,45 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
             ai->TellPlayer(GetMaster(), "No grind target found.");
         }
     }
+
+    return result;
+}
+
+// A mob on another level of a cave can be near in a straight line and far on foot. Going for it leads the bot
+// away until it loses sight of the mob and returns to its route, where it sees the mob again, and so on.
+bool GrindTargetValue::IsLongDetour(Unit* unit)
+{
+    const float straight = bot->GetDistance(unit);
+    if (straight < 15.0f || bot->IsFlying() || bot->IsInWater() || unit->IsInWater() || bot->GetTransport())
+        return false;
+
+    auto known = longDetour.find(unit->GetObjectGuid());
+    if (known != longDetour.end())
+        return known->second;
+
+    PathFinder path(bot);
+    path.calculate(unit->GetPositionX(), unit->GetPositionY(), unit->GetPositionZ());
+
+    bool result = false;
+    if (path.getPathType() & PATHFIND_NOPATH)
+        result = true;
+    else if (!(path.getPathType() & PATHFIND_NOT_USING_PATH))
+    {
+        float onFoot = 0.0f;
+        const PointsArray& points = path.getPath();
+        for (size_t i = 1; i < points.size(); ++i)
+            onFoot += (points[i] - points[i - 1]).length();
+
+        // What an incomplete path leaves open counts as well: it may end right below the mob.
+        if (!points.empty())
+            onFoot += 3.0f * (points.back() - G3D::Vector3(unit->GetPositionX(), unit->GetPositionY(), unit->GetPositionZ())).length();
+
+        result = onFoot > straight * 1.5f + 15.0f;
+    }
+
+    longDetour[unit->GetObjectGuid()] = result;
+    if (result && ai->HasStrategy("debug grind", BotState::BOT_STATE_NON_COMBAT))
+        ai->TellPlayer(GetMaster(), chat->formatWorldobject(unit) + " ignored (near, but far to walk).");
 
     return result;
 }
