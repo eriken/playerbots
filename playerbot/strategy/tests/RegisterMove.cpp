@@ -66,6 +66,18 @@ void TestRegistry::RegisterMoveTests()
         "walk toward lava 389;-93.9;-34.2;-29.8;0",
         gmVisible});
 
+    // On a ledge at lava level below the walkway to Bazzalan. Only steep ground leads off it, so bots found
+    // no path and went straight for the goal, across the lava.
+    RegisterTest("movement_leaves_lava_ledge", {
+        gmInvisible,
+        needAlive,
+        timeout2Min,
+        "monitor distance to 389;-384.9;146;7.8;0 < 100 => pass \"Bot left the ledge after <time elapsed>\"",
+        "teleport 389;-249.6;201.1;-27.8;0",
+        "set destination 389;-384.9;146;7.8;0",
+        "observe",
+        gmVisible});
+
     RegisterTest("movement_travel_copy_survives_owner_move", {
         gmInvisible,
         needAlive,
