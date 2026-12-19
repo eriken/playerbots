@@ -2230,6 +2230,7 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
 
     std::string passThroughParam = "";
     bool needsResurrector = false;
+    uint8 neededClass = 0, excludedClass = 0;
 
     std::vector<std::string> args = Qualified::getMultiQualifiers(param, " ");
     for (const auto& arg : args)
@@ -2245,6 +2246,10 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
             groupSize = stoi(value);
         else if (key == "resurrector")
             needsResurrector = (value == "1" || value == "true" || value == "yes");
+        else if (key == "with")
+            neededClass = ChatHelper::parseClass(value);
+        else if (key == "without")
+            excludedClass = ChatHelper::parseClass(value);
         else
             passThroughParam += key + "=" + value + " ";
     }
@@ -2295,6 +2300,13 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
             continue;
         }
 
+        // with=<class>, without=<class>: at least one, or none, of a class.
+        if (cls == excludedClass || (!needsResurrector && neededClass && cls != neededClass))
+        {
+            continue_class++;
+            continue;
+        }
+
 #ifdef MANGOSBOT_ZERO
         if (cls == CLASS_PALADIN && team == HORDE)
         {
@@ -2333,6 +2345,8 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
         {
             if (isResurrector(cls))
                 needsResurrector = false;
+            if (cls == neededClass)
+                neededClass = 0;
 
             classesCreated[cls]++;
             botsCreated++;
