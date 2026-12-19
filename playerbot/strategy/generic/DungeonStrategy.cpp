@@ -6,6 +6,10 @@ using namespace ai;
 
 void DungeonStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 {
+    triggers.push_back(new TriggerNode(
+        "dungeon skull needed",
+        NextAction::array(0, new NextAction("mark rti", ACTION_EMERGENCY), NULL)));
+
     // Add this combat triggers in case the bot gets summoned into the dungeon and goes straight into combat
     triggers.push_back(new TriggerNode(
         "enter onyxias lair",

@@ -5,6 +5,7 @@
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/AiObjectContext.h"
 #include "playerbot/strategy/values/HazardsValue.h"
+#include "playerbot/strategy/values/RtiTargetValue.h"
 #include "playerbot/strategy/actions/MovementActions.h"
 #include "Grids/GridNotifiers.h"
 #include "Grids/GridNotifiersImpl.h"
@@ -54,6 +55,38 @@ bool DeadminesCannonDoorClosedTrigger::IsActive()
         (bot->GetPositionY() - door->GetPositionY()) * (cannon->GetPositionY() - door->GetPositionY());
 
     return side > 0.0f && AI_VALUE(bool, "can move around");
+}
+
+bool DungeonSkullNeededTrigger::IsActive()
+{
+    Group* group = bot->GetGroup();
+    if (!group || !bot->IsInWorld() || bot->IsBeingTeleported() || !bot->GetMap()->IsDungeon() || bot->GetMap()->IsRaid())
+        return false;
+
+    Player* marker = nullptr;
+    bool withPlayer = false;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->getSource();
+        if (!member || !ai->IsSafe(member))
+            continue;
+
+        withPlayer |= !member->GetPlayerbotAI();
+
+        // A player who tanks marks for themselves.
+        if (member->IsAlive() && ai->IsTank(member, false) && (!marker || !member->GetPlayerbotAI()))
+            marker = member;
+    }
+
+    if (marker != bot)
+        return false;
+
+    Unit* skull = ai->GetUnit(group->GetTargetIcon(RtiTargetValue::GetRtiIndex("skull")));
+    if (!skull || sServerFacade.UnitIsDead(skull) || !bot->IsWithinDistInMap(skull, sPlayerbotAIConfig.sightDistance, false))
+        return true;
+
+    // Out of the fight, for example evading. A player may have marked the next pull, so that one stays.
+    return !skull->IsInCombat() && !withPlayer;
 }
 
 bool LeaveDungeonTrigger::IsActive()

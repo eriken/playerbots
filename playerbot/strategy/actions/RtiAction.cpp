@@ -122,6 +122,7 @@ bool MarkRtiAction::Execute(Event& event)
         return false;
 
     Unit* target = NULL;
+    Unit* caster = NULL;
     std::list<ObjectGuid> attackers = ai->GetAiObjectContext()->GetValue<std::list<ObjectGuid>>("possible attack targets")->Get();
     for (std::list<ObjectGuid>::iterator i = attackers.begin(); i != attackers.end(); ++i)
     {
@@ -147,7 +148,12 @@ bool MarkRtiAction::Execute(Event& event)
         if (marked) continue;
 
         if (!target || (int)target->GetHealth() > (int)unit->GetHealth()) target = unit;
+        if (unit->GetMaxPower(POWER_MANA) && (!caster || caster->GetHealth() > unit->GetHealth())) caster = unit;
     }
+
+    // Healers and casters first, but not a boss with mana before its helpers
+    if (caster && caster->GetHealth() <= target->GetHealth() * 2)
+        target = caster;
 
     if (!target) return false;
 

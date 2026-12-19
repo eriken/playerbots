@@ -48,9 +48,16 @@ ObjectGuid TankTargetValue::Calculate()
     if (ordered) return ordered;
 
     ObjectGuid rti = RtiTargetValue::Calculate();
-    if (rti) return rti;
+    if (rti)
+    {
+        // In a five-player dungeon the marked enemy is for the others to kill: once it is on the tank, the
+        // tank gathers the rest.
+        Unit* marked = ai->GetUnit(rti);
+        if (!marked || marked->GetVictim() != bot || !bot->GetMap()->IsDungeon() || bot->GetMap()->IsRaid())
+            return rti;
+    }
 
     FindTargetForTankStrategy strategy(ai);
     Unit* target = FindTarget(&strategy);
-    return target ? target->GetObjectGuid() : ObjectGuid();
+    return target ? target->GetObjectGuid() : rti;
 }

@@ -45,6 +45,14 @@ namespace ai
         bool IsActive() override;
     };
 
+    // Five-player dungeons: the party's first tank is a bot, and no enemy of this fight has the skull.
+    class DungeonSkullNeededTrigger : public Trigger
+    {
+    public:
+        DungeonSkullNeededTrigger(PlayerbotAI* ai) : Trigger(ai, "dungeon skull needed") {}
+        bool IsActive() override;
+    };
+
     class StartBossFightTrigger : public Trigger
     {
     public:
