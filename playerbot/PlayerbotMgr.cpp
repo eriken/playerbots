@@ -2229,6 +2229,7 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
         currentGroupSize = group->GetMembersCount();
 
     std::string passThroughParam = "";
+    bool needsResurrector = false;
 
     std::vector<std::string> args = Qualified::getMultiQualifiers(param, " ");
     for (const auto& arg : args)
@@ -2242,10 +2243,21 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
 
         if (key == "size" && Qualified::isValidNumberString(value))
             groupSize = stoi(value);
+        else if (key == "resurrector")
+            needsResurrector = (value == "1" || value == "true" || value == "yes");
         else
             passThroughParam += key + "=" + value + " ";
     }
     
+    // resurrector=1: someone in the group can resurrect out of combat, whatever their role. A druid can't.
+    auto isResurrector = [](uint8 cls) { return cls == CLASS_PRIEST || cls == CLASS_PALADIN || cls == CLASS_SHAMAN; };
+    if (isResurrector(masterClass))
+        needsResurrector = false;
+    if (group)
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+            if (ref->getSource() && isResurrector(ref->getSource()->getClass()))
+                needsResurrector = false;
+
     std::unordered_map<uint8, std::unordered_map<BotRoles, uint32>> allowedClassNr = LfgAction::AllowedClassRoleNr(master, groupSize);
 
     RandomPlayerbotFactory factory(0);
@@ -2277,6 +2289,12 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
 
         uint8 cls = factory.GetRandomClass(0, role);
 
+        if (needsResurrector && !isResurrector(cls))
+        {
+            continue_class++;
+            continue;
+        }
+
 #ifdef MANGOSBOT_ZERO
         if (cls == CLASS_PALADIN && team == HORDE)
         {
@@ -2305,6 +2323,9 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
 
         if (created)
         {
+            if (isResurrector(cls))
+                needsResurrector = false;
+
             classesCreated[cls]++;
             botsCreated++;
             currentGroupSize++;
