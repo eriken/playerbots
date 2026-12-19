@@ -37,6 +37,14 @@ namespace ai
         uint32 mapID;
     };
 
+    // Deadmines: a party led by this bot stands before the closed Iron Clad Door, on the cannon's side.
+    class DeadminesCannonDoorClosedTrigger : public Trigger
+    {
+    public:
+        DeadminesCannonDoorClosedTrigger(PlayerbotAI* ai) : Trigger(ai, "deadmines cannon door closed") {}
+        bool IsActive() override;
+    };
+
     class StartBossFightTrigger : public Trigger
     {
     public:

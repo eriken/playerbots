@@ -34,6 +34,11 @@ void DungeonStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 
 void DungeonStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
 {
+    // After eating and drinking (3), before travelling on (1)
+    triggers.push_back(new TriggerNode(
+        "deadmines cannon door closed",
+        NextAction::array(0, new NextAction("fire deadmines cannon", 2.9f), NULL)));
+
     triggers.push_back(new TriggerNode(
         "enter onyxias lair",
         NextAction::array(0, new NextAction("enable onyxias lair strategy", 100.0f), NULL)));

@@ -5,6 +5,14 @@
 
 namespace ai
 {
+    // The server asks for no gunpowder, so this needs none.
+    class FireDeadminesCannonAction : public MovementAction
+    {
+    public:
+        FireDeadminesCannonAction(PlayerbotAI* ai) : MovementAction(ai, "fire deadmines cannon") {}
+        bool Execute(Event& event) override;
+    };
+
     class MoveAwayFromHazard : public MovementAction
     {
     public:

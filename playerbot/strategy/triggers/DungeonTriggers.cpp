@@ -9,6 +9,7 @@
 #include "Grids/GridNotifiers.h"
 #include "Grids/GridNotifiersImpl.h"
 #include "Grids/CellImpl.h"
+#include "AI/ScriptDevAI/include/sc_grid_searchers.h"
 
 using namespace ai;
 
@@ -30,6 +31,29 @@ bool EnterDungeonTrigger::IsActive()
     }
 
     return false;
+}
+
+bool DeadminesCannonDoorClosedTrigger::IsActive()
+{
+    static constexpr uint32 MAP_DEADMINES = 36, GO_IRON_CLAD_DOOR = 16397, GO_DEFIAS_CANNON = 16398;
+
+    if (bot->GetMapId() != MAP_DEADMINES || !bot->IsInWorld() || bot->IsBeingTeleported())
+        return false;
+
+    if (Group* group = bot->GetGroup())
+        if (!group->IsLeader(bot->GetObjectGuid()))
+            return false;
+
+    GameObject* door = GetClosestGameObjectWithEntry(bot, GO_IRON_CLAD_DOOR, 40.0f);
+    GameObject* cannon = door ? GetClosestGameObjectWithEntry(bot, GO_DEFIAS_CANNON, 60.0f) : nullptr;
+    if (!cannon || door->GetGoState() != GO_STATE_READY)
+        return false;
+
+    // Who is behind the door already goes on.
+    const float side = (bot->GetPositionX() - door->GetPositionX()) * (cannon->GetPositionX() - door->GetPositionX()) +
+        (bot->GetPositionY() - door->GetPositionY()) * (cannon->GetPositionY() - door->GetPositionY());
+
+    return side > 0.0f && AI_VALUE(bool, "can move around");
 }
 
 bool LeaveDungeonTrigger::IsActive()

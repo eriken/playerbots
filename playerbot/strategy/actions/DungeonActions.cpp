@@ -6,6 +6,7 @@
 #include "Grids/GridNotifiers.h"
 #include "Grids/GridNotifiersImpl.h"
 #include "Grids/CellImpl.h"
+#include "AI/ScriptDevAI/include/sc_grid_searchers.h"
 
 using namespace ai;
 
@@ -330,4 +331,28 @@ bool MoveAwayFromSpecificCreatures::Execute(Event& event)
             return result;
     }
     return false;
+}
+
+bool FireDeadminesCannonAction::Execute(Event& event)
+{
+    GameObject* cannon = GetClosestGameObjectWithEntry(bot, 16398, 60.0f);
+    if (!cannon)
+        return false;
+
+    if (!cannon->IsWithinDistInMap(bot, cannon->GetInteractionDistance()))
+        return MoveNear(cannon, 2.0f);
+
+    ai->StopMoving();
+
+    if (!cannon->IsInUse())
+    {
+        std::unique_ptr<WorldPacket> packet(new WorldPacket(CMSG_GAMEOBJ_USE));
+        *packet << cannon->GetObjectGuid();
+        bot->GetSession()->QueuePacket(std::move(packet));
+        sLog.outString("Bot %s fires the Defias Cannon", bot->GetName());
+    }
+
+    // The door opens half a second after the shot.
+    SetDuration(2000);
+    return true;
 }
