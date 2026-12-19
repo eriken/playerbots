@@ -16,8 +16,8 @@ namespace ai
     public:
         virtual bool Execute(Event& event) override;
         static bool AutoSelectTalents(Player* bot, std::ostringstream* out, BotRoles role = BotRoles::BOT_ROLE_NONE);
-    private:
         static std::vector<TalentPath*> getPremadePaths(uint8 cls, std::string findName, BotRoles role = BotRoles::BOT_ROLE_NONE);
+    private:
         static std::vector<TalentPath*> getPremadePaths(Player* bot, TalentSpec* oldSpec);
         static TalentPath* getPremadePath(uint8 cls, int id);
         static void listPremadePaths(uint8 cls, std::vector<TalentPath*> paths, std::ostringstream* out);

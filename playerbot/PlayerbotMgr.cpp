@@ -2314,8 +2314,16 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
             continue;
         }
 
+        // The class must have a talent build for the role: ours have none for a tanking druid, who would
+        // get any build and leave the group without a tank.
+        if (ChangeTalentsAction::getPremadePaths(cls, "", role).empty())
+        {
+            continue_class++;
+            continue;
+        }
+
         std::ostringstream paramStr;
-        paramStr << "level=" << masterLevel << " class=" << ChatHelper::formatClass(cls) << " group=" << master->GetName() << " " << passThroughParam; //Passthrough will override.
+        paramStr << "level=" << masterLevel << " class=" << ChatHelper::formatClass(cls) << " role=" << ChatHelper::formatRole(role) << " group=" << master->GetName() << " " << passThroughParam; //Passthrough will override.
 
         auto result = HandleCreate(master, paramStr.str(), security);
         bool created = !result.empty() && result.front().find("Bot created:") == 0;
@@ -2329,12 +2337,13 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
             classesCreated[cls]++;
             botsCreated++;
             currentGroupSize++;
+
+            // Only now: a bot that could not be created does not fill its role.
+            allowedClassNr[0][role]--;
+
+            if (allowedClassNr[cls].find(role) != allowedClassNr[cls].end())
+                allowedClassNr[cls][role]--;
         }
-    
-        allowedClassNr[0][role]--; 
-        
-        if (allowedClassNr[cls].find(role) != allowedClassNr[cls].end())
-            allowedClassNr[cls][role]--;
     }
 
     std::ostringstream debugInfo;
