@@ -609,6 +609,9 @@ void TestRegistry::GenerateDungeonClearTest()
 #ifdef MANGOSBOT_ZERO
         // Oggleflint, Taragaman the Hungerer, Jergosh the Invoker, Bazzalan
         {389, "ragefire_chasm", {11517, 11520, 11518, 11519}},
+        // Rhahk'Zor, Sneed's Shredder (Sneed jumps out when it breaks), Gilnid, Mr. Smite, Cookie, Captain
+        // Greenskin, Edwin VanCleef. Not Miner Johnson, a rare spawn off the route.
+        {36, "deadmines", {644, 642, 1763, 646, 645, 647, 639}},
 #endif
     };
 
