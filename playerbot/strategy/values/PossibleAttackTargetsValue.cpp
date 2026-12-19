@@ -310,8 +310,14 @@ bool PossibleAttackTargetsValue::IsValid(Unit* target, Player* player, float ran
         return true;
 
     PlayerbotAI* playerAI = player->GetPlayerbotAI();
-    if (playerAI && (target->GetObjectGuid() == PAI_VALUE(ObjectGuid, "attack target")))
-        return true;
+    if (playerAI)
+    {
+        // Its guardian too: "attackers" lists both, so a guardian with less health than its idle owner was
+        // chosen as the target, rejected here and chosen again without end.
+        const ObjectGuid attackTarget = PAI_VALUE(ObjectGuid, "attack target");
+        if (attackTarget && (target->GetObjectGuid() == attackTarget || target->GetMasterGuid() == attackTarget))
+            return true;
+    }
 
     const bool isRtiTarget = HasIgnoreCCRti(target, player);
     if (!isRtiTarget && (HasBreakableCC(target, player) || HasUnBreakableCC(target, player)))
