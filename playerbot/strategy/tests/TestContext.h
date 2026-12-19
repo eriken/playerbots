@@ -22,7 +22,8 @@ namespace ai
         IMPOSSIBLE,
         PASS,
         FAIL,
-        ABORT
+        ABORT,
+        CANCELLED
     };
 
     struct TestContext

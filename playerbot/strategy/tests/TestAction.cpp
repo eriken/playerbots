@@ -243,6 +243,14 @@ bool TestAction::Execute(Event& event)
         return true;
     }
 
+#ifdef GenerateBotTests
+    if (ai->GetHolder() && ai->GetHolder()->IsTestStopped(bot->GetName()))
+    {
+        SetResult(TestResult::CANCELLED, "stopped on request");
+        return true;
+    }
+#endif
+
     // Before the monitors, so the death that ends a test is logged ahead of its verdict.
     LogDeathsAndRevivals();
 
@@ -541,6 +549,7 @@ void TestAction::SetResult(TestResult newResult, const std::string& msg)
         case TestResult::PASS: resultStr = "PASS"; break;
         case TestResult::FAIL: resultStr = "FAIL"; break;
         case TestResult::ABORT: resultStr = "ABORT"; break;
+        case TestResult::CANCELLED: resultStr = "CANCELLED"; break;
         default: resultStr = "UNKNOWN"; break;
     }
 
@@ -559,6 +568,7 @@ void TestAction::ReportResult()
         case TestResult::PASS: resultStr = "PASS"; break;
         case TestResult::FAIL: resultStr = "FAIL"; break;
         case TestResult::ABORT: resultStr = "ABORT"; break;
+        case TestResult::CANCELLED: resultStr = "CANCELLED"; break;
         case TestResult::IMPOSSIBLE: resultStr = "IMPOSSIBLE"; break;
         default: resultStr = "UNKNOWN"; break;
     }

@@ -67,6 +67,7 @@ public:
     void DeleteBotDeferred(ObjectGuid guid, bool allowInstant = true);
 #ifdef GenerateBotTests
     void DepositTestResult(const std::string& testName, const std::string& result, const std::string& hostName = "");
+    bool IsTestStopped(const std::string& hostName);
 #endif
 
     std::list<std::string> HandleGroup(Player* master, const std::string param, AccountTypes security);
@@ -106,6 +107,7 @@ protected:
         std::string result;
         bool pending;
         bool completed;
+        bool stopped = false; // somebody wants the attempt in flight to end; its host bot sees to it
         uint32 expectedBotSpawnCount = 1;
         uint8 retry = 0;
         uint32 gateSkips = 0;

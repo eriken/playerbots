@@ -2425,6 +2425,24 @@ std::list<std::string> PlayerbotHolder::HandleRunTest(Player* master, const std:
         return messages;
     }
 
+    // "stop <host bot>|*" ends running tests: the host bot cleans up as after any other result.
+    if (param.find("stop ") == 0)
+    {
+        const std::string host = param.substr(5);
+        size_t stopped = 0;
+        std::lock_guard<std::mutex> lock(testResultsMutex);
+        for (auto& pt : pendingTests)
+        {
+            if (!pt.pending || pt.completed || (host != "*" && pt.hostName != host))
+                continue;
+
+            pt.stopped = true;
+            ++stopped;
+        }
+        messages.push_back("Stopping " + std::to_string(stopped) + " running test(s)");
+        return messages;
+    }
+
     if (param.empty())
     {
         messages.push_back("Usage: .rndbot runtest <testnamepart> [count]");
@@ -2798,6 +2816,17 @@ void PlayerbotHolder::DepositTestResult(const std::string& testName, const std::
             break;
         }
     }
+}
+
+bool PlayerbotHolder::IsTestStopped(const std::string& hostName)
+{
+    std::lock_guard<std::mutex> lock(testResultsMutex);
+
+    for (const auto& pt : pendingTests)
+        if (pt.stopped && pt.pending && !pt.completed && pt.hostName == hostName)
+            return true;
+
+    return false;
 }
 
 uint32 PlayerbotHolder::GetUnfinishedTestCount()
