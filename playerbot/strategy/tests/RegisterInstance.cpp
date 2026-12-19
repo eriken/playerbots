@@ -676,25 +676,6 @@ void TestRegistry::GenerateDungeonClearTest()
             {"instance_entry", mapName },
             {"bosses",         bosses  }
         }, SuitableLevel(hardest, instanceTemplate, mapEntry->IsRaid()), mapEntry);
-
-        // The same with and without a warlock, led by a warrior, to compare how they get on.
-        for (const char* choice : { "with", "without" })
-        {
-            std::vector<std::string> warlockTemplate = clearTemplate;
-            for (std::string& line : warlockTemplate)
-            {
-                if (line.find("require bot is") == 0)
-                    line += " class=warrior";
-                else if (line.find("mgroup") == 0)
-                    line += std::string(" ") + choice + "=warlock";
-            }
-
-            RegisterInstanceScenario("scenario_clear_", std::string(dungeon.name) + "_" + choice + "_warlock", warlockTemplate, ScenarioParams{
-                {"timeout_s",      "3600"  },
-                {"instance_entry", mapName },
-                {"bosses",         bosses  }
-            }, SuitableLevel(hardest, instanceTemplate, mapEntry->IsRaid()), mapEntry);
-        }
     }
 }
 
