@@ -131,6 +131,43 @@ void TestRegistry::RegisterMoveTests()
         "kill spawn",
         "observe"});
 
+    // When the leader waits for mana: a healer below 85%, the others below 75% together, or one below 40%.
+    struct ManaCase { const char* name; std::vector<std::string> steps; };
+    const std::vector<ManaCase> manaCases = {
+        {"healer_low", {"party mana set healer=80 dps=100", "wait 3", "party mana expect waiting", "party mana recover 60"}},
+        {"healer_fine", {"party mana set healer=90 dps=100", "wait 3", "party mana expect ready"}},
+        {"dps_together_low", {"party mana set healer=100 dps=70", "wait 3", "party mana expect waiting", "party mana recover 60"}},
+        {"dps_one_low", {"party mana set healer=100 dps=35/100", "wait 3", "party mana expect waiting", "party mana recover 90"}},
+        {"dps_fine", {"party mana set healer=100 dps=60/100", "wait 3", "party mana expect ready"}},
+        {"fight_interrupts", {"party mana set healer=40 dps=40", "wait 6", "party mana expect waiting", "engage spawn 299",
+            "party mana expect engaged 6"}},
+    };
+    for (const ManaCase& c : manaCases)
+    {
+        std::vector<std::string> script = {
+            gmInvisible,
+            needAlive,
+            "require bot is level=60 class=warrior",
+            "monitor time > 5 => pass \"The party handled its mana as intended\"",
+            "spawn level=60 class=mage login=1",
+            "spawn level=60 class=mage login=1",
+            "spawn level=60 class=mage login=1",
+            "spawn level=60 class=priest role=healer login=1",
+            "wait group 5 120",
+            "party strategy nc -travel,-rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump",
+            "gm visible on",
+            "gm off",
+            "teleport 389;0.8;-8.2;-15.5;0",
+            "teleport group expect=5",
+            // The priest may spend half its mana on buffs after its first drink.
+            "wait 20", "party mana recover 120",
+            "wait 15", "party mana recover 120",
+            "wait 15", "party mana recover 120"};
+        script.insert(script.end(), c.steps.begin(), c.steps.end());
+        script.push_back("observe");
+        RegisterTest(std::string("party_mana_") + c.name, script);
+    }
+
     RegisterTest("movement_travel_copy_survives_owner_move", {
         gmInvisible,
         needAlive,

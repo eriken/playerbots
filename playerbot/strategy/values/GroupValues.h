@@ -50,6 +50,28 @@ namespace ai
         virtual bool Calculate() override;
     };
 
+    // Whether someone in the bot's group who is near enough to join in is fighting.
+    bool IsGroupFighting(PlayerbotAI* ai);
+
+    // Sitting down with a drink, the bots' free one or a real one.
+    bool IsDrinking(Player* player);
+
+    // Whether the group is resting until its mana is back. It starts when a healer is below 85%, when the
+    // other mana users together are below 75%, or when one of them is below 40%. It ends when everybody is
+    // full, when the group gets into a fight, or after two minutes (a player may not want to drink).
+    class PartyRecoveringManaValue : public BoolCalculatedValue
+    {
+    public:
+        PartyRecoveringManaValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "party recovering mana", 2) {}
+        virtual bool Calculate() override;
+
+        static constexpr float FULL_MANA = 98.0f;
+    private:
+        bool recovering = false;
+        time_t startedAt = 0;
+        time_t gaveUpAt = 0;
+    };
+
     class GroupReadyValue : public BoolCalculatedValue, public Qualified
     {
     public:

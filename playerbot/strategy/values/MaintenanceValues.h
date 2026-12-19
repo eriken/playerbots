@@ -2,6 +2,7 @@
 #include "playerbot/strategy/Value.h"
 #include "ItemUsageValue.h"
 #include "BudgetValues.h"
+#include "GroupValues.h"
 
 namespace ai
 {
@@ -163,7 +164,13 @@ namespace ai
             if (!bot->HasMana())
                 return false;
 
-            if (AI_VALUE2(uint8, "mana", "self target") >= 85)
+            // A fight nearby comes first.
+            if (bot->GetGroup() && !bot->InBattleGround() && IsGroupFighting(ai))
+                return false;
+
+            // While the group rests, everybody drinks until full. A leader who walks on is followed all the same, see below.
+            const float enough = AI_VALUE(bool, "party recovering mana") ? PartyRecoveringManaValue::FULL_MANA : 85.0f;
+            if (100.0f * bot->GetPower(POWER_MANA) / bot->GetMaxPower(POWER_MANA) >= enough)
                 return false;
 
             Player* master = ai->GetMaster();
@@ -241,6 +248,15 @@ namespace ai
         DrinkDurationValue(PlayerbotAI* ai) : FloatCalculatedValue(ai, "drink duration") {}
         virtual float Calculate() override
         {
+            // The free drink gives 2% a second. Any shorter and the bot keeps getting up before it is full.
+            // Not with a player leading, who does not wait.
+            Player* leader = ai->GetGroupMaster();
+            if (leader && leader->GetPlayerbotAI() && !leader->GetPlayerbotAI()->IsRealPlayer() && AI_VALUE(bool, "party recovering mana"))
+            {
+                const float missing = 100.0f - 100.0f * bot->GetPower(POWER_MANA) / bot->GetMaxPower(POWER_MANA);
+                return std::min(30000.0f, std::max(1000.0f, missing * 500.0f));
+            }
+
             Player* master = ai->GetMaster();
 
             float mpMissingPct = 100.0f - bot->GetPowerPercent();

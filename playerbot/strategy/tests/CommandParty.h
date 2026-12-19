@@ -55,6 +55,20 @@ namespace ai
         std::string GetName() const override { return "party strategy"; }
     };
 
+    // "party mana set healer=80 dps=70/100" sets the mana percentages of the host's group; the dps list is in
+    // the order the bots were spawned, the last one counts for the rest. "party mana expect waiting|ready"
+    // checks whether the host waits for mana. "party mana recover <seconds>" waits until it no longer does
+    // and everybody is full. "party mana expect engaged <seconds>" waits until nobody is
+    // drinking and all but the healers fight.
+    class CommandPartyMana : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "party mana"; }
+    };
+
     // "party wait for resurrect" keeps members of the host's group, the host included, where they die
     // until someone resurrects them. Otherwise a dead bot releases at once and revives outside the
     // instance: a host there loses sight of the boss, and a wiped party never counts as all dead.

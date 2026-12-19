@@ -605,6 +605,14 @@ namespace ai
         virtual bool IsActive() override;
     };
 
+    class PartyRecoveringManaTrigger : public Trigger
+    {
+    public:
+        PartyRecoveringManaTrigger(PlayerbotAI* ai) : Trigger(ai, "party recovering mana") {}
+
+        virtual bool IsActive() override;
+    };
+
     class AlmostFullManaTrigger : public Trigger
     {
     public:

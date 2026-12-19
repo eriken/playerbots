@@ -34,6 +34,11 @@ bool HighManaTrigger::IsActive()
     return AI_VALUE2(bool, "has mana", "self target") && AI_VALUE2(uint8, "mana", "self target") < 65;
 }
 
+bool PartyRecoveringManaTrigger::IsActive()
+{
+    return AI_VALUE(bool, "party recovering mana") && AI_VALUE(bool, "should drink");
+}
+
 bool AlmostFullManaTrigger::IsActive()
 {
     return AI_VALUE2(bool, "has mana", "self target") && AI_VALUE2(uint8, "mana", "self target") > 85;

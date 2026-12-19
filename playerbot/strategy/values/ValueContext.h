@@ -407,6 +407,7 @@ namespace ai
             creators["group count"] = [](PlayerbotAI* ai) { return new GroupBoolCountValue(ai); };
             creators["group and"] = [](PlayerbotAI* ai) { return new GroupBoolANDValue(ai); };
             creators["group or"] = [](PlayerbotAI* ai) { return new GroupBoolORValue(ai); };
+            creators["party recovering mana"] = [](PlayerbotAI* ai) { return new PartyRecoveringManaValue(ai); };
             creators["group ready"] = [](PlayerbotAI* ai) { return new GroupReadyValue(ai); };
 
             creators["closest entry"] = [](PlayerbotAI* ai) { return new ClosestEntryValue(ai); };

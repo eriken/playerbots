@@ -75,6 +75,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandPartySpawnGroup>());
     commands.push_back(std::make_unique<CommandPartyStrategy>());
     commands.push_back(std::make_unique<CommandPartyWaitForResurrect>());
+    commands.push_back(std::make_unique<CommandPartyMana>());
     commands.push_back(std::make_unique<CommandFlowObserve>());
     commands.push_back(std::make_unique<CommandFlowMonitor>());
     commands.push_back(std::make_unique<CommandFlowWaitGroup>());

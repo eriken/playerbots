@@ -57,6 +57,7 @@
 #include "LuaEngine/LuaEngine.h"
 #endif
 #include "AI/ScriptDevAI/ScriptDevAIMgr.h"
+#include "strategy/values/GroupValues.h"
 #include "strategy/values/GuildValues.h"
 
 using namespace ai;
@@ -409,6 +410,10 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
     else
     {
         if (inCombat && !isCasting && !isWaiting)
+            ResetAIInternalUpdateDelay();
+        // Stop drinking when the group gets into a fight
+        else if (!isCasting && !isWaiting && bot->GetGroup() && !bot->InBattleGround() &&
+            aiInternalUpdateDelay > sPlayerbotAIConfig.globalCoolDown && IsDrinking(bot) && IsGroupFighting(this))
             ResetAIInternalUpdateDelay();
 
         inCombat = false;
