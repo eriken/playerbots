@@ -80,6 +80,15 @@ namespace ai
         };
         std::map<ObjectGuid, MemberLife> partyLife;
 
+        // Progress of the "bosses" monitor through its list.
+        std::set<uint32> bossesKilled;
+        std::set<uint32> bossesSeen;
+        uint32 currentBoss = 0;
+        uint32 bossStartedAt = 0;       // when the party set out for the current boss
+        uint32 bossDirectedAt = 0;      // when the host was last sent to it
+        uint32 bossCount = 0;
+        uint32 partyDeaths = 0;
+
         // Every dead creature GUID the "dead mobs" monitor has ever observed this run. Counted
         // cumulatively per unique GUID because corpses despawn on loot - a "6 corpses at once"
         // snapshot rarely happens in sparse-start instances even under heavy killing.

@@ -228,44 +228,49 @@ namespace
         return formatCoords(line[line.size() / 2]);
     }
 
-    // Difficulty variants (operator request, 2026-09-30): every instance scenario registers three
-    // times, differing only in the bots' level:
-    //   MIN   = the dungeon's levelMin            -> test name gets a "_min" suffix
-    //   BOOST = levelMin + 10 (the old default)   -> keeps the untagged name, so existing test
-    //                                              names and result history stay valid
-    //   MAX   = the tree's player level cap       -> test name gets a "_max" suffix
-    //           (DEFAULT_MAX_LEVEL is 60/70/80 across classic/tbc/wotlk trees)
-    // MIN is the only variant that fights the content at true level (the other two outlevel it);
-    // expect the trash templates' pass monitors (dead mobs / party xp) to be the hard ones there.
-    void RegisterInstanceScenario(const char* prefix, const std::string& bossName,
-                                  const std::vector<std::string>& tmpl, const ScenarioParams& params, uint32 levelMin,
-                                  const std::function<void(ScenarioParams&, uint32 botLevel)>& adjustPerVariant = {})
+    // Every instance test runs once, with a party that suits it: two levels above the boss (above the
+    // hardest boss for a full clear), but at least the dungeon's lowest level and at most the level cap,
+    // in rare gear, or for a raid the best of the raid's own tier.
+    uint32 SuitableLevel(uint32 bossLevel, const InstanceTemplate* instanceTemplate, bool isRaid)
     {
-        struct Variant { const char* suffix; uint32 level; };
-        std::vector<Variant> variants = {
-            { "_min", levelMin },
-            { "",     levelMin + 10 },
-            { "_max", uint32(DEFAULT_MAX_LEVEL) },
-        };
-#ifdef MANGOSBOT_TWO
-        if (70 <= DEFAULT_MAX_LEVEL)
-            variants.push_back({ "_70", 70 });
-#endif
+        if (isRaid)
+            return uint32(DEFAULT_MAX_LEVEL);
 
-        for (const Variant& variant : variants)
+        return std::min(uint32(DEFAULT_MAX_LEVEL), std::max(bossLevel + 2, instanceTemplate->levelMin));
+    }
+
+    // The highest item level of a raid's tier (the item level bands of GearProgressionSystem in the config)
+    uint32 RaidTierItemLevel(uint32 mapId)
+    {
+        switch (mapId)
         {
-            ScenarioParams leveled = params;
-            leveled["level"] = std::to_string(variant.level);
-            if (adjustPerVariant)
-                adjustPerVariant(leveled, variant.level);
-
-            std::vector<std::string> expanded;
-            expanded.reserve(tmpl.size());
-            for (const std::string& line : tmpl)
-                expanded.push_back(ExpandScenarioLine(line, leveled));
-
-            TestRegistry::RegisterTest(std::string(prefix) + bossName + variant.suffix, expanded);
+            case 249: return 72;    // Onyxia's Lair
+            case 309: return 72;    // Zul'Gurub
+            case 409: return 72;    // Molten Core
+            case 509: return 72;    // Ruins of Ahn'Qiraj
+            case 469: return 77;    // Blackwing Lair
+            case 531: return 83;    // Temple of Ahn'Qiraj
+            default:  return 0;     // Naxxramas, the last tier: no limit
         }
+    }
+
+    void RegisterInstanceScenario(const char* prefix, const std::string& bossName, const std::vector<std::string>& tmpl,
+                                  ScenarioParams params, uint32 level, const MapEntry* mapEntry)
+    {
+        params["level"] = std::to_string(level);
+        params["gear"] = "blue";
+        if (mapEntry->IsRaid())
+        {
+            const uint32 itemLevel = RaidTierItemLevel(mapEntry->MapID);
+            params["gear"] = itemLevel ? "best:" + std::to_string(itemLevel) : "best";
+        }
+
+        std::vector<std::string> expanded;
+        expanded.reserve(tmpl.size());
+        for (const std::string& line : tmpl)
+            expanded.push_back(ExpandScenarioLine(line, params));
+
+        TestRegistry::RegisterTest(std::string(prefix) + bossName, expanded);
     }
 }
 
@@ -284,7 +289,7 @@ void TestRegistry::GenerateBossWalkTest()
         "monitor dead mobs > $(dead_mobs_min) => pass \"Observed dead mobs in instance\"",
         "monitor party xp > $(party_xp_min) => pass \"Party gained xp clearing trash\"",
         "monitor time > $(timeout_s) => fail \"Timeout while traversing instance after <time elapsed> (mobs <mobs killed>, traveled <distance traveled> / wanted <distance wanted>)\"",
-        "mgroup size=$(group_size) gear=best resurrector=1",
+        "mgroup size=$(group_size) gear=$(gear) resurrector=1",
         "gm visible on",
         "gm off",
         "wait group $(group_size) 180",
@@ -369,7 +374,7 @@ void TestRegistry::GenerateBossWalkTest()
                 {"party_xp_min",     "5000"                                         },
                 {"instance_entry",   mapName                                        },
                 {"boss_destination", bossName                                       }
-            }, instanceTemplate->levelMin);
+            }, SuitableLevel(bossInfo->MaxLevel, instanceTemplate, mapEntry->IsRaid()), mapEntry);
         }
     }
 }
@@ -391,7 +396,7 @@ void TestRegistry::GenerateBossEncounterTest()
         "monitor party wiped => fail \"Party wiped on $(boss_name)\"",
         "monitor not on map $(instance_entry) => abort \"Bot left instance map\"",
         "monitor group size < $(group_size) => abort \"Group dissolved\"",
-        "mgroup size=$(group_size) gear=best resurrector=1",
+        "mgroup size=$(group_size) gear=$(gear) resurrector=1",
         "gm on",
         "wait group $(group_size) 180",
         "teleport $(instance_entry)",
@@ -476,6 +481,8 @@ void TestRegistry::GenerateBossEncounterTest()
             std::replace(bossName.begin(), bossName.end(), '\'', '_');
             std::transform(bossName.begin(), bossName.end(), bossName.begin(), ::tolower);
 
+            const uint32 level = SuitableLevel(bossInfo->MaxLevel, instanceTemplate, mapEntry->IsRaid());
+
             // Encounter tests drop the raid on the boss -> replaced by the approach point
             // (1.5x aggro radius from the boss, on the path toward an instance exit).
             RegisterInstanceScenario("scenario_boss_", bossName, bossEncounterTemplate, ScenarioParams{
@@ -484,11 +491,9 @@ void TestRegistry::GenerateBossEncounterTest()
                 {"group_size",       maxPlayers                                     },
                 {"instance_entry",   mapName                                        },
                 {"boss_entry",       std::to_string(bossInfo->Entry)                },
-                {"boss_name",        bossInfo->Name                                 }
-            }, instanceTemplate->levelMin, [&](ScenarioParams& leveled, uint32 botLevel)
-            {
-                leveled["boss_destination"] = ComputeBossApproachCoords(mapEntry, *point, bossInfo->MinLevel, botLevel);
-            });
+                {"boss_name",        bossInfo->Name                                 },
+                {"boss_destination", ComputeBossApproachCoords(mapEntry, *point, bossInfo->MinLevel, level)}
+            }, level, mapEntry);
         }
     }
 }
@@ -510,7 +515,7 @@ void TestRegistry::GenerateBossReachTest()
         "monitor party wiped => fail \"Party wiped on the way to $(boss_name)\"",
         "monitor not on map $(instance_entry) => abort \"Bot left instance map\"",
         "monitor group size < 2 => abort \"Group dissolved\"",
-        "mgroup size=$(group_size) gear=best resurrector=1",
+        "mgroup size=$(group_size) gear=$(gear) resurrector=1",
         "gm visible on",
         "gm off",
         "wait group $(group_size) 180",
@@ -585,12 +590,95 @@ void TestRegistry::GenerateBossReachTest()
                 {"boss_destination", bossName                                       },
                 {"boss_entry",       std::to_string(bossInfo->Entry)                },
                 {"boss_name",        bossInfo->Name                                 }
-            }, instanceTemplate->levelMin);
+            }, SuitableLevel(bossInfo->MaxLevel, instanceTemplate, mapEntry->IsRaid()), mapEntry);
         }
     }
 }
+
+// Full clear: from the entrance through every boss of a dungeon in order, with everything in between left to
+// the bots. The other templates each cover one boss; nothing told whether a party gets through a dungeon.
+void TestRegistry::GenerateDungeonClearTest()
+{
+    struct DungeonClear
+    {
+        uint32 mapId;
+        const char* name;
+        std::vector<uint32> bosses; // in the order they are met
+    };
+    const std::vector<DungeonClear> dungeons = {
+#ifdef MANGOSBOT_ZERO
+        // Oggleflint, Taragaman the Hungerer, Jergosh the Invoker, Bazzalan
+        {389, "ragefire_chasm", {11517, 11520, 11518, 11519}},
+#endif
+    };
+
+    const std::vector<std::string> clearTemplate = {
+        "# full clear test - enter the instance and kill every boss in order",
+        "require bot is level=$(level)",
+        "monitor bosses cleared $(bosses) => pass \"All bosses killed after <time elapsed>\"",
+        "monitor time > $(timeout_s) => fail \"Timeout after <time elapsed> with <bosses killed> killed\"",
+        // A leader with nobody left to resurrect it releases and runs back, and the rest wait for it.
+        "monitor nobody alive in $(instance_entry) => fail \"Party wiped after <time elapsed> with <bosses killed> killed\"",
+        "monitor group size < 2 => abort \"Group dissolved\"",
+        "mgroup size=5 gear=$(gear) resurrector=1",
+        "gm visible on",
+        "gm off",
+        "wait group 5 180",
+        "teleport $(instance_entry)",
+        "teleport group expect=5",
+        "party strategy nc -travel,-rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump",
+        "wait 10",
+        ".bot p @tank co + mark rti",
+        "observe"};
+
+    const DestinationList bossDestinations = sTravelMgr.GetDestinations(PlayerTravelInfo(), (uint32)TravelDestinationPurpose::Boss, {}, false, 0);
+
+    for (const DungeonClear& dungeon : dungeons)
+    {
+        const MapEntry* mapEntry = sMapStore.LookupEntry(dungeon.mapId);
+        const InstanceTemplate* instanceTemplate = ObjectMgr::GetInstanceTemplate(dungeon.mapId);
+        std::string mapName = mapEntry ? mapEntry->name[0] : "";
+        GuidPosition entry;
+        if (!mapEntry || !instanceTemplate || !ResolveInstanceEntry(mapEntry, mapName, entry))
+            continue;
+
+        std::string bosses;
+        size_t found = 0;
+        uint32 hardest = 0;
+        for (uint32 bossEntry : dungeon.bosses)
+        {
+            for (auto& destination : bossDestinations)
+            {
+                CreatureInfo const* info = static_cast<BossTravelDestination*>(destination)->GetCreatureInfo();
+                if (!info || info->Entry != bossEntry || destination->GetPoints().empty())
+                    continue;
+
+                const std::string location = "clear_" + std::to_string(bossEntry);
+                RegisterNamedLocation(location, GuidPosition(ObjectGuid(), *destination->GetPoints().front()));
+                bosses += (bosses.empty() ? "" : ",") + location + ":" + std::to_string(bossEntry);
+                hardest = std::max(hardest, uint32(info->MaxLevel));
+                found++;
+                break;
+            }
+        }
+
+        if (found != dungeon.bosses.size())
+        {
+            sLog.outError("[TESTGEN] full clear of %s: only %u of %u bosses found, no test", dungeon.name, uint32(found), uint32(dungeon.bosses.size()));
+            continue;
+        }
+
+        RegisterInstanceScenario("scenario_clear_", dungeon.name, clearTemplate, ScenarioParams{
+            {"timeout_s",      "3600"  },
+            {"instance_entry", mapName },
+            {"bosses",         bosses  }
+        }, SuitableLevel(hardest, instanceTemplate, mapEntry->IsRaid()), mapEntry);
+    }
+}
+
 void TestRegistry::RegisterInstanceTests()
 {
+    GenerateDungeonClearTest();
     GenerateBossWalkTest();
     GenerateBossEncounterTest();
     GenerateBossReachTest();

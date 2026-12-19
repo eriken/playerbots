@@ -1248,10 +1248,11 @@ void RandomPlayerbotMgr::LoginFreeBots()
                         PlayerbotFactory factory(bot, master ? master->GetLevel() : bot->GetLevel(), ITEM_QUALITY_NORMAL);
                         factory.UpgradeGear(true);
                     }
-                    else if (gear == "best")
+                    else if (gear == "best" || gear.find("best:") == 0)
                     {
+                        // best:<highest item level>
                         PlayerbotFactory factory(bot, bot->GetLevel());
-                        factory.EquipGearBest();
+                        factory.EquipGearBest(gear.size() > 5 ? uint32(atoi(gear.c_str() + 5)) : 0);
                     }
                     else if (gear == "partial")
                     {

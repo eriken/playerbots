@@ -28,6 +28,9 @@ void TestContext::Reset()
     partyXpStart = 0;
     partyXpCaptured = false;
     partyLife.clear();
+    bossesKilled.clear();
+    bossesSeen.clear();
+    currentBoss = bossStartedAt = bossDirectedAt = bossCount = partyDeaths = 0;
     travelCopyTitle.clear();
     observedDeadMobs.clear();
     resurrectMapId = 0;

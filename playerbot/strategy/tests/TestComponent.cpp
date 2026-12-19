@@ -302,6 +302,7 @@ TestResult TestMonitor::Check(const std::string& monitorStr, Player* bot, TestCo
         if (ctx.testStartPosition && ctx.destinationPosition)
             placeholders["<distance wanted>"] = std::to_string(static_cast<uint32>(ctx.testStartPosition.distance(WorldPosition(ctx.destinationPosition)))) + "m";
 
+        placeholders["<bosses killed>"] = std::to_string(ctx.bossesKilled.size()) + " of " + std::to_string(ctx.bossCount) + " bosses";
         placeholders["<time elapsed>"] = std::to_string((WorldTimer::getMSTime() - ctx.testStartTime) / 1000) + "s";
         
         if (!placeholders.empty())

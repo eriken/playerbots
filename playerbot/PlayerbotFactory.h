@@ -56,7 +56,8 @@ public:
     void InitSkills();
     void EnchantEquipment();
     void EquipGear() { InitEquipment(false, false); InitGems(); }
-    void EquipGearBest() { return InitEquipment(false, false, false); }
+    // The best gear there is, or the best up to an item level (a raid tier, say)
+    void EquipGearBest(uint32 itemLevelCap = 0) { return InitEquipment(false, false, false, false, itemLevelCap); }
     void EquipGearPartialUpgrade() { return InitEquipment(false, false, true, true); }
     void UpgradeGear(bool syncWithMaster) { return InitEquipment(!syncWithMaster, syncWithMaster); }
     void AddReagents() { return InitReagents(); }
@@ -71,7 +72,7 @@ private:
     void Prepare();
     void InitSecondEquipmentSet();
     void Shuffle(std::vector<uint32>& items);
-    void InitEquipment(bool incremental, bool syncWithMaster, bool progressive = sPlayerbotAIConfig.randomGearProgression, bool partialUpgrade = false);
+    void InitEquipment(bool incremental, bool syncWithMaster, bool progressive = sPlayerbotAIConfig.randomGearProgression, bool partialUpgrade = false, uint32 itemLevelCap = 0);
     void InitEquipmentNew(bool incremental);
     bool CanEquipItem(ItemPrototype const* proto, uint32 desiredQuality);
     void InitAllSkills();

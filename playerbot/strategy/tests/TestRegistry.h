@@ -35,6 +35,7 @@ namespace ai
         static void GenerateTransportTests(int maxTests);
         static void GenerateBossWalkTest();
         static void GenerateBossReachTest();
+        static void GenerateDungeonClearTest();
         static void GenerateBossEncounterTest();
         static std::string GetBotCreationRequirement(const std::string& testName);
         static uint32 ExpectedBotSpawnCount(const std::string& testName);

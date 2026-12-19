@@ -122,6 +122,8 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorCombatDeadMobs>());
     monitors.push_back(std::make_unique<MonitorCombatPartyXp>());
     monitors.push_back(std::make_unique<MonitorCombatPartyWiped>());
+    monitors.push_back(std::make_unique<MonitorBossesCleared>());
+    monitors.push_back(std::make_unique<MonitorNobodyAliveIn>());
     monitors.push_back(std::make_unique<MonitorStateFaction>());
     monitors.push_back(std::make_unique<MonitorStateGroupSize>());
     monitors.push_back(std::make_unique<MonitorStateGroupOnMap>());
@@ -415,6 +417,9 @@ void TestAction::LogDeathsAndRevivals()
 
         if (!isNew && alive != life.alive)
         {
+            if (!alive)
+                ctx.partyDeaths++;
+
             std::ostringstream out;
             out << (alive ? "[TestRevive] " : "[TestDeath] ") << ctx.testName << " | " << bot->GetName() << " | "
                 << member->GetName() << " (" << ChatHelper::formatClass(member->getClass()) << ") ";

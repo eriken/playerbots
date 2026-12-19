@@ -1,5 +1,8 @@
 #include "playerbot/playerbot.h"
 #include "MonitorCombat.h"
+#include "CommandSetup.h"
+#include "TestRegistry.h"
+#include "playerbot/PlayerbotAI.h"
 #include "Grids/GridNotifiers.h"
 #include "Grids/GridNotifiersImpl.h"
 #include "Grids/CellImpl.h"
@@ -209,6 +212,129 @@ bool MonitorCombatPartyWiped::IsConditionMet(const std::string& monitorStr, Play
         return true;
 
     return false;
+}
+
+bool MonitorBossesCleared::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    if (!bot->IsInWorld() || bot->IsBeingTeleported())
+        return false;
+
+    const uint32 now = WorldTimer::getMSTime();
+    const uint32 redirectAfter = 30 * IN_MILLISECONDS;
+
+    std::vector<std::pair<std::string, uint32>> bosses;
+    std::istringstream list(monitorStr.substr(0, monitorStr.find("=>")));
+    std::string item;
+    while (std::getline(list, item, ','))
+    {
+        const size_t colon = item.rfind(':');
+        const size_t begin = item.find_first_not_of(' ');
+        if (colon != std::string::npos)
+            bosses.emplace_back(item.substr(begin, colon - begin), atoi(item.c_str() + colon + 1));
+    }
+    ctx.bossCount = bosses.size();
+
+    uint32 nextBoss = 0;
+    std::string nextLocation;
+    Creature* nextCreature = nullptr;
+    for (auto const& [location, entry] : bosses)
+    {
+        if (ctx.bossesKilled.count(entry))
+            continue;
+
+        // A host that died and released is outside, where a boss looks dead and gone.
+        GuidPosition spawn;
+        if (!TestRegistry::ParseLocation(location, spawn) || spawn.getMapId() != bot->GetMapId())
+            return false;
+
+        if (!ctx.bossesSeen.count(entry))
+            bot->GetMap()->ForceLoadGrid(spawn.getX(), spawn.getY());
+
+        Creature* boss = nullptr;
+        auto& store = bot->GetMap()->GetObjectsStore();
+        for (auto itr = store.begin<Creature>(); itr != store.end<Creature>(); ++itr)
+        {
+            if (itr->second && itr->second->GetEntry() == entry)
+            {
+                boss = itr->second;
+                if (boss->IsAlive())
+                    break;
+            }
+        }
+
+        if (boss)
+            ctx.bossesSeen.insert(entry);
+
+        // Dead, or looted and gone.
+        if (ctx.bossesSeen.count(entry) && (!boss || !boss->IsAlive()))
+        {
+            ctx.bossesKilled.insert(entry);
+            CreatureInfo const* info = sObjectMgr.GetCreatureTemplate(entry);
+            uint32 members = 0, alive = 0;
+            if (Group* group = bot->GetGroup())
+                for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+                    if (Player* member = ref->getSource())
+                    {
+                        members++;
+                        alive += member->IsAlive();
+                    }
+            sLog.outString("[TestBoss] %s | %s | %s killed (%u of %u) %us into the test; %u of %u alive, %u death(s) so far",
+                ctx.testName.c_str(), bot->GetName(), info ? info->Name : "?", uint32(ctx.bossesKilled.size()), ctx.bossCount,
+                (now - ctx.testStartTime) / IN_MILLISECONDS, alive, members, ctx.partyDeaths);
+            continue;
+        }
+
+        if (!nextBoss)
+        {
+            nextBoss = entry;
+            nextLocation = location;
+            nextCreature = boss;
+        }
+    }
+
+    if (!nextBoss)
+        return !bosses.empty();
+
+    if (nextBoss != ctx.currentBoss)
+    {
+        ctx.currentBoss = nextBoss;
+        ctx.bossStartedAt = now;
+        ctx.bossDirectedAt = 0;
+    }
+
+    // Send the host on, and again when it has lost its destination on the way.
+    if (bot->IsAlive() && !bot->IsInCombat() && (!ctx.bossDirectedAt || now - ctx.bossDirectedAt >= redirectAfter))
+    {
+        PlayerbotAI* ai = bot->GetPlayerbotAI();
+        AiObjectContext* context = ai->GetAiObjectContext();
+        if (!ctx.bossDirectedAt || (!AI_VALUE(bool, "travel target traveling") && nextCreature && bot->GetDistance(nextCreature) > INTERACTION_DISTANCE))
+        {
+            std::string message;
+            if (CommandSetupSetDestination().Execute(nextLocation, bot, ai, ctx, message) != TestResult::PASS)
+                sLog.outError("[TestBoss] %s | %s | no way to %s: %s", ctx.testName.c_str(), bot->GetName(), nextLocation.c_str(), message.c_str());
+        }
+        ctx.bossDirectedAt = now;
+    }
+
+    return false;
+}
+
+bool MonitorNobodyAliveIn::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    const size_t begin = monitorStr.find_first_not_of(' ');
+    const size_t end = monitorStr.find_last_not_of(' ', monitorStr.find("=>") - 1);
+    GuidPosition location;
+    if (!bot->GetGroup() || begin == std::string::npos || !TestRegistry::ParseLocation(monitorStr.substr(begin, end - begin + 1), location))
+        return false;
+
+    for (auto const& slot : bot->GetGroup()->GetMemberSlots())
+    {
+        Player* member = sObjectMgr.GetPlayer(slot.guid);
+        if (member && member->IsAlive() && member->GetMapId() == location.getMapId())
+            return false;
+    }
+
+    return true;
 }
 
 bool MonitorCombatDeadMobs::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const

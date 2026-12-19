@@ -3004,7 +3004,7 @@ void PlayerbotFactory::Shuffle(std::vector<uint32>& items)
     }
 }
 
-void PlayerbotFactory::InitEquipment(bool incremental, bool syncWithMaster, bool progressive, bool partialUpgrade)
+void PlayerbotFactory::InitEquipment(bool incremental, bool syncWithMaster, bool progressive, bool partialUpgrade, uint32 itemLevelCap)
 {
     uint32 oldGS = ai->GetEquipGearScore(bot, false, false);
     uint32 masterGS = 0;
@@ -3144,6 +3144,8 @@ void PlayerbotFactory::InitEquipment(bool incremental, bool syncWithMaster, bool
         uint32 searchLevel = level;
         uint32 quality = ITEM_QUALITY_POOR;
         uint32 maxItemLevel = sPlayerbotAIConfig.randomGearMaxLevel;
+        if (itemLevelCap)
+            maxItemLevel = std::min(maxItemLevel, itemLevelCap);
         bool progressiveGear = progressive;
         if(syncWithMaster && ai->GetMaster())
         {

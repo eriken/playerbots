@@ -42,6 +42,25 @@ namespace ai
         std::string GetName() const override { return "party wiped"; }
     };
 
+    // "bosses cleared <location>:<entry>,<location>:<entry>,...": leads the party from boss to boss in
+    // that order and is met when all are dead. It sends the host to the next living boss and leaves the
+    // rest to the bots. Each kill is logged as [TestBoss].
+    class MonitorBossesCleared : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "bosses cleared"; }
+    };
+
+    // "nobody alive in <location>": no member of the party is alive on that location's map. Unlike
+    // "party wiped" it also sees a wipe when somebody has already released and revived outside.
+    class MonitorNobodyAliveIn : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "nobody alive in"; }
+    };
+
     class MonitorCombatDeadMobs : public TestMonitor
     {
     private:
