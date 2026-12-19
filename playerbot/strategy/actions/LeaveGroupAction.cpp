@@ -71,6 +71,10 @@ namespace ai
             Player* member = gref->getSource();
             if (!ai->IsSafe(member))
                 return false;
+
+            // A party inside a dungeon stays together, also while a member runs back as a ghost.
+            if (member->IsInWorld() && member->GetMap()->IsDungeon())
+                return false;
         }
 
         if (!sPlayerbotAIConfig.randomBotGroupNearby)
