@@ -131,6 +131,18 @@ void TestRegistry::RegisterMoveTests()
         "kill spawn",
         "observe"});
 
+    // Where a party stood for good on its way from Oggleflint to Taragaman the Hungerer.
+    RegisterTest("movement_ragefire_stuck_spot", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=60",
+        "monitor distance to 389;-244.7;150.1;-18.7;0 < 40 => pass \"The bot walked on after <time elapsed>\"",
+        "monitor time > 60 => fail \"The bot never left the spot\"",
+        "teleport 389;-178.513;105.699;-22.2706;0",
+        "wait 3",
+        "set destination 389;-244.7;150.1;-18.7;0",
+        "observe"});
+
     // When the leader waits for mana: a healer below 85%, the others below 75% together, or one below 40%.
     struct ManaCase { const char* name; std::vector<std::string> steps; };
     const std::vector<ManaCase> manaCases = {
