@@ -176,7 +176,8 @@ void PlayerbotFactory::Randomize(bool incremental, bool syncWithMaster)
     sLog.outDetail("Preparing to %s randomize...", (incremental ? "incremental" : "full"));
     Prepare();
 
-    if (sPlayerbotAIConfig.disableRandomLevels)
+    // Bots created at a chosen level (tests, .bot create) still need the spells and skills of that level.
+    if (sPlayerbotAIConfig.disableRandomLevels && !sRandomPlayerbotMgr.GetValue(bot, "create levelup"))
     {
         return;
     }
