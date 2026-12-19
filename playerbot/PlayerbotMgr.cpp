@@ -2381,6 +2381,26 @@ std::list<std::string> PlayerbotHolder::HandleRunTest(Player* master, const std:
         return messages;
     }
 
+    // "cancel <testnamepart>" drops tests that still wait in the queue; running ones go on. They stay in the
+    // list as completed, because whoever queued them follows them by their place in it.
+    if (param.find("cancel ") == 0)
+    {
+        const std::string prefix = param.substr(7);
+        size_t cancelled = 0;
+        std::lock_guard<std::mutex> lock(testResultsMutex);
+        for (auto& pt : pendingTests)
+        {
+            if (pt.pending || pt.completed || (prefix != "*" && pt.testName.find(prefix) != 0))
+                continue;
+
+            pt.result = "CANCELLED";
+            pt.completed = true;
+            ++cancelled;
+        }
+        messages.push_back("Cancelled " + std::to_string(cancelled) + " waiting test(s)");
+        return messages;
+    }
+
     if (param.empty())
     {
         messages.push_back("Usage: .rndbot runtest <testnamepart> [count]");
