@@ -2627,6 +2627,26 @@ bool RandomPlayerbotMgr::ProcessBot(Player* player)
     if (player->InBattleGroundQueue())
         return false;
 
+    // Bots get their gear once, and while the equip cache was incomplete most classes got next to nothing.
+    // Dress such a bot again, once.
+    if (player->GetLevel() >= 10 && player->IsAlive() && !player->IsInCombat() && !GetValue(bot, "redressed"))
+    {
+        uint32 worn = 0;
+        for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+        {
+            if (slot != EQUIPMENT_SLOT_BODY && slot != EQUIPMENT_SLOT_TABARD && player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+                ++worn;
+        }
+
+        if (worn <= 4)
+        {
+            SetValue(bot, "redressed", 1);
+            UpdateGearSpells(player);
+            sLog.outString("Bot %s (level %u) wore %u items and was dressed again", player->GetName(), player->GetLevel(), worn);
+            return true;
+        }
+    }
+
     // only teleport idle bots
     bool idleBot = false;
     TravelTarget* target = player->GetPlayerbotAI()->GetAiObjectContext()->GetValue<TravelTarget*>("travel target")->Get();
