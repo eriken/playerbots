@@ -935,8 +935,9 @@ void RandomPlayerbotMgr::UpdateAIInternal(uint32 elapsed, bool minimal)
 
     std::list<uint32> availableBots = GetBots();    
     uint32 availableBotCount = availableBots.size();
-    uint32 onlineBotCount = GetPlayerbotsAmount();
-    
+    // Not GetPlayerbotsAmount(): the bots of running tests are no world bots and keep none of them out.
+    uint32 onlineBotCount = std::count_if(availableBots.begin(), availableBots.end(), [&](uint32 bot) { return GetPlayerBot(bot) != nullptr; });
+
     SetAIInternalUpdateDelay(sPlayerbotAIConfig.randomBotUpdateInterval);
 
     auto pmo = sPerformanceMonitor.start(PERF_MON_RNDBOT,
