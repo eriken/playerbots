@@ -2384,6 +2384,7 @@ std::list<std::string> PlayerbotHolder::HandleRunTest(Player* master, const std:
                     extra += " host=" + pt.hostName;
                 else if (pt.gateSkips)
                     extra = " skips=" + std::to_string(pt.gateSkips);
+                extra += " queued=" + std::to_string(pt.queued);
                 messages.push_back(std::string("  ") + state + " x" + std::to_string(pt.retry) + " " + res + extra + " " + pt.testName);
             }
         }
@@ -2562,6 +2563,7 @@ std::list<std::string> PlayerbotHolder::HandleRunTest(Player* master, const std:
             pt.completed = false;
             pt.expectedBotSpawnCount = TestRegistry::ExpectedBotSpawnCount(test);
             pt.retry = 0;
+            pt.queued = time(nullptr);
             pendingTests.push_back(pt);
         }
     }
@@ -2699,6 +2701,8 @@ void PlayerbotHolder::UpdatePendingTests(uint32 elapsed)
             pt.pending = true;
             pt.hostName = hostName;
             pt.started = time(nullptr);
+            sLog.outString("[TestQueue] %s | %s | queued %s, started %s", pt.testName.c_str(), hostName.c_str(),
+                TimeToTimestampStr(pt.queued).c_str(), TimeToTimestampStr(pt.started).c_str());
             activeTestBots += newTestBotCount;
         }
         else if (++pt.retry >= 20)

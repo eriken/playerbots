@@ -109,6 +109,7 @@ protected:
         uint32 expectedBotSpawnCount = 1;
         uint8 retry = 0;
         uint32 gateSkips = 0;
+        time_t queued = 0;
         time_t started = 0;
         std::string hostName; // the host bot of the attempt in flight, so its verdict comes back to this entry
     };
