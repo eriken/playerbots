@@ -78,6 +78,59 @@ void TestRegistry::RegisterMoveTests()
         "observe",
         gmVisible});
 
+    // The party's healer, a priest, lies dead in Ragefire Chasm. Whoever is left with a resurrection spell
+    // has to use it, whatever its role, also when it has to walk there.
+    struct Resurrector { const char* name; const char* faction; const char* bot; };
+    for (const Resurrector& r : std::vector<Resurrector>{
+        {"healer_priest", "alliance", "class=priest role=healer"},
+        {"dps_priest", "horde", "class=priest role=dps"},
+        {"tank_paladin", "alliance", "class=paladin role=tank"},
+        {"dps_paladin", "alliance", "class=paladin role=dps"},
+        {"dps_shaman", "horde", "class=shaman role=dps"}})
+    {
+        for (const bool isFar : {false, true})
+        {
+            RegisterTest(std::string("party_resurrect_by_") + r.name + (isFar ? "_far" : "_near"), {
+                gmInvisible,
+                needAlive,
+                std::string("require bot is level=60 class=warrior faction=") + r.faction,
+                "monitor spawn alive => pass \"The dead healer was resurrected\"",
+                "monitor time > 170 => fail \"Nobody resurrected the dead healer in time\"",
+                "spawn level=60 class=priest role=healer login=1",
+                std::string("spawn level=60 login=1 ") + r.bot,
+                "wait group 3 120",
+                "party strategy nc -travel,-rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump",
+                "gm visible on",
+                "gm off",
+                "teleport 389;0.8;-8.2;-15.5;0",
+                "teleport group expect=3",
+                "wait 5",
+                std::string("move spawn 389;") + (isFar ? "-82;-38.6;-19.3" : "-8.1;-38.1;-20.9") + ";0",
+                "wait 2",
+                "kill spawn",
+                "observe"});
+        }
+    }
+
+    // A druid can't resurrect out of combat: the dead member has to release at once and run back.
+    RegisterTest("party_druid_only_member_returns", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=60 class=warrior",
+        "monitor spawn alive => pass \"The dead member is back\"",
+        "monitor time > 600 => fail \"The dead member never came back\"",
+        "spawn level=60 class=mage login=1",
+        "spawn level=60 class=druid role=healer login=1",
+        "wait group 3 120",
+        "party strategy nc -travel,-rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump",
+        "gm visible on",
+        "gm off",
+        "teleport 389;0.8;-8.2;-15.5;0",
+        "teleport group expect=3",
+        "wait 5",
+        "kill spawn",
+        "observe"});
+
     RegisterTest("movement_travel_copy_survives_owner_move", {
         gmInvisible,
         needAlive,

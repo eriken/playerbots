@@ -9,6 +9,9 @@ namespace ai
 	public:
         PartyMemberToResurrect(PlayerbotAI* ai, std::string name = "party member to resurrect") :
           PartyMemberValue(ai,name) {}
+
+    protected:
+        bool Check(Unit* player) override;
     
     protected:
         virtual ObjectGuid Calculate() override;

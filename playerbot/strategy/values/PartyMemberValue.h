@@ -27,6 +27,6 @@ namespace ai
     protected:
         Unit* FindPartyMember(FindPlayerPredicate &predicate, bool ignoreOutOfGroup = false, bool ignoreTanks = false);
         Unit* FindPartyMember(std::list<Player*>* party, FindPlayerPredicate &predicate, bool ignoreTanks);
-        bool Check(Unit* player);
+        virtual bool Check(Unit* player);
 	};
 }

@@ -545,6 +545,11 @@ bool ResurrectPartyMemberAction::Execute(Event& event)
 
         if (!sServerFacade.IsInFront(bot, target, sPlayerbotAIConfig.sightDistance, CAST_ANGLE_IN_FRONT))
             sServerFacade.SetFacingTo(bot, target);
+
+        // A cast that has to stand up first fails, and a priest short of mana sat down to drink again
+        // before the next try, several times in a row.
+        if (!bot->IsStandState())
+            bot->SetStandState(UNIT_STAND_STATE_STAND);
     }
 
     return CastSpellAction::Execute(event);

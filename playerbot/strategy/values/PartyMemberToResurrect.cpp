@@ -45,6 +45,16 @@ private:
     IsTargetOfResurrectSpell predicate;
 };
 
+bool PartyMemberToResurrect::Check(Unit* player)
+{
+    if (PartyMemberValue::Check(player))
+        return true;
+
+    // In a dungeon the dead wait for a resurrection wherever they fell (CanGroupResurrect), also out of sight
+    return player && player->IsPlayer() && player != bot && player->IsInWorld() && bot->IsInWorld() &&
+        player->GetMap() == bot->GetMap() && bot->GetMap()->IsDungeon() && static_cast<Player*>(player)->IsInGroup(bot);
+}
+
 ObjectGuid PartyMemberToResurrect::Calculate()
 {
 	FindDeadPlayer finder(ai, this);
