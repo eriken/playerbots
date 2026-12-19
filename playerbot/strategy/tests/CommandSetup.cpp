@@ -86,6 +86,46 @@ TestResult CommandSetupTeleport::Execute(const std::string& params, Player* bot,
     }
 }
 
+TestResult CommandSetupWalkTowardLava::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    GuidPosition goal;
+    if (!TestRegistry::ParseLocation(params, goal))
+    {
+        message = "Invalid position: " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
+    if (!bot->IsInWorld() || bot->IsBeingTeleported())
+        return TestResult::PENDING;
+
+    const uint32 now = WorldTimer::getMSTime();
+    if (!startedAt)
+    {
+        if (bot->GetMapId() != goal.getMapId() || bot->IsInMagma() || !bot->GetTerrain() ||
+            bot->GetTerrain()->getLiquidStatus(goal.getX(), goal.getY(), goal.getZ(), MAP_LIQUID_TYPE_MAGMA) == LIQUID_MAP_NO_WATER)
+        {
+            message = "The host must start dry and the goal must be in lava on the same map";
+            return TestResult::IMPOSSIBLE;
+        }
+
+        startedAt = now ? now : 1;
+        start = WorldPosition(bot);
+        ai->StopMoving();
+        bot->GetMotionMaster()->Clear();
+        bot->GetMotionMaster()->MovePoint(0, goal.getX(), goal.getY(), goal.getZ(), FORCED_MOVEMENT_RUN, false);
+        return TestResult::PENDING;
+    }
+
+    const bool burned = bot->IsInMagma() || !bot->IsAlive();
+    if (!burned && WorldTimer::getMSTimeDiff(startedAt, now) < 4000)
+        return TestResult::PENDING;
+
+    startedAt = 0;
+    const float moved = start.distance(WorldPosition(bot));
+    message = "moved " + std::to_string(int(moved * 10) / 10.0f).substr(0, 4) + " yd" + (burned ? " into lava" : ", dry");
+    return !burned && moved > 1.0f ? TestResult::PASS : TestResult::FAIL;
+}
+
 TestResult CommandSetupSafeSpot::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
     const uint32 entry = (uint32)atoi(params.c_str());

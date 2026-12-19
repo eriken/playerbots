@@ -54,6 +54,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandSetupTeleportGroup>());
     commands.push_back(std::make_unique<CommandSetupTeleport>());
     commands.push_back(std::make_unique<CommandSetupSafeSpot>());
+    commands.push_back(std::make_unique<CommandSetupWalkTowardLava>());
     commands.push_back(std::make_unique<CommandSetupGM>());
     commands.push_back(std::make_unique<CommandSetupSetDestination>());
     commands.push_back(std::make_unique<CommandSetupTravelCopy>());

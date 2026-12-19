@@ -57,6 +57,15 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("movement_walk_long_redridge_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport redridge", "set destination stormwind", "observe", gmVisible});
     RegisterTest("movement_walk_long_duskwood_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport duskwood", "set destination stormwind", "observe", gmVisible});
 
+    // At the edge of the lava in Ragefire Chasm, where a bot that backed off from an enemy ran in.
+    RegisterTest("movement_stops_before_lava", {
+        gmInvisible,
+        timeout2Min,
+        "teleport 389;-102.5;-35.9;-29.8;0",
+        "gm off",
+        "walk toward lava 389;-93.9;-34.2;-29.8;0",
+        gmVisible});
+
     RegisterTest("movement_travel_copy_survives_owner_move", {
         gmInvisible,
         needAlive,

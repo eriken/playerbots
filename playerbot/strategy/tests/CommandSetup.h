@@ -26,6 +26,19 @@ namespace ai
         std::string GetName() const override { return "safe spot"; }
     };
 
+    // walk toward lava <map;x;y;z;o>: send the host in a straight line, without pathfinding, to a point in
+    // lava on its map. Passes when it has moved and ends up dry: the core ends a bot's path before lava.
+    class CommandSetupWalkTowardLava : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "walk toward lava"; }
+    private:
+        uint32 startedAt = 0;
+        WorldPosition start;
+    };
+
     class CommandSetupGM : public TestCommand
     {
     public:
