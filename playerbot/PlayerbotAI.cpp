@@ -6741,6 +6741,22 @@ ActivePiorityType PlayerbotAI::GetPriorityType()
 #ifdef GenerateBotTests
     if (AI_VALUE2(bool, "manual bool", "is running test"))
         return ActivePiorityType::IS_RUNNING_TEST;
+
+    // The rest of the host's party too: with nobody online they slept up to a minute whenever they had a
+    // path to walk, as they never do in a party with a real player.
+    if (group)
+    {
+        for (GroupReference* gref = group->GetFirstMember(); gref; gref = gref->next())
+        {
+            Player* member = gref->getSource();
+            if (!member || member == bot || !IsSafe(member) || !member->GetPlayerbotAI())
+                continue;
+
+            AiObjectContext* context = member->GetPlayerbotAI()->GetAiObjectContext();
+            if (AI_VALUE2(bool, "manual bool", "is running test"))
+                return ActivePiorityType::IS_RUNNING_TEST;
+        }
+    }
 #endif
 
     if (!WorldPosition(bot).isOverworld())
