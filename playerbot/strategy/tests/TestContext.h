@@ -117,6 +117,9 @@ namespace ai
         // pass, so roaming a member to the host's map by coincidence can no longer satisfy it.
         std::mutex groupDeliveryMutex;
         std::set<ObjectGuid> deliveredGroupMembers;
+        // The bots of a finished "mgroup" request, so that they are deleted with the test.
+        void RecordCreatedGroup(const std::list<std::string>& messages);
+
         void RecordDeliveredGroupMember(ObjectGuid guid);
         std::set<ObjectGuid> GetDeliveredGroupMembers();
 

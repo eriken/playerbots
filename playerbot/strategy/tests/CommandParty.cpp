@@ -146,6 +146,8 @@ TestResult CommandPartySpawnGroup::Execute(const std::string& params, Player* bo
     std::shared_ptr<BotCreateResult> request = ctx.spawnRequest;
     ctx.spawnRequest.reset();
 
+    ctx.RecordCreatedGroup(request->messages);
+
     for (const auto& line : request->messages)
         message += (message.empty() ? "" : "; ") + line;
 

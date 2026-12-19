@@ -529,6 +529,8 @@ void TestAction::SetResult(TestResult newResult, const std::string& msg)
 
     if (ctx.spawnRequest)
     {
+        if (ctx.spawnRequest->done.load(std::memory_order_acquire))
+            ctx.RecordCreatedGroup(ctx.spawnRequest->messages);
         ctx.spawnRequest->cancelled.store(true, std::memory_order_release);
         ctx.spawnRequest.reset();
     }
@@ -578,6 +580,15 @@ void TestAction::ReportResult()
     if (ai->GetHolder())
         ai->GetHolder()->DepositTestResult(ctx.testName, resultStr, bot->GetName());
 #endif
+
+    // By the holder that made them; what is left without one, the reset below deletes.
+    if (ai->GetHolder())
+    {
+        for (ObjectGuid const& guid : ctx.spawnedBots)
+            if (guid.IsPlayer())
+                ai->GetHolder()->DeleteBotDeferred(guid, true);
+        ctx.spawnedBots.clear();
+    }
 
     DeactivateStrategy();
 
