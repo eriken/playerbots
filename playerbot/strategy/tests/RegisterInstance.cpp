@@ -617,7 +617,7 @@ void TestRegistry::GenerateDungeonClearTest()
 
     const std::vector<std::string> clearTemplate = {
         "# full clear test - enter the instance and kill every boss in order",
-        "require bot is level=$(level)",
+        "require bot is level=$(level) role=tank",
         "monitor bosses cleared $(bosses) => pass \"All bosses killed after <time elapsed>\"",
         "monitor time > $(timeout_s) => fail \"Timeout after <time elapsed> with <bosses killed> killed\"",
         // A leader with nobody left to resurrect it releases and runs back, and the rest wait for it.

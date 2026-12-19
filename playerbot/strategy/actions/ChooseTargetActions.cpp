@@ -39,6 +39,10 @@ bool AttackAnythingAction::isUseful()
     if (!target || !ai->IsSafe(target))
         return false;
 
+    // In a dungeon the tank opens the fights. The others join in, and defend themselves as always.
+    if (!target->IsInCombat() && bot->GetMap()->IsDungeon() && !ai->IsTank(bot, false) && HasTankToPull())
+        return false;
+
     bool pinnedByOrder = ai->HasStrategy("stay", BotState::BOT_STATE_NON_COMBAT) || ai->HasStrategy("guard", BotState::BOT_STATE_NON_COMBAT);
     if (pinnedByOrder && target->GetDistance(bot) >= ai->GetRange("spell"))
         return false;
@@ -54,6 +58,19 @@ bool AttackAnythingAction::isUseful()
         return false;
 
     return true;
+}
+
+bool AttackAnythingAction::HasTankToPull()
+{
+    if (Group* group = bot->GetGroup())
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->getSource();
+            if (member && member != bot && member->IsAlive() && ai->IsSafe(member) && ai->IsTank(member, false))
+                return true;
+        }
+
+    return false;
 }
 
 bool ai::AttackAnythingAction::isPossible()

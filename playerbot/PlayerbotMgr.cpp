@@ -2058,7 +2058,15 @@ void PlayerbotHolder::CreateBot(Player* master, const std::string param, std::li
     RandomPlayerbotFactory factory(0);
 
     if (cls == 0)
-        cls = factory.GetRandomClass(race);
+    {
+        // For a role, a class with a talent build for it: ours have none for a tanking druid.
+        for (uint32 tries = 0; tries < 100; ++tries)
+        {
+            cls = factory.GetRandomClass(race, role);
+            if (role == BotRoles::BOT_ROLE_NONE || !ChangeTalentsAction::getPremadePaths(cls, "", role).empty())
+                break;
+        }
+    }
 
     if (race == 0)
     {

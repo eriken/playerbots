@@ -33,7 +33,6 @@ namespace ai
 
     class AttackAnythingAction : public AttackAction
     {
-    private:   
     public:
         AttackAnythingAction(PlayerbotAI* ai) : AttackAction(ai, "attack anything") {}
         std::string GetTargetName() override { return "grind target"; }
@@ -41,6 +40,9 @@ namespace ai
         bool isUseful() override;
         bool isPossible() override;
         bool Execute(Event& event) override;
+
+    private:
+        bool HasTankToPull();
     };
 
     class AttackLeastHpTargetAction : public AttackAction
