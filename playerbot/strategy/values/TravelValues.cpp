@@ -281,9 +281,16 @@ bool NeedTravelPurposeValue::Calculate()
     case TravelDestinationPurpose::GatherFishing:
         if (!AI_VALUE2(bool, "has strategy", "tfish"))
             return false;
+        if (!AI_VALUE(bool, "can fish")) //No fishing pole
+            return false;
     case TravelDestinationPurpose::GatherSkinning:
     case TravelDestinationPurpose::GatherMining:
     case TravelDestinationPurpose::GatherHerbalism:
+        if (purpose == TravelDestinationPurpose::GatherSkinning && !bot->HasItemCount(7005, 1)) //Skinning Knife
+            return false;
+        if (purpose == TravelDestinationPurpose::GatherMining && !bot->HasItemCount(2901, 1)) //Mining Pick
+            return false;
+
         skill = gatheringSkills.at(purpose);
         if (bot->GetSkillValue(skill) < std::min(bot->GetSkillMax(skill), bot->GetSkillMaxForLevel(bot)))
         {
