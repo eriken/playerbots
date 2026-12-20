@@ -363,7 +363,7 @@ void TestRegistry::RegisterFleeTests()
 
     RegisterTest("lab_flee_solo", {
         "# 1v1 at the anchor: one hard hostile must be fought and killed, not fled - bot pinned so drift means fled",
-        "nc -rpg,+stay",
+        "nc -rpg,-travel,+stay",
         "gm visible on",
         "gm on",
         "monitor not on map 1 => abort \"Bot left the lab map\"",
@@ -372,14 +372,14 @@ void TestRegistry::RegisterFleeTests()
         std::string("monitor mob ") + std::to_string(DUMMY_ENTRY) +
             " is dead => pass \"Single hostile engaged and killed without fleeing\"",
         "monitor time > 420 => fail \"Single hostile not resolved in 7 min\"",
-        "require bot is level=80 faction=alliance",
+        std::string("require bot is level=") + std::to_string(DEFAULT_MAX_LEVEL) + " faction=alliance",
         "teleport lab_flee_center",
         "wait 30",
         "clear mobs radius=1500",
-        "nc -rpg,+stay",
+        "nc -rpg,-travel,+stay",
         "accept quest 2139",
         "gm off",
-        std::string("spawn mob ") + std::to_string(DUMMY_ENTRY) + " dist=12 toward lab_flee_far aggro level=75",
+        std::string("spawn mob ") + std::to_string(DUMMY_ENTRY) + " dist=12 toward lab_flee_far aggro level=" + std::to_string(DEFAULT_MAX_LEVEL - 5),
         "observe"
     });
 
