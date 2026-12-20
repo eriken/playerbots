@@ -213,6 +213,28 @@ void TestRegistry::RegisterLabStayGuardTests()
         "observe"
     });
 
+    RegisterTest("lab_stealth_broken_weapon", {
+        "# A stealthed rogue whose weapon is broken has no opener: it must leave stealth and fight, not stand there.",
+        "# Without rpg maintenance it can't have the weapon repaired first, which it would prefer to a fight.",
+        "monitor not on map 34 => abort \"Bot left the lab map\"",
+        "monitor bot dead => abort \"Bot died on the stealth anchor\"",
+        "monitor mob 16422 is dead => pass \"The rogue left stealth and killed its target\"",
+        "monitor time > 150 => fail \"The rogue didn't kill its target\"",
+        "require bot is level=20 class=rogue",
+        "nc -rpg,-rpg maintenance,-travel,-follow,-wander,-guard,-stay",
+        "gm on",
+        "teleport lab_stockade_center",
+        "wait 15",
+        "clear mobs radius=1500",
+        "gm off",
+        "break weapon",
+        "stealth self",
+        "nc +stealthed",
+        "co +stealthed",
+        "spawn mob 16422 dist=8 toward lab_stockade_far level=15 select",
+        "observe"
+    });
+
     RegisterTest("lab_stealth_never_acquired", {
         "# A creature hidden before the bot's next tick must never become a valid target",
         "monitor not on map 34 => abort \"Bot left the lab map\"",

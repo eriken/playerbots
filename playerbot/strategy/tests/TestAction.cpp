@@ -65,6 +65,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandSetupEquipItem>());
     commands.push_back(std::make_unique<CommandSpawnMob>());
     commands.push_back(std::make_unique<CommandSetupStealth>());
+    commands.push_back(std::make_unique<CommandBreakWeapon>());
     commands.push_back(std::make_unique<CommandFollowFocus>());
     commands.push_back(std::make_unique<CommandKillFocus>());
     commands.push_back(std::make_unique<CommandAwaitFocusCorpse>());

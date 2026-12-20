@@ -200,6 +200,7 @@ namespace ai
                 creators["kick on enemy healer"] = [](PlayerbotAI* ai) { return new KickInterruptEnemyHealerSpellTrigger(ai); };
                 creators["adrenaline rush"] = [](PlayerbotAI* ai) { return new RogueBoostBuffTrigger(ai, "adrenaline rush"); };
                 creators["unstealth"] = [](PlayerbotAI* ai) { return new RogueUnstealthTrigger(ai); };
+                creators["stealth without weapon"] = [](PlayerbotAI* ai) { return new StealthWithoutWeaponTrigger(ai); };
                 creators["sap"] = [](PlayerbotAI* ai) { return new SapTrigger(ai); };
                 creators["in stealth"] = [](PlayerbotAI* ai) { return new InStealthTrigger(ai); };
                 creators["no stealth"] = [](PlayerbotAI* ai) { return new NoStealthTrigger(ai); };

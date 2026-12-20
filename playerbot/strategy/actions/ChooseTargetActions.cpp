@@ -43,6 +43,11 @@ bool AttackAnythingAction::isUseful()
     if (!target->IsInCombat() && bot->GetMap()->IsDungeon() && !ai->IsTank(bot, false) && HasTankToPull())
         return false;
 
+    // On its own, a melee bot with a broken weapon goes to have it repaired first. One that can't pay fights on.
+    Item* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+    if (!bot->GetGroup() && weapon && weapon->IsBroken() && !ai->IsRanged(bot) && AI_VALUE(bool, "should repair") && AI_VALUE(bool, "can repair"))
+        return false;
+
     bool pinnedByOrder = ai->HasStrategy("stay", BotState::BOT_STATE_NON_COMBAT) || ai->HasStrategy("guard", BotState::BOT_STATE_NON_COMBAT);
     if (pinnedByOrder && target->GetDistance(bot) >= ai->GetRange("spell"))
         return false;

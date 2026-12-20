@@ -954,6 +954,26 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandBreakWeapon::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    Item* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+    if (!weapon)
+    {
+        message = "break weapon: the bot has no main hand weapon";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    bot->DurabilityPointsLoss(weapon, weapon->GetUInt32Value(ITEM_FIELD_MAXDURABILITY));
+    if (!weapon->IsBroken())
+    {
+        message = "break weapon: this weapon doesn't wear out";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    return TestResult::PASS;
+}
+
 TestResult CommandSetupStealth::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

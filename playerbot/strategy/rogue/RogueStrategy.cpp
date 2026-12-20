@@ -383,6 +383,10 @@ void RogueStealthStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("check stealth", ACTION_EMERGENCY), NULL)));
 
     triggers.push_back(new TriggerNode(
+        "stealth without weapon",
+        NextAction::array(0, new NextAction("unstealth", ACTION_EMERGENCY), NULL)));
+
+    triggers.push_back(new TriggerNode(
         "behind target",
         NextAction::array(0, new NextAction("ambush", ACTION_NORMAL + 3), NULL)));
 
@@ -823,6 +827,10 @@ void RogueStealthStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("check stealth", ACTION_EMERGENCY), NULL)));
 
     triggers.push_back(new TriggerNode(
+        "stealth without weapon",
+        NextAction::array(0, new NextAction("unstealth", ACTION_EMERGENCY), NULL)));
+
+    triggers.push_back(new TriggerNode(
         "behind target",
         NextAction::array(0, new NextAction("ambush", ACTION_NORMAL + 3), NULL)));
 
@@ -1261,6 +1269,10 @@ void RogueStealthStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
     triggers.push_back(new TriggerNode(
         "no stealth",
         NextAction::array(0, new NextAction("check stealth", ACTION_EMERGENCY), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "stealth without weapon",
+        NextAction::array(0, new NextAction("unstealth", ACTION_EMERGENCY), NULL)));
 
     triggers.push_back(new TriggerNode(
         "behind target",

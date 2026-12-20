@@ -91,6 +91,18 @@ namespace ai
         }
     };
 
+    // Every opener needs a main hand weapon that isn't broken, and plain attacks wait for the opener.
+    class StealthWithoutWeaponTrigger : public Trigger
+    {
+    public:
+        StealthWithoutWeaponTrigger(PlayerbotAI* ai) : Trigger(ai, "stealth without weapon") {}
+
+        bool IsActive() override
+        {
+            return ai->HasAura("stealth", bot) && !bot->GetWeaponForAttack(BASE_ATTACK, true, true);
+        }
+    };
+
     class RogueUnstealthTrigger : public BuffTrigger
     {
     public:
@@ -128,6 +140,12 @@ namespace ai
         virtual bool IsActive() override
         {
             if (ai->HasAura("stealth", bot) || sServerFacade.IsInCombat(bot) || !sServerFacade.IsSpellReady(bot, 1784))
+            {
+                return false;
+            }
+
+            // Without a working weapon it has no opener and would wait in stealth forever.
+            if (!bot->GetWeaponForAttack(BASE_ATTACK, true, true))
             {
                 return false;
             }

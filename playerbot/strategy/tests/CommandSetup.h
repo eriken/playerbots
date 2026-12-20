@@ -133,6 +133,15 @@ namespace ai
         std::string GetName() const override { return "spawn mob"; }
     };
 
+    // break weapon: wears the main hand weapon down to nothing, as many fights would.
+    class CommandBreakWeapon : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "break weapon"; }
+    };
+
     class CommandSetupStealth : public TestCommand
     {
     public:
