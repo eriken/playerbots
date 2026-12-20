@@ -398,6 +398,10 @@ namespace ai
 
             if (poisonItemId > 0)
             {
+                // Applying it takes three seconds, and any step interrupts it
+                if (bot->IsMoving())
+                    ai->StopMoving();
+
                 const uint8 weaponSlot = mainHand ? EQUIPMENT_SLOT_MAINHAND : EQUIPMENT_SLOT_OFFHAND;
                 if (ai->HasCheat(BotCheatMask::item))
                 {
