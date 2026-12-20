@@ -1241,7 +1241,7 @@ void TravelPath::ClipPath(PlayerbotAI* ai, Unit* mover, bool ignoreEnemyTargets)
 
     AiObjectContext* context = ai->GetAiObjectContext();
     std::list<ObjectGuid> targets;
-    if (!ai->IsStateActive(BotState::BOT_STATE_COMBAT) && !ai->GetBot()->IsDead() && !ignoreEnemyTargets)
+    if (!ai->IsStateActive(BotState::BOT_STATE_COMBAT) && !ai->GetBot()->IsDead() && !ignoreEnemyTargets && !AI_VALUE(bool, "unfit to fight"))
         targets = AI_VALUE_LAZY(std::list<ObjectGuid>, "possible attack targets");
 
     std::list<HazardPosition> hazards = AI_VALUE(std::list<HazardPosition>, "hazards");
@@ -1706,7 +1706,7 @@ TravelNodeRoute TravelNodeMap::getRoute(TravelNode* start, TravelNode* goal, Uni
                 }
             }
 
-            if (AI_VALUE2(bool, "action useful", "hearthstone") && bot->IsAlive())
+            if (AI_VALUE2(bool, "action useful", "hearthstone") && bot->IsAlive() && !bot->IsInCombat())
             {
                 TravelNode* homeNode = sTravelNodeMap.getNode(AI_VALUE(WorldPosition, "home bind"), nullptr, 50.0f);
                 if (homeNode)

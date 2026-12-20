@@ -9,6 +9,10 @@ using namespace ai;
 void ClassStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 {
     triggers.push_back(new TriggerNode(
+        "val::unfit to fight",
+        NextAction::array(0, new NextAction("run to repair", ACTION_EMERGENCY + 8), NULL)));
+
+    triggers.push_back(new TriggerNode(
         "invalid target",
         NextAction::array(0, new NextAction("select new target", ACTION_EMERGENCY), NULL)));
 

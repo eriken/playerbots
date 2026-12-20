@@ -110,6 +110,14 @@ namespace ai
         float distance;
     };
 
+    // Breaks off a fight the bot is unfit for, and runs on towards the repairer it was going to.
+    class RunToRepairAction : public MovementAction
+    {
+    public:
+        RunToRepairAction(PlayerbotAI* ai) : MovementAction(ai, "run to repair") {}
+        virtual bool Execute(Event& event) override;
+    };
+
     class FleeWithPetAction : public MovementAction
     {
     public:

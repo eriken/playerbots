@@ -4060,6 +4060,47 @@ bool FleeAction::Execute(Event& event)
     return Flee(ai->GetUnit(AI_VALUE(ObjectGuid, "current target")));
 }
 
+bool RunToRepairAction::Execute(Event& event)
+{
+    if (bot->IsMoving() && !bot->GetVictim())
+        return true;
+
+    bot->AttackStop();
+
+    TravelTarget* target = AI_VALUE(TravelTarget*, "travel target");
+    if (target->GetDestination() && target->GetDestination()->GetPurpose() == TravelDestinationPurpose::Repair && target->GetPosition())
+    {
+        // The way there may begin with a hearthstone, which can't be used in a fight. Walk for now, and forget this way after it.
+        LastMovement& lastMove = AI_VALUE(LastMovement&, "last movement");
+        lastMove.lastPath.clear();
+        const WorldPosition& repairer = *target->GetPosition();
+        const bool moved = MoveTo(repairer.getMapId(), repairer.getX(), repairer.getY(), repairer.getZ(), false, false, false, true);
+        lastMove.lastPath.clear();
+        if (moved)
+            return true;
+    }
+
+    Unit* attacker = bot->getAttackerForHelper();
+    if (!attacker)
+        return false;
+
+    // Straight away from the attacker, or past what is in the way. Cornered, the bot fights.
+    for (const float turn : { 0.0f, 0.25f, -0.25f, 0.5f, -0.5f })
+    {
+        const float angle = attacker->GetAngle(bot) + turn * M_PI_F;
+        float x = bot->GetPositionX() + cos(angle) * sPlayerbotAIConfig.spellDistance;
+        float y = bot->GetPositionY() + sin(angle) * sPlayerbotAIConfig.spellDistance;
+        float z = bot->GetPositionZ();
+        bot->UpdateAllowedPositionZ(x, y, z);
+
+        const WorldPosition away(bot->GetMapId(), x, y, z);
+        if (WorldPosition(bot).canPathTo(away, bot) && MoveTo(bot->GetMapId(), x, y, z, false, false, false, true))
+            return true;
+    }
+
+    return false;
+}
+
 bool FleeWithPetAction::Execute(Event& event)
 {
     Pet* pet = bot->GetPet();

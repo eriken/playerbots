@@ -111,3 +111,11 @@ bool ShouldGetMailValue::Calculate() {
 
     return false;
 }
+bool UnfitToFightValue::Calculate()
+{
+    if (bot->GetGroup() || !AI_VALUE(bool, "should repair") || !AI_VALUE(bool, "can repair"))
+        return false;
+
+    Item* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+    return (weapon && weapon->IsBroken() && !ai->IsRanged(bot)) || AI_VALUE(uint8, "durability") == 0;
+}

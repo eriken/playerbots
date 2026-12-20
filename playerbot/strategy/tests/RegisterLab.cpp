@@ -235,6 +235,23 @@ void TestRegistry::RegisterLabStayGuardTests()
         "observe"
     });
 
+    RegisterTest("lab_broken_weapon_runs", {
+        "# A bot with a broken weapon and the money to repair it runs from a fight instead of fighting it out.",
+        "monitor bot dead => abort \"Bot died\"",
+        "monitor distance to lab_flee_center > 40 => pass \"The bot ran in <time elapsed>\"",
+        "monitor time > 60 => fail \"The bot didn't run\"",
+        "require bot is level=20 class=rogue faction=alliance",
+        "nc -rpg,-travel,-follow,-wander,-guard,-stay,+rpg maintenance",
+        "gm on",
+        "teleport lab_flee_center",
+        "wait 5",
+        "clear mobs radius=200",
+        "gm off",
+        "break weapon",
+        "spawn mob 299 dist=8 toward lab_flee_center level=18 aggro",
+        "observe"
+    });
+
     RegisterTest("lab_stealth_never_acquired", {
         "# A creature hidden before the bot's next tick must never become a valid target",
         "monitor not on map 34 => abort \"Bot left the lab map\"",

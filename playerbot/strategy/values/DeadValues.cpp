@@ -210,7 +210,7 @@ bool ShouldSpiritHealerValue::Calculate()
         return false;
 
     //Nothing to lose
-    if (ai->HasAura(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS, bot) || durability < 10)
+    if (ai->HasAura(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS, bot) || (durability < 10 && !AI_VALUE(bool, "can repair")))
         return true;
 
     //Died too many times
@@ -233,6 +233,10 @@ bool ShouldSpiritHealerValue::Calculate()
     //Dead for a long time
     if (deadTime > 20 * MINUTE)
         return true;
+
+    //The sickness would only make the way to a repairer harder. Carry on from the corpse.
+    if (AI_VALUE(bool, "unfit to fight"))
+        return false;
 
     //If there are enemies near grave and corpse we go to corpse first.
     if (AI_VALUE2(bool, "manual bool", "enemies near graveyard"))

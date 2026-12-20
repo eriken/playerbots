@@ -63,6 +63,14 @@ namespace ai
         virtual bool Calculate() override { return  ai->HasStrategy("rpg maintenance", BotState::BOT_STATE_NON_COMBAT) && AI_VALUE(uint8, "durability inventory") < 100 && AI_VALUE(uint32, "min repair cost") < AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::repair); };
     };
 
+    // The bot's gear is broken and it has the money to repair it: alone, it runs to a repairer rather than fight.
+    class UnfitToFightValue : public BoolCalculatedValue
+    {
+    public:
+        UnfitToFightValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "unfit to fight", 2) {}
+        virtual bool Calculate() override;
+    };
+
     class ShouldSellValue : public BoolCalculatedValue
     {
     public:
