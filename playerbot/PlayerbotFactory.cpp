@@ -5316,6 +5316,9 @@ void PlayerbotFactory::InitGuild()
     if (bot->GetGuildId())
         return;
 
+    if (!sPlayerbotAIConfig.randomBotGuildCount)
+        return;
+
     if (sPlayerbotAIConfig.randomBotGuilds.size() < sPlayerbotAIConfig.randomBotGuildCount)
         RandomPlayerbotFactory::CreateRandomGuilds();
 
