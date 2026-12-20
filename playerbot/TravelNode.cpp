@@ -1306,8 +1306,16 @@ void TravelPath::ClipPath(PlayerbotAI* ai, Unit* mover, bool ignoreEnemyTargets)
         else if (!p->isWalkable())
             endP = p;
         else if (p->point.sqDistance(prevP->point) > 125)
-        {           
-            endP = prevP;
+        {
+            // Walk to the edge of a gap first. From there go on across it, also when several points lie at the edge.
+            if (prevP->point.distance(WorldPosition(mover)) > 2.0f)
+                endP = prevP;
+            else
+            {
+                p = fullPath.erase(fullPath.begin(), p);
+                endP = fullPath.end();
+                walked = 0.0f;
+            }
         }
 
 
@@ -1323,6 +1331,43 @@ void TravelPath::ClipPath(PlayerbotAI* ai, Unit* mover, bool ignoreEnemyTargets)
         return;
 
     fullPath.erase(std::next(endP), fullPath.end());
+}
+
+void TravelPath::AvoidDetour(Unit* mover)
+{
+    // The core finds its own way to the last point, without our costs. It may lead around the other side of a hill, and
+    // a few seconds later, from there, back again. To a nearer point it takes the same way as we do.
+    const WorldPosition start(mover);
+
+    for (size_t size = fullPath.size(); size > 1; size /= 2)
+    {
+        float length = start.distance(fullPath.front().point);
+        for (size_t i = 1; i < size; i++)
+            length += fullPath[i - 1].point.distance(fullPath[i].point);
+
+        const WorldPosition& end = fullPath[size - 1].point;
+        const std::vector<WorldPosition> corePath = end.getPathStepFrom(start, mover, true);
+
+        if (end.isPathTo(corePath, 0.0f, 5.0f) && end.getPathLength(corePath) <= length * 1.25f + 10.0f)
+        {
+            fullPath.erase(fullPath.begin() + size, fullPath.end());
+            return;
+        }
+    }
+}
+
+void TravelPath::DropPassed(const PathNodePoint& next)
+{
+    auto it = std::find(fullPath.begin(), fullPath.end(), next);
+
+    if (it == fullPath.end())
+        return;
+
+    for (auto p = fullPath.begin(); p != it; p++) //Boats, portals and the like are finished by their own code.
+        if (!p->isWalkable())
+            return;
+
+    fullPath.erase(fullPath.begin(), it);
 }
 
 std::ostringstream TravelPath::print()

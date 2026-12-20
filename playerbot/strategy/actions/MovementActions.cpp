@@ -1984,6 +1984,14 @@ bool MovementAction::MoveTo2(const WorldPosition& endPos, bool idle, bool react,
 
     movePath.ClipPath(ai, mover, ignoreEnemyTargets);
 
+    if (!noPath && mover == bot && !bot->IsFlying() && !bot->IsInWater())
+        movePath.AvoidDetour(bot);
+
+    // The core walks to the end of this piece along its own way, which can lead away from the points of ours. The
+    // nearest one may then be behind the bot: it must not go back there.
+    if (movePath.getPath().size() > 1)
+        lastMove.lastPath.DropPassed(movePath.getPath().front());
+
     if(ai->HasStrategy("debug move", BotState::BOT_STATE_NON_COMBAT))
     {
         for (auto& p : movePath.getPath())

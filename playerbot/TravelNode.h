@@ -308,6 +308,8 @@ namespace ai
         bool UpcommingSpecialMovement(WorldPosition startPos, float maxDist, bool onTransport, PlayerbotAI* ai = nullptr);
 
         void ClipPath(PlayerbotAI* ai, Unit* mover, bool ignoreEnemyTargets);
+        void AvoidDetour(Unit* mover); //Shorten a piece the core would walk along a longer way.
+        void DropPassed(const PathNodePoint& next); //Forget the points before the one the bot goes to next.
         std::ostringstream print();
     private:
         std::vector<PathNodePoint>::iterator getNextPoint(WorldPosition startPos, float maxDist, bool onTransport);
