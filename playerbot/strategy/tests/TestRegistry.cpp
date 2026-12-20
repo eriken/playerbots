@@ -778,8 +778,14 @@ void TestRegistry::RegisterTest(const std::string& name, const std::vector<std::
     {
         auto isStep = [](const char* start) { return [start](const std::string& step) { return step.rfind(start, 0) == 0; }; };
         auto teleport = std::find_if(steps.begin(), steps.end(), isStep("teleport "));
-        if (teleport != steps.end() && std::any_of(steps.begin(), steps.end(), isStep("set destination ")))
-            steps.insert(teleport, "party strategy nc -rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump,-grind,-gather,-wander,-explore,-tfish,-lfg,-bg,-duel,-group,-guild");
+        auto destination = std::find_if(steps.begin(), steps.end(), isStep("set destination "));
+        if (teleport != steps.end() && destination != steps.end())
+        {
+            // Nor may it set off somewhere, or home with its hearthstone, before it has the goal
+            const size_t teleportStep = teleport - steps.begin();
+            steps.insert(destination, "party strategy nc +travel");
+            steps.insert(steps.begin() + teleportStep, "party strategy nc -travel,-rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump,-grind,-gather,-wander,-explore,-tfish,-lfg,-bg,-duel,-group,-guild");
+        }
     }
 
     sTestRegistry[name] = steps;

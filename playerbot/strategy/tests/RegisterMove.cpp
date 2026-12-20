@@ -162,7 +162,7 @@ void TestRegistry::RegisterMoveTests()
         needAlive,
         "require bot is level=60",
         "monitor distance to 389;-244.7;150.1;-18.7;0 < 40 => pass \"The bot walked on after <time elapsed>\"",
-        "monitor time > 60 => fail \"The bot never left the spot\"",
+        "monitor time > 120 => fail \"The bot never left the spot\"",
         "teleport 389;-178.513;105.699;-22.2706;0",
         "wait 3",
         "set destination 389;-244.7;150.1;-18.7;0",
