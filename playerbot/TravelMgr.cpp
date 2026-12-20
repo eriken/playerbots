@@ -2802,6 +2802,91 @@ bool TravelMgr::IsLocationLevelValid(const WorldPosition& position, const Player
     return true;
 }
 
+namespace
+{
+    // The npcs that attack one faction's players only, such as guards and the people of its outposts, by map and grid square.
+    class FactionNpcs
+    {
+    public:
+        static constexpr float MAX_AGGRO = 45.0f;
+
+        FactionNpcs()
+        {
+            for (CreatureDataPair const* pair : WorldPosition().getCreaturesNear())
+            {
+                CreatureData const& data = pair->second;
+                CreatureInfo const* info = ObjectMgr::GetCreatureTemplate(data.id);
+                if (!info || info->Civilian || (info->ExtraFlags & CREATURE_EXTRA_FLAG_NO_AGGRO_ON_SIGHT))
+                    continue;
+
+                FactionTemplateEntry const* faction = sFactionTemplateStore.LookupEntry(info->Faction);
+                if (!faction || faction->IsHostileToPlayers())
+                    continue;
+
+                const bool hostileToAlliance = faction->enemyGroupMask & FACTION_GROUP_MASK_ALLIANCE;
+                const bool hostileToHorde = faction->enemyGroupMask & FACTION_GROUP_MASK_HORDE;
+                if (hostileToAlliance != hostileToHorde)
+                    squares[Key(data.mapid, Square(data.posX), Square(data.posY))].push_back(
+                        { data.posX, data.posY, data.posZ, info->MinLevel, hostileToAlliance ? ALLIANCE : HORDE });
+            }
+        }
+
+        bool Attack(const WorldPosition& position, Team team, uint32 level) const
+        {
+            for (int32 x = Square(position.getX()) - 1; x <= Square(position.getX()) + 1; ++x)
+            {
+                for (int32 y = Square(position.getY()) - 1; y <= Square(position.getY()) + 1; ++y)
+                {
+                    auto square = squares.find(Key(position.getMapId(), x, y));
+                    if (square == squares.end())
+                        continue;
+
+                    for (const Npc& npc : square->second)
+                    {
+                        if (npc.enemy != team || npc.level < level + 5)
+                            continue;
+
+                        // As Creature::GetAttackDistance: 20 yards, and one more for each level of difference.
+                        const float aggro = std::min(MAX_AGGRO, 20.0f + (npc.level - level));
+                        const float dx = npc.x - position.getX(), dy = npc.y - position.getY(), dz = npc.z - position.getZ();
+                        if (dx * dx + dy * dy + dz * dz < aggro * aggro)
+                            return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+    private:
+        struct Npc
+        {
+            float x, y, z;
+            uint32 level;
+            Team enemy;
+        };
+
+        static int32 Square(float coordinate) { return int32(std::floor(coordinate / MAX_AGGRO)); }
+        static uint64 Key(uint32 map, int32 x, int32 y) { return uint64(map) << 32 | uint64(uint16(x)) << 16 | uint16(y); }
+
+        std::unordered_map<uint64, std::vector<Npc>> squares;
+    };
+}
+
+bool TravelMgr::IsServiceReachable(const WorldPosition& position, const PlayerTravelInfo& info)
+{
+    if (position.getMapId() != info.GetPosition().getMapId())
+    {
+        MapEntry const* map = sMapStore.LookupEntry(position.getMapId());
+        if (!map || map->IsBattleGround())
+            return false;
+    }
+
+    // Made on first use, also when several searches start at once.
+    static const FactionNpcs factionNpcs;
+    return !factionNpcs.Attack(position, info.GetTeam(), info.GetLevel());
+}
+
 PartitionedTravelList TravelMgr::GetPartitions(const WorldPosition& center, const std::vector<uint32>& distancePartitions, const PlayerTravelInfo& info, uint32 purposeFlag, const std::vector<int32>& entries, bool onlyPossible, float maxDistance) const
 {
     sTravelMgr.GetPartitionsLock();
@@ -2829,6 +2914,9 @@ PartitionedTravelList TravelMgr::GetPartitions(const WorldPosition& center, cons
         {
             WorldPosition* position = *it;
             if (!IsLocationLevelValid(*position, info))
+                continue;
+
+            if (dynamic_cast<RpgTravelDestination*>(dest) && !IsServiceReachable(*position, info))
                 continue;
 
             float distance = position->distance(center);
