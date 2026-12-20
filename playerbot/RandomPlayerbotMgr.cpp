@@ -4920,6 +4920,16 @@ void RandomPlayerbotMgr::Remove(Player* bot)
     LogoutPlayerBot(owner);
 }
 
+void RandomPlayerbotMgr::ForgetValues(uint32 bot)
+{
+    CharacterDatabase.PExecute("DELETE FROM ai_playerbot_random_bots WHERE owner = 0 AND bot = '%u'", bot);
+
+    // Not empty: that would load the rows again, and the delete above may still be waiting.
+    std::lock_guard<std::mutex> guard(eventCacheLock);
+    eventCache[bot].clear();
+    eventCache[bot]["created"] = CachedEvent();
+}
+
 const CreatureDataPair* RandomPlayerbotMgr::GetCreatureDataByEntry(uint32 entry)
 {
     if (entry != 0 && ObjectMgr::GetCreatureTemplate(entry))

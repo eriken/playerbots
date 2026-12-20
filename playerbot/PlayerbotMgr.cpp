@@ -2117,6 +2117,10 @@ void PlayerbotHolder::CreateBot(Player* master, const std::string param, std::li
         uint32 botGuid = newBot->GetGUIDLow();
         guid = newBot->GetObjectGuid();
 
+        // After a restart the guids of deleted characters are given out again. The bot that had this one left
+        // values behind, and the new one went on with its talent spec: tanks turned out as fury warriors.
+        sRandomPlayerbotMgr.ForgetValues(botGuid);
+
         if (level > 1)
         {
             newBot->SetLevel(level);

@@ -125,6 +125,7 @@ public:
         void SetValue(Player* bot, std::string type, uint32 value, std::string data = "", int32 validIn = -1);
         bool BumpDeferredJoinTries(uint32 botGuid);
         void Remove(Player* bot);
+        void ForgetValues(uint32 bot);
         void Hotfix(Player* player, uint32 version);
         uint32 GetBattleMasterEntry(Player* bot, BattleGroundTypeId bgTypeId, bool fake = false);
         const CreatureDataPair* GetCreatureDataByEntry(uint32 entry);
