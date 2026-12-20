@@ -78,6 +78,27 @@ void TestRegistry::RegisterMoveTests()
         "observe",
         gmVisible});
 
+    // Bot paths end before lava. That must not stop a bot on a bridge or walkway over it, or in flight: bots
+    // fell off the gryphon over the Great Forge's lava.
+    struct LavaCrossing { const char* name; const char* start; const char* goal; const char* seconds; const char* reach = "12"; };
+    for (const LavaCrossing& c : std::vector<LavaCrossing>{
+        {"great_forge_in", "0;-4821.1;-1152.4;502.3;0", "0;-4788;-1129;498.9;0", "100"},
+        {"great_forge_out", "0;-4788;-1129;498.9;0", "0;-4708.1;-1110;504.5;0", "100"},
+        {"blackrock_mountain", "0;-7535;-1213;285.5;0", "0;-7596;-1115;253;0", "170", "60"},
+        {"searing_gorge", "0;-6560;-1169;310;0", "0;-7328;-1095;278;0", "290"},
+        {"ironforge_flight", "0;-4821.1;-1152.4;502.3;0", "0;-8835.8;490.1;109.6;0", "290"}})
+        RegisterTest(std::string("movement_over_lava_") + c.name, {
+            gmInvisible,
+            needAlive,
+            "require bot is level=60 class=warrior faction=alliance",
+            std::string("monitor distance to ") + c.goal + " < " + c.reach + " => pass \"The bot got across after <time elapsed>\"",
+            std::string("monitor time > ") + c.seconds + " => fail \"The bot did not get across\"",
+            "monitor group size > 1 => abort \"The bot joined a party, which it follows\"",
+            std::string("teleport ") + c.start,
+            "wait 3",
+            std::string("set destination ") + c.goal,
+            "observe"});
+
     // The party's healer, a priest, lies dead in Ragefire Chasm. Whoever is left with a resurrection spell
     // has to use it, whatever its role, also when it has to walk there.
     struct Resurrector { const char* name; const char* faction; const char* bot; };
