@@ -323,3 +323,19 @@ TestResult CommandPartyMana::Execute(const std::string& params, Player* bot,
     message = "party mana: " + params + " took too long:" + describe();
     return TestResult::FAIL;
 }
+
+TestResult CommandPartyRaid::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    Group* group = bot->GetGroup();
+    if (!group)
+    {
+        message = "raid: the bot has no group";
+        return TestResult::ABORT;
+    }
+
+    if (!group->IsRaidGroup())
+        group->ConvertToRaid();
+
+    return TestResult::PASS;
+}

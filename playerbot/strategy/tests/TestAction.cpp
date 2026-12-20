@@ -77,6 +77,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandPartyStrategy>());
     commands.push_back(std::make_unique<CommandPartyWaitForResurrect>());
     commands.push_back(std::make_unique<CommandPartyMana>());
+    commands.push_back(std::make_unique<CommandPartyRaid>());
     commands.push_back(std::make_unique<CommandFlowObserve>());
     commands.push_back(std::make_unique<CommandFlowMonitor>());
     commands.push_back(std::make_unique<CommandFlowWaitGroup>());
@@ -123,6 +124,8 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorCombatTankTargetLoose>());
     monitors.push_back(std::make_unique<MonitorCombatDeadMobs>());
     monitors.push_back(std::make_unique<MonitorCombatPartyXp>());
+    monitors.push_back(std::make_unique<MonitorCombatMobDistance>());
+    monitors.push_back(std::make_unique<MonitorCombatGroupDistance>());
     monitors.push_back(std::make_unique<MonitorCombatPartyWiped>());
     monitors.push_back(std::make_unique<MonitorBossesCleared>());
     monitors.push_back(std::make_unique<MonitorNobodyAliveIn>());
