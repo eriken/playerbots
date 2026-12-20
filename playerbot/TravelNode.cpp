@@ -1156,7 +1156,9 @@ bool TravelPath::UpcommingSpecialMovement(WorldPosition startPos, float maxDist,
     //We are using a hearthstone
     if (nextP->type == PathNodeType::NODE_TELEPORT)
     {
-        cutTo(*nextP, false);
+        //A teleport is two points, where it starts and where it ends. Standing on the first one, keep both.
+        const bool atStart = startP->type == PathNodeType::NODE_TELEPORT && startP->entry == nextP->entry;
+        cutTo(atStart ? *startP : *nextP, false);
         return true;
     }
 

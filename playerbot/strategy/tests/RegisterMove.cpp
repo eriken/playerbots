@@ -253,6 +253,19 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The fastest way to a repairer starts with the hearthstone, and the bot already stands where that way begins.
+    RegisterTest("movement_broken_weapon_to_repairer", {
+        gmInvisible,
+        needAlive,
+        "monitor time > 600 => fail \"The weapon wasn't repaired, the bot is at <current position>\"",
+        "monitor value uint8 lowest durability == 100 => pass \"Repaired after <time elapsed>\"",
+        "require bot is level=20 class=rogue faction=alliance",
+        "teleport 0;2604.5;-543.4;89.0;0",
+        "break weapon",
+        "observe",
+        gmVisible
+    });
+
     RegisterTest("scenario_fury_equip_upgrades_default", {
         gmInvisible,
         needAlive,
