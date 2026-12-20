@@ -5,6 +5,8 @@
 
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/ServerFacade.h"
+#include <mutex>
+
 using namespace ai;
 
 std::map<std::string, uint32> EmoteActionBase::emotes;
@@ -13,7 +15,9 @@ char *strstri(const char *haystack, const char *needle);
 
 EmoteActionBase::EmoteActionBase(PlayerbotAI* ai, std::string name) : Action(ai, name)
 {
-    if (emotes.empty()) InitEmotes();
+    // Once, and the others wait for it: bots on several maps get here at the same time.
+    static std::once_flag initialized;
+    std::call_once(initialized, [this] { InitEmotes(); });
 }
 
 EmoteAction::EmoteAction(PlayerbotAI* ai) : EmoteActionBase(ai, "emote"), Qualified()
