@@ -108,6 +108,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorCombatHp>());
     monitors.push_back(std::make_unique<MonitorNotInCombat>());
     monitors.push_back(std::make_unique<MonitorMovementDistance>());
+    monitors.push_back(std::make_unique<MonitorMovementStraightDistance>());
     monitors.push_back(std::make_unique<MonitorMovementArrived>());
     monitors.push_back(std::make_unique<MonitorMovementRodeTransport>());
     monitors.push_back(std::make_unique<MonitorMovementLeftTransport>());

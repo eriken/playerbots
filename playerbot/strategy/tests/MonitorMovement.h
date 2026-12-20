@@ -13,7 +13,16 @@ namespace ai
         bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
         std::string GetName() const override { return "distance to"; }
     protected:
-        bool DistanceMet(const std::string& monitorStr, Player* bot) const;
+        bool DistanceMet(const std::string& monitorStr, Player* bot, bool straight = false) const;
+    };
+
+    // As "distance to", but never the length of the path, which is a detour over the travel nodes when the
+    // path search falls short: a bot can stand at the goal and still count as far away.
+    class MonitorMovementStraightDistance : public MonitorMovementDistance
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "straight distance to"; }
     };
 
     class MonitorMovementArrived : public MonitorMovementDistance

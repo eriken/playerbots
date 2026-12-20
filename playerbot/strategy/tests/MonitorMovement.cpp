@@ -69,7 +69,12 @@ bool MonitorMovementDistance::IsConditionMet(const std::string& monitorStr, Play
     return DistanceMet(monitorStr, bot);
 }
 
-bool MonitorMovementDistance::DistanceMet(const std::string& monitorStr, Player* bot) const
+bool MonitorMovementStraightDistance::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    return DistanceMet(monitorStr, bot, true);
+}
+
+bool MonitorMovementDistance::DistanceMet(const std::string& monitorStr, Player* bot, bool straight) const
 {
     std::string locPart;
     std::string outcomePart;
@@ -99,7 +104,7 @@ bool MonitorMovementDistance::DistanceMet(const std::string& monitorStr, Player*
     float dist = bot->GetDistance(loc.coord_x, loc.coord_y, loc.coord_z);
 
     const bool straightMeets = (op == "<") ? (dist < threshold) : (dist > threshold);
-    if (straightMeets && bot->GetMapId() == loc.mapid)
+    if (!straight && straightMeets && bot->GetMapId() == loc.mapid)
     {
         TravelPath path = TravelNodeMap::getFullPath(loc, WorldPosition(bot), bot);
         if (!path.empty())

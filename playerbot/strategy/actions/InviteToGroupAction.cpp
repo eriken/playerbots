@@ -7,6 +7,21 @@
 
 namespace ai
 {
+#ifdef GenerateBotTests
+    // Runs a bot test, or is in the party of one that does.
+    static bool IsInTest(Player* player)
+    {
+        auto runsTest = [](Player* member)
+        {
+            PlayerbotAI* memberAi = member ? member->GetPlayerbotAI() : nullptr;
+            return memberAi && memberAi->GetAiObjectContext()->GetValue<bool>("manual bool", "is running test")->Get();
+        };
+
+        Group* group = player->GetGroup();
+        return runsTest(player) || (group && runsTest(sObjectMgr.GetPlayer(group->GetLeaderGuid())));
+    }
+#endif
+
     bool InviteToGroupAction::Invite(Player* inviter, Player* player)
     {
         if (!player)
@@ -23,12 +38,19 @@ namespace ai
         ObjectGuid inviterGuid = inviter->GetObjectGuid();
         ObjectGuid playerGuid = player->GetObjectGuid();
         std::string playerName = player->GetName();
-        ai->RunInWorldThread([inviterGuid, playerGuid, playerName](Player* /*bot*/)
+        const bool isJoin = getName() == "join"; // The invited bot asked for it.
+        ai->RunInWorldThread([inviterGuid, playerGuid, playerName, isJoin](Player* /*bot*/)
         {
             Player* inviter = sObjectMgr.GetPlayer(inviterGuid);
             Player* player = sObjectMgr.GetPlayer(playerGuid);
             if (!inviter || !player)
                 return;
+
+#ifdef GenerateBotTests
+            // A test's own party comes together by "join". Bots from outside led test bots away from their goal.
+            if (!isJoin && inviter->GetPlayerbotAI() && (IsInTest(inviter) || IsInTest(player)))
+                return;
+#endif
 
             if (Group* group = inviter->GetGroup())
             {
