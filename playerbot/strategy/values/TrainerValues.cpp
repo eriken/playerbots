@@ -108,6 +108,29 @@ trainableSpellMap* TrainableSpellMapValue::Calculate()
     return spellMap;
 }
 
+// Some profession trainers list lockpicking, and the core lets any class pass for it.
+static bool RaisesSkillOfOtherClass(Player* bot, uint32 spellId)
+{
+    SpellEntry const* spell = sServerFacade.LookupSpellInfo(spellId);
+
+    for (uint32 i = 0; spell && i < MAX_EFFECT_INDEX; i++)
+    {
+        if (spell->Effect[i] != SPELL_EFFECT_SKILL_STEP)
+            continue;
+
+        bool forBot = false;
+        SkillRaceClassInfoMapBounds bounds = sSpellMgr.GetSkillRaceClassInfoMapBounds(spell->EffectMiscValue[i]);
+        for (auto itr = bounds.first; itr != bounds.second; ++itr)
+            if ((itr->second->raceMask & bot->getRaceMask()) && (itr->second->classMask & bot->getClassMask()))
+                forBot = true;
+
+        if (!forBot)
+            return true;
+    }
+
+    return false;
+}
+
 std::vector<TrainerSpell const*> TrainableSpellsValue::Calculate()
 {
     std::vector<TrainerSpell const*> trainableSpells;
@@ -135,6 +158,9 @@ std::vector<TrainerSpell const*> TrainableSpellsValue::Calculate()
                 reqLevel = trainerSpell->isProvidedReqLevel ? trainerSpell->reqLevel : std::max(reqLevel, trainerSpell->reqLevel);
                 TrainerSpellState state = bot->GetTrainerSpellState(trainerSpell, reqLevel);
                 if (state != TRAINER_SPELL_GREEN)
+                    continue;
+
+                if (RaisesSkillOfOtherClass(bot, trainerSpell->spell))
                     continue;
 
                 //Skip initial profession training.
