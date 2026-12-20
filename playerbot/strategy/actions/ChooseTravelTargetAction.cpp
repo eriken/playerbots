@@ -808,6 +808,9 @@ bool RequestTravelTargetAction::isAllowed() const
     switch (actionPurpose)
     {
     case TravelDestinationPurpose::Repair:
+        if (AI_VALUE(bool, "should repair")) // Never off to something else with broken gear
+            return true;
+        [[fallthrough]];
     case TravelDestinationPurpose::Vendor:
     case TravelDestinationPurpose::AH:
         return urand(1, 100) < 90;

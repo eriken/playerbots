@@ -221,10 +221,15 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
                 || AI_VALUE2(bool, "can turn in quest npc", qEntry);
         }
 
+        //A bot that came here with broken gear goes to the repairer first.
+        const bool needsRepairHere = isTravelTarget && guidP.HasNpcFlag(UNIT_NPC_FLAG_REPAIR) && AI_VALUE(bool, "should repair") && AI_VALUE(bool, "can repair");
+
         //If this rpg target is our travel target increase the relevance by 50% to make it more likely to be picked.
         if (isTravelTarget)
         {
-            if (focusList.empty() && !travelHasQuest)
+            if (needsRepairHere)
+                relevance *= 1000.0f;
+            else if (focusList.empty() && !travelHasQuest)
                 relevance *= 1.5f;
             else
                 relevance *= 10.0f;
@@ -238,7 +243,7 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
             //Scale relevance based on distance
             hasGoodRelevance = true;
 
-            bool skipDistanceScaling = isTravelTarget && (!focusList.empty() || travelHasQuest);
+            bool skipDistanceScaling = needsRepairHere || (isTravelTarget && (!focusList.empty() || travelHasQuest));
             if (!skipDistanceScaling)
             {
                 newRelevance = newRelevance / (1 + sqrt(guidP.sqDistance(bot)) / 30);
