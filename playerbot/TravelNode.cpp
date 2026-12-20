@@ -1247,8 +1247,16 @@ void TravelPath::ClipPath(PlayerbotAI* ai, Unit* mover, bool ignoreEnemyTargets)
     auto endP = fullPath.end();
     auto prevP = fullPath.begin();
 
+    // The core finds its own way to the last point, and goes there in a straight line when that way takes more
+    // than 148 points of 4 yards. The walkways in Blackrock Mountain wind down 800 yards to a point 150 yards
+    // away: bots went there through the air.
+    float const maxWalk = 400.0f;
+    float walked = 0.0f;
+
     for (auto p = fullPath.begin(); p != fullPath.end(); p++)
     {
+        walked += p->point.distance(prevP->point);
+
         for (auto& targetGuid : targets)
         {
             if (!targetGuid.IsCreature())
@@ -1291,7 +1299,7 @@ void TravelPath::ClipPath(PlayerbotAI* ai, Unit* mover, bool ignoreEnemyTargets)
         if (endP != fullPath.end())
             break;
 
-        if (p->point.sqDistance(fullPath.begin()->point) > sPlayerbotAIConfig.reactDistance * sPlayerbotAIConfig.reactDistance)
+        if (p->point.sqDistance(fullPath.begin()->point) > sPlayerbotAIConfig.reactDistance * sPlayerbotAIConfig.reactDistance || walked > maxWalk)
             endP = p;
         else if (!p->isWalkable())
             endP = p;

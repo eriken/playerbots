@@ -84,7 +84,7 @@ void TestRegistry::RegisterMoveTests()
     for (const LavaCrossing& c : std::vector<LavaCrossing>{
         {"great_forge_in", "0;-4821.1;-1152.4;502.3;0", "0;-4788;-1129;498.9;0", "100"},
         {"great_forge_out", "0;-4788;-1129;498.9;0", "0;-4708.1;-1110;504.5;0", "100"},
-        {"blackrock_mountain", "0;-7535;-1213;285.5;0", "0;-7596;-1115;253;0", "170"},
+        {"blackrock_mountain", "0;-7535;-1213;285.5;0", "0;-7596;-1115;253;0", "290"},
         {"searing_gorge", "0;-6560;-1169;310;0", "0;-7328;-1095;278;0", "290"},
         {"ironforge_flight", "0;-4821.1;-1152.4;502.3;0", "0;-8835.8;490.1;109.6;0", "290"}})
         RegisterTest(std::string("movement_over_lava_") + c.name, {
