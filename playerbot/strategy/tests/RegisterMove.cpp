@@ -94,8 +94,6 @@ void TestRegistry::RegisterMoveTests()
             std::string("monitor straight distance to ") + c.goal + " < 12 => pass \"The bot got across after <time elapsed>\"",
             std::string("monitor time > ") + c.seconds + " => fail \"The bot did not get across\"",
             "monitor group size > 1 => abort \"The bot joined a party, which it follows\"",
-            // Nothing but the way to the goal.
-            "party strategy nc -rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump,-grind,-gather,-wander,-explore,-tfish,-lfg,-bg,-duel,-group,-guild",
             std::string("teleport ") + c.start,
             "wait 3",
             std::string("set destination ") + c.goal,

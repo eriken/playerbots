@@ -771,7 +771,18 @@ uint32 TestRegistry::ExpectedBotSpawnCount(const std::string& testName)
 
 void TestRegistry::RegisterTest(const std::string& name, const std::vector<std::string>& script)
 {
-    sTestRegistry[name] = script;
+    std::vector<std::string> steps = script;
+
+    // A movement test is about the way to its goal: without this, bots went off on errands of their own.
+    if (name.rfind("movement_", 0) == 0)
+    {
+        auto isStep = [](const char* start) { return [start](const std::string& step) { return step.rfind(start, 0) == 0; }; };
+        auto teleport = std::find_if(steps.begin(), steps.end(), isStep("teleport "));
+        if (teleport != steps.end() && std::any_of(steps.begin(), steps.end(), isStep("set destination ")))
+            steps.insert(teleport, "party strategy nc -rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump,-grind,-gather,-wander,-explore,-tfish,-lfg,-bg,-duel,-group,-guild");
+    }
+
+    sTestRegistry[name] = steps;
 }
 
 void TestRegistry::RegisterNamedLocation(const std::string& name, const GuidPosition& pos)
