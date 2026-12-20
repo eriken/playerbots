@@ -283,6 +283,19 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // A letter that just came in must not hold up the one that has waited for hours.
+    RegisterTest("scenario_collect_old_mail_behind_new", {
+        gmInvisible,
+        needAlive,
+        "monitor value bool should get mail == true => pass \"The bot wants to collect its mail\"",
+        "monitor time > 90 => fail \"The new letter kept the bot from collecting the old one\"",
+        "require bot is level=12 class=warrior race=undead",
+        "mail 2589 5",
+        "mail 2589",
+        "observe",
+        gmVisible
+    });
+
     // From here the core finds a way around the other side of the hill, a hundred yards back.
     // An orc, as the hearthstone of a tauren leads straight to the destination.
     RegisterTest("movement_no_detour_durotar", {

@@ -89,9 +89,7 @@ bool ShouldGetMailValue::Calculate() {
         int32 waitingInBoxTime = cur_time - (*itr)->deliver_time;
 
         if (!hasGuildShareList && waitingInBoxTime < HOUR) //Let mail sit in the inbox for atleast 1 hour
-        {
-            return false;
-        }
+            continue; //Older mail is still worth the trip
 
         if ((*itr)->has_items && waitingInBoxTime > HOUR * 4) //Items are allowed to sit in the mail for max 4 hours.
         {

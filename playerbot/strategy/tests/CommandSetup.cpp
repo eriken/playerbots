@@ -987,6 +987,12 @@ TestResult CommandSetupMail::Execute(const std::string& params, Player* bot,
 
     item->SaveToDB();
     MailDraft("Auction expired", "").AddItem(item).SendMailTo(MailReceiver(bot), MailSender(bot));
+
+    // An online receiver gets the letter at the front of the box. "mail <item> <hours>" makes it an old one.
+    const size_t hours = params.find(' ');
+    if (hours != std::string::npos && bot->GetMailBegin() != bot->GetMailEnd())
+        (*bot->GetMailBegin())->deliver_time -= atoi(params.c_str() + hours) * HOUR;
+
     return TestResult::PASS;
 }
 
