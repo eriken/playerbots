@@ -10,7 +10,11 @@ void TestRegistry::RegisterMoveTests()
     static const std::string needAlive = "monitor bot dead => abort \"Bot died test interupted\"";
     static const std::string timeout2Min = "monitor time > 120 => fail \"Timeout: bot did not reach destination (traveled <distance traveled> / wanted <distance wanted>)\"";
     static const std::string timeout10Min = "monitor time > 600 => fail \"Timeout: bot did not reach destination (traveled <distance traveled> / wanted <distance wanted>)\"";
-    static const std::string timeout20Min = "monitor time > 1200 => fail \"Timeout: bot did not reach the other side (traveled <distance traveled> / wanted <distance wanted>)\"";
+    static const std::string timeout20Min = "monitor time > 1200 => fail \"Timeout: bot did not reach destination (traveled <distance traveled> / wanted <distance wanted>)\"";
+    // For journeys that take more than ten minutes on foot. Without this the test gets a level 1 bot of either faction.
+    static const std::string longWay = "require bot is level=60 faction=alliance";
+    // In front of the portal in Stranglethorn. The place called "zg" is inside the raid.
+    static const std::string zgEntrance = "0;-11916.7;-1215.7;92.3;0";
 
     // Transport ride: Menethil Harbor -> Theramore boat. Bot waits at the pier, boards,
     // rides, disembarks and walks to Theramore. Hand-written because the generated
@@ -50,10 +54,10 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("movement_fly_short_ironforge_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport ironforge", "set destination stormwind", "observe", gmVisible});
     RegisterTest("movement_walk_long_darkshire_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport darkshire", "set destination stormwind", "observe", gmVisible});
     RegisterTest("movement_walk_long_westfall_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport westfall", "set destination stormwind", "observe", gmVisible});
-    RegisterTest("movement_walk_long_wetlands_to_ironforge", {gmInvisible, needAlive, timeout10Min, "monitor distance to ironforge < 100 => pass \"Bot arrived at Ironforge\"", "teleport wetlands", "set destination ironforge", "observe", gmVisible});
-    RegisterTest("movement_walk_to_zg_entrance", {gmInvisible, needAlive, timeout2Min, "monitor distance to zg_entrance < 50 => pass \"Bot reached ZG entrance\"", "teleport elwynn", "set destination zg_entrance", "observe", gmVisible});
-    RegisterTest("movement_fly_stormwind_to_orgrimmar", {gmInvisible, needAlive, timeout10Min, "monitor distance to orgrimmar < 100 => pass \"Bot arrived at Orgrimmar\"", "teleport stormwind", "set destination orgrimmar", "observe", gmVisible});
-    RegisterTest("movement_fly_ironforge_to_orgrimmar", {gmInvisible, needAlive, timeout10Min, "monitor distance to orgrimmar < 100 => pass \"Bot arrived at Orgrimmar\"", "teleport ironforge", "set destination orgrimmar", "observe", gmVisible});
+    RegisterTest("movement_walk_long_wetlands_to_ironforge", {gmInvisible, needAlive, timeout20Min, "monitor distance to ironforge < 100 => pass \"Bot arrived at Ironforge\"", longWay, "teleport wetlands", "set destination ironforge", "observe", gmVisible});
+    RegisterTest("movement_walk_to_zg_entrance", {gmInvisible, needAlive, timeout20Min, "monitor distance to " + zgEntrance + " < 50 => pass \"Bot reached ZG entrance\"", longWay, "teleport elwynn", "set destination " + zgEntrance, "observe", gmVisible});
+    RegisterTest("movement_fly_stormwind_to_orgrimmar", {gmInvisible, needAlive, timeout20Min, "monitor distance to orgrimmar < 100 => pass \"Bot arrived at Orgrimmar\"", longWay, "teleport stormwind", "set destination orgrimmar", "observe", gmVisible});
+    RegisterTest("movement_fly_ironforge_to_orgrimmar", {gmInvisible, needAlive, timeout20Min, "monitor distance to orgrimmar < 100 => pass \"Bot arrived at Orgrimmar\"", longWay, "teleport ironforge", "set destination orgrimmar", "observe", gmVisible});
     RegisterTest("movement_walk_long_redridge_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport redridge", "set destination stormwind", "observe", gmVisible});
     RegisterTest("movement_walk_long_duskwood_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport duskwood", "set destination stormwind", "observe", gmVisible});
 
