@@ -15,6 +15,7 @@
 #include "Entities/Transports.h"
 #include "Groups/Group.h"
 #include "Maps/GridMap.h"
+#include "Mails/Mail.h"
 
 using namespace ai;
 
@@ -971,6 +972,21 @@ TestResult CommandBreakWeapon::Execute(const std::string& params, Player* bot,
         return TestResult::IMPOSSIBLE;
     }
 
+    return TestResult::PASS;
+}
+
+TestResult CommandSetupMail::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    Item* item = Item::CreateItem(atoi(params.c_str()), 1, bot);
+    if (!item)
+    {
+        message = "mail: there is no item " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
+    item->SaveToDB();
+    MailDraft("Auction expired", "").AddItem(item).SendMailTo(MailReceiver(bot), MailSender(bot));
     return TestResult::PASS;
 }
 

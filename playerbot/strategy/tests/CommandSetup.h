@@ -142,6 +142,15 @@ namespace ai
         std::string GetName() const override { return "break weapon"; }
     };
 
+    // mail <itemId>: puts a letter with one such item in the bot's mailbox, as an auction that didn't sell would.
+    class CommandSetupMail : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "mail"; }
+    };
+
     class CommandSetupStealth : public TestCommand
     {
     public:

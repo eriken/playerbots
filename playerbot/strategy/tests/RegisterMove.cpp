@@ -266,6 +266,23 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // A seller of Coarse Thread stands thirty yards away. The quest lacks nothing else.
+    RegisterNamedLocation("Abigail Shiel", GuidPosition(ObjectGuid(HIGHGUID_UNIT, 2118u, 28471u), WorldPosition(0, 2259.73f, 275.57f, 34.86f)));
+    RegisterTest("scenario_buy_quest_item_with_mail_waiting", {
+        gmInvisible,
+        needAlive,
+        "monitor value uint32 item count::2320 > 0 => pass \"The thread was bought after <time elapsed>\"",
+        "monitor time > 240 => fail \"The thread wasn't bought, the bot is at <current position>\"",
+        "require bot is level=12 class=warrior race=undead",
+        "accept quest 375",
+        "give 2876", "give 2876", "give 2876", "give 2876", "give 2876",
+        "mail 2589",
+        "teleport 0;2269.5;244.9;34.4;0",
+        "set destination Abigail Shiel nonforced",
+        "observe",
+        gmVisible
+    });
+
     // From here the core finds a way around the other side of the hill, a hundred yards back.
     // An orc, as the hearthstone of a tauren leads straight to the destination.
     RegisterTest("movement_no_detour_durotar", {

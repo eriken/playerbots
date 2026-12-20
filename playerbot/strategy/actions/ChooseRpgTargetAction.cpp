@@ -221,6 +221,9 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
                 || AI_VALUE2(bool, "can turn in quest npc", qEntry);
         }
 
+        //A bot that came to this vendor for something, like a reagent for a quest, goes there before it looks around.
+        const bool buysHere = isTravelTarget && guidP.HasNpcFlag(UNIT_NPC_FLAG_VENDOR) && AI_VALUE(bool, "can buy") && AI_VALUE2(bool, "vendor has useful item", guidP.GetEntry());
+
         //A bot that came here with broken gear goes to the repairer first.
         const bool needsRepairHere = isTravelTarget && guidP.HasNpcFlag(UNIT_NPC_FLAG_REPAIR) && AI_VALUE(bool, "should repair") && AI_VALUE(bool, "can repair");
 
@@ -229,7 +232,7 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
         {
             if (needsRepairHere)
                 relevance *= 1000.0f;
-            else if (focusList.empty() && !travelHasQuest)
+            else if (focusList.empty() && !travelHasQuest && !buysHere)
                 relevance *= 1.5f;
             else
                 relevance *= 10.0f;
@@ -243,7 +246,7 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
             //Scale relevance based on distance
             hasGoodRelevance = true;
 
-            bool skipDistanceScaling = needsRepairHere || (isTravelTarget && (!focusList.empty() || travelHasQuest));
+            bool skipDistanceScaling = needsRepairHere || (isTravelTarget && (!focusList.empty() || travelHasQuest || buysHere));
             if (!skipDistanceScaling)
             {
                 newRelevance = newRelevance / (1 + sqrt(guidP.sqDistance(bot)) / 30);
