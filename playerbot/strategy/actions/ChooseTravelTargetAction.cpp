@@ -698,6 +698,12 @@ bool RefreshTravelTargetAction::isUseful()
     if (urand(1, 100) <= 10)
         return false;
 
+    // One round of gathering, then back to the quests
+    const uint32 gathering = (uint32)TravelDestinationPurpose::GatherMining | (uint32)TravelDestinationPurpose::GatherSkinning |
+        (uint32)TravelDestinationPurpose::GatherHerbalism | (uint32)TravelDestinationPurpose::GatherFishing;
+    if (((uint32)AI_VALUE(TravelTarget*, "travel target")->GetDestination()->GetPurpose() & gathering) && NeedQuestObjectiveValue::HasQuestWork(ai))
+        return false;
+
     if (!AI_VALUE(TravelTarget*, "travel target")->GetDestination()->IsActive(bot, PlayerTravelInfo(bot)))
         return false;
 
@@ -823,6 +829,9 @@ bool RequestTravelTargetAction::isAllowed() const
     case TravelDestinationPurpose::GatherMining:
     case TravelDestinationPurpose::GatherHerbalism:
     case TravelDestinationPurpose::GatherFishing:
+        // Quests come after gathering in line. With several skills to raise, a bot hardly ever got to them.
+        if (NeedQuestObjectiveValue::HasQuestWork(ai))
+            return urand(1, 100) <= 5;
         if (bot->GetGroup())
             return urand(1, 100) < 50;
         else

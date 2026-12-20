@@ -861,6 +861,19 @@ bool NeedQuestObjectiveValue::HasIncompleteObjective(PlayerbotAI* ai)
 	return false;
 }
 
+bool NeedQuestObjectiveValue::HasQuestWork(PlayerbotAI* ai)
+{
+	for (auto& [questId, questStatusData] : ai->GetBot()->getQuestStatusMap())
+	{
+		Quest const* quest = sObjectMgr.GetQuestTemplate(questId);
+
+		if (quest && quest->IsActive() && !questStatusData.m_rewarded && questStatusData.m_status == QUEST_STATUS_COMPLETE)
+			return true;
+	}
+
+	return HasIncompleteObjective(ai);
+}
+
 bool NeedForQuestValue::Calculate()
 {
 	if (!Qualified::isValidNumberString(getQualifier()))
