@@ -127,6 +127,11 @@ bool PossibleAttackTargetsValue::HasBreakableCC(Unit* target, Player* player)
     return false;
 }
 
+bool PossibleAttackTargetsValue::IsHeldByCC(Unit* target, Player* player)
+{
+    return HasBreakableCC(target, player) && !(sServerFacade.IsFrozen(target) && !target->IsPolymorphed());
+}
+
 bool PossibleAttackTargetsValue::HasUnBreakableCC(Unit* target, Player* player)
 {
     if (target->IsStunned())

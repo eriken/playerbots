@@ -291,6 +291,15 @@ bool NoThreatTrigger::IsActive()
 
 bool AoeTrigger::IsActive()
 {
+    // In a dungeon party area spells leave alone an enemy that somebody holds with crowd control.
+    if (bot->GetGroup() && bot->GetMap()->IsDungeon() && !bot->GetMap()->IsRaid())
+        for (const ObjectGuid& guid : AI_VALUE(std::list<ObjectGuid>, "attackers"))
+        {
+            Unit* enemy = ai->GetUnit(guid);
+            if (enemy && enemy->IsAlive() && PossibleAttackTargetsValue::IsHeldByCC(enemy, bot))
+                return false;
+        }
+
     std::list<ObjectGuid> aoeEnemies = AoeCountValue::FindMaxDensity(bot, range);
     return aoeEnemies.size() >= amount;
 }

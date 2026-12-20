@@ -5,6 +5,7 @@
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/Action.h"
 #include "playerbot/strategy/values/RtiTargetValue.h"
+#include "playerbot/strategy/values/PossibleAttackTargetsValue.h"
 
 using namespace ai;
 
@@ -15,6 +16,11 @@ public:
     {
         this->spell = spell;
         maxDistance = sPlayerbotAIConfig.sightDistance;
+
+        Player* bot = ai->GetBot();
+        partyDungeon = bot->GetGroup() && bot->GetMap()->IsDungeon() && !bot->GetMap()->IsRaid();
+        if (partyDungeon)
+            allowed = IsWorthwhile();
     }
 
 public:
@@ -36,6 +42,9 @@ public:
         if (AI_VALUE(ObjectGuid,"rti target") == creature->GetObjectGuid())
             return;
 
+        if (!allowed || (partyDungeon && PossibleAttackTargetsValue::IsHeldByCC(creature, bot)))
+            return;
+
         uint8 health = creature->GetHealthPercent();
         if (health < sPlayerbotAIConfig.mediumHealth)
             return;
@@ -45,7 +54,8 @@ public:
         if (!group)
             return;
 
-        if (AI_VALUE(uint8,"aoe count") > 2)
+        // In a dungeon party area spells wait for crowd control instead, see AoeTrigger.
+        if (!partyDungeon && AI_VALUE(uint8,"aoe count") > 2)
         {
             WorldLocation aoe = AI_VALUE(WorldLocation,"aoe position");
             if (sServerFacade.IsDistanceLessOrEqualThan(sServerFacade.GetDistance2d(creature, aoe.coord_x, aoe.coord_y), sPlayerbotAIConfig.aoeRadius))
@@ -102,8 +112,61 @@ public:
     }
 
 private:
+    // Dungeon parties, once the tank has marked the one to kill: hold enemies only in a dangerous pull, as it
+    // makes the fight longer. That is five enemies, or three when the party is in trouble.
+    bool IsWorthwhile()
+    {
+        // Feared enemies fetch the next group.
+        if (spell == "fear")
+            return false;
+
+        Player* bot = ai->GetBot();
+        AiObjectContext* context = ai->GetAiObjectContext();
+        if (!AI_VALUE(ObjectGuid, "rti target"))
+            return false;
+
+        uint32 enemies = 0, held = 0;
+        for (const ObjectGuid& guid : AI_VALUE(std::list<ObjectGuid>, "attackers"))
+        {
+            Unit* unit = ai->GetUnit(guid);
+            if (!unit || !unit->IsAlive())
+                continue;
+
+            ++enemies;
+            if (PossibleAttackTargetsValue::IsHeldByCC(unit, bot))
+                ++held;
+        }
+
+        if (enemies < 3 || held >= (enemies > 3 ? 2u : 1u))
+            return false;
+
+        return enemies >= 5 || IsPartyInTrouble();
+    }
+
+    // The healer is below half mana, or somebody is below 40% health.
+    bool IsPartyInTrouble()
+    {
+        Player* bot = ai->GetBot();
+        for (GroupReference* ref = bot->GetGroup()->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->getSource();
+            if (!member || !member->IsAlive() || member->GetMap() != bot->GetMap())
+                continue;
+
+            if (member->GetHealthPercent() < 40.0f)
+                return true;
+
+            if (ai->IsHeal(member) && member->GetMaxPower(POWER_MANA) && member->GetPower(POWER_MANA) * 2 < member->GetMaxPower(POWER_MANA))
+                return true;
+        }
+
+        return false;
+    }
+
     std::string spell;
     float maxDistance;
+    bool partyDungeon = false;
+    bool allowed = true;
 };
 
 ObjectGuid CcTargetValue::Calculate()

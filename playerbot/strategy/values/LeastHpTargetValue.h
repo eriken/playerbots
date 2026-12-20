@@ -1,6 +1,7 @@
 #pragma once
 #include "playerbot/strategy/Value.h"
 #include "TargetValue.h"
+#include "PossibleAttackTargetsValue.h"
 
 namespace ai
 {
@@ -21,11 +22,25 @@ namespace ai
             if (IsCcTarget(attacker))
                 return;
 
+            // Somebody holds it with crowd control: it comes last.
+            const bool held = PossibleAttackTargetsValue::IsHeldByCC(attacker, ai->GetBot());
+            if (result && held != resultHeld)
+            {
+                if (held)
+                    return;
+
+                result = nullptr;
+            }
+
             if (!result || result->GetHealth() > attacker->GetHealth())
+            {
                 result = attacker;
+                resultHeld = held;
+            }
         }
     protected:
         float minHealth;
+        bool resultHeld = false;
     };
 
     class LeastHpTargetValue : public TargetValue

@@ -14,6 +14,8 @@ namespace ai
         static bool IsValid(Unit* target, Player* player, float range = sPlayerbotAIConfig.sightDistance, bool ignoreCC = false, bool checkAttackerValid = true);
         static bool IsPossibleTarget(Unit* target, Player* player, float range, bool ignoreCC);
         static bool HasBreakableCC(Unit* target, Player* player);
+        // Polymorph, sap, shackle and so on, which last until somebody hits the target; not a frost nova.
+        static bool IsHeldByCC(Unit* target, Player* player);
         static bool HasUnBreakableCC(Unit* target, Player* player);
         virtual std::string Format() override;
 
