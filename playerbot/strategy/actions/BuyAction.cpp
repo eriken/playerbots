@@ -44,10 +44,7 @@ bool BuyAction::Execute(Event& event)
             //Bot will buy until no useful items are left.
 
             VendorItemData const* tItems = pCreature->GetVendorItems();
-            VendorItemData const* vItems = {};
-#ifndef MANGOSBOT_ZERO                
-            vItems = pCreature->GetVendorTemplateItems();
-#endif
+            VendorItemData const* vItems = pCreature->GetVendorTemplateItems();
             if (!tItems && !vItems)
                 continue;
             
