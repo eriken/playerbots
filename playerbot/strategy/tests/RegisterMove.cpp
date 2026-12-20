@@ -296,6 +296,26 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Jagyl stood for over half an hour on the hill above Jangolode Mine, his target a smuggler in
+    // the tunnel below, 8 yards down and far round by foot. Every try to reach it counted as a step.
+    RegisterTest("scenario_drop_target_below_hill", {
+        needAlive,
+        "monitor target lost => pass \"The bot gave up on the smuggler it could not reach\"",
+        "monitor mob 95 is dead => pass \"The bot found its way down and killed the smuggler\"",
+        "monitor time > 90 => fail \"The bot stood above the smuggler for 90 seconds, at <current position>\"",
+        "require bot is level=16 class=rogue race=night_elf",
+        "nc -rpg,-travel,-follow,-wander",
+        "teleport 0;-9821.4;1423;36.8;0",
+        "wait 3",
+        "spawn mob 95 dist=1 level=12 select",
+        "teleport 0;-9813.3;1421.5;44.4;3",
+        "wait 2",
+        "stealth self require held",
+        "nc +stealthed",
+        "co +stealthed",
+        "observe"
+    });
+
     // From here the core finds a way around the other side of the hill, a hundred yards back.
     // An orc, as the hearthstone of a tauren leads straight to the destination.
     RegisterTest("movement_no_detour_durotar", {

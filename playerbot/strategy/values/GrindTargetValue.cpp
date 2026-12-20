@@ -99,6 +99,9 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
         if (!unit)
             continue;
 
+        if (ai->IsAvoidedDroppedTarget(unit))
+            continue;
+
 #ifdef MANGOSBOT_TWO 
         if (bot->GetMapId() == 609)
         {

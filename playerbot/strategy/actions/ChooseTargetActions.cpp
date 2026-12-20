@@ -20,7 +20,7 @@ bool DpsAssistAction::isUseful()
     if (AI_VALUE(ObjectGuid, "rti target") == target->GetObjectGuid())
         return true;
 
-    if (ai->IsStuckDroppedTarget(target->GetObjectGuid()) && sServerFacade.GetDistance2d(bot, target) > ai->GetRange("spell"))
+    if (ai->IsStuckDroppedTarget(target->GetObjectGuid()) && (sServerFacade.GetDistance2d(bot, target) > ai->GetRange("spell") || target->GetVictim() != bot))
         return false;
 
     return true;

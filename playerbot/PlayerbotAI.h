@@ -738,6 +738,8 @@ public:
 
     void SetStuckDroppedTarget(ObjectGuid guid);
     bool IsStuckDroppedTarget(ObjectGuid guid) const;
+    // A target just dropped as unreachable, which isn't fighting the bot: not to be picked again yet.
+    bool IsAvoidedDroppedTarget(Unit* unit) const;
 
     bool IsJumping() { return jumpTime; }
     void SetFallAfterJump() { fallAfterJump = true; }
@@ -820,8 +822,11 @@ protected:
 	Player* master;
 	uint32 accountId;
     ObjectGuid m_killWatchTarget;
-    ObjectGuid stuckDroppedTarget;
-    uint32 stuckDroppedTime = 0;
+    // The last few targets dropped as unreachable (a fixed array: other bots read it from their threads).
+    static constexpr uint32 STUCK_DROPPED_SLOTS = 8;
+    ObjectGuid stuckDroppedTarget[STUCK_DROPPED_SLOTS];
+    uint32 stuckDroppedTime[STUCK_DROPPED_SLOTS] = {};
+    uint32 stuckDroppedNext = 0;
     uint32 progressKills = 0;
     std::map<uint32, time_t> progressKillRegistry;
     std::map<std::string, time_t> stuckRearm;

@@ -77,11 +77,24 @@ namespace ai
                     moved = ChaseTo(target, chaseDist, bot->GetAngle(target));
                 }
 
-                if (!moved)
+                // A move that brings the bot no closer counts as a failure too: a path can end short of a
+                // target on a ledge or down a tunnel, and the bot would stand there and try again forever.
+                const bool sameTarget = reachTarget == target->GetObjectGuid();
+                const bool closer = !sameTarget || distanceToTarget < reachDistance - 1.0f;
+                if (!sameTarget || closer)
+                {
+                    reachTarget = target->GetObjectGuid();
+                    reachDistance = distanceToTarget;
+                }
+
+                if (!moved || !closer)
                 {
                     if (++reachFails >= 15)
                     {
                         reachFails = 0;
+                        reachTarget = ObjectGuid();
+
+                        ai->SetStuckDroppedTarget(target->GetObjectGuid());
 
                         SET_AI_VALUE(ObjectGuid, "old target", target->GetObjectGuid());
                         SET_AI_VALUE(ObjectGuid, "current target", ObjectGuid());
@@ -109,6 +122,8 @@ namespace ai
         }
 
         uint32 reachFails = 0;
+        ObjectGuid reachTarget;
+        float reachDistance = 0.0f;
 
         virtual bool isUseful() override
 		{

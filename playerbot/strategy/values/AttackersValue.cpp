@@ -216,11 +216,14 @@ void AttackersValue::AddTargetsOf(Player* player, std::set<Unit*>& targets, std:
                 units.push_back(unit);
         }
 
+        // A target the bot dropped as unreachable is no attacker unless it fights the bot.
         if (Unit* currentTarget = ai->GetUnit(PAI_VALUE(ObjectGuid, "current target")))
-            units.push_back(currentTarget);
+            if (!playerBot->IsAvoidedDroppedTarget(currentTarget))
+                units.push_back(currentTarget);
 
         if (Unit* oldTarget = ai->GetUnit(PAI_VALUE(ObjectGuid, "old target")))
-            units.push_back(oldTarget);
+            if (!playerBot->IsAvoidedDroppedTarget(oldTarget))
+                units.push_back(oldTarget);
 
         if (bot == player)
         {

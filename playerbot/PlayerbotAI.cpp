@@ -1526,13 +1526,32 @@ void PlayerbotAI::SetStuckDroppedTarget(ObjectGuid guid)
     if (!guid)
         return;
 
-    stuckDroppedTarget = guid;
-    stuckDroppedTime = WorldTimer::getMSTime();
+    uint32 slot = stuckDroppedNext;
+    for (uint32 i = 0; i < STUCK_DROPPED_SLOTS; ++i)
+        if (stuckDroppedTarget[i] == guid)
+            slot = i;
+
+    stuckDroppedTarget[slot] = guid;
+    stuckDroppedTime[slot] = WorldTimer::getMSTime();
+    if (slot == stuckDroppedNext)
+        stuckDroppedNext = (stuckDroppedNext + 1) % STUCK_DROPPED_SLOTS;
 }
 
 bool PlayerbotAI::IsStuckDroppedTarget(ObjectGuid guid) const
 {
-    return guid && guid == stuckDroppedTarget && WorldTimer::getMSTimeDiff(stuckDroppedTime, WorldTimer::getMSTime()) < 60000;
+    if (!guid)
+        return false;
+
+    for (uint32 i = 0; i < STUCK_DROPPED_SLOTS; ++i)
+        if (stuckDroppedTarget[i] == guid && WorldTimer::getMSTimeDiff(stuckDroppedTime[i], WorldTimer::getMSTime()) < 60000)
+            return true;
+
+    return false;
+}
+
+bool PlayerbotAI::IsAvoidedDroppedTarget(Unit* unit) const
+{
+    return unit && IsStuckDroppedTarget(unit->GetObjectGuid()) && unit->GetVictim() != bot;
 }
 
 bool PlayerbotAI::CountProgressKill(ObjectGuid guid)
