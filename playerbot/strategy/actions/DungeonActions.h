@@ -13,6 +13,14 @@ namespace ai
         bool Execute(Event& event) override;
     };
 
+    // Puts the bot beside its party, or on Cookie's deck.
+    class LeaveDeadminesHullAction : public MovementAction
+    {
+    public:
+        LeaveDeadminesHullAction(PlayerbotAI* ai) : MovementAction(ai, "leave deadmines hull") {}
+        bool Execute(Event& event) override;
+    };
+
     class MoveAwayFromHazard : public MovementAction
     {
     public:

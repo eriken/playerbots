@@ -89,6 +89,40 @@ bool DungeonSkullNeededTrigger::IsActive()
     return !skull->IsInCombat() && !withPlayer;
 }
 
+bool InDeadminesHullTrigger::IsInHull(Player* player)
+{
+    if (player->GetMapId() != 36 || player->GetPositionZ() < -3.0f || player->GetPositionZ() > 5.0f)
+        return false;
+
+    // An oval just within the hull; the open water around the ship has the same height.
+    const float x = (player->GetPositionX() + 67.5f) / 65.0f, y = (player->GetPositionY() + 820.0f) / 40.0f;
+    return x * x + y * y < 0.77f;
+}
+
+bool InDeadminesHullTrigger::IsActive()
+{
+    if (bot->GetMapId() != 36 || !bot->IsInWorld() || bot->IsBeingTeleported() || !bot->IsAlive())
+        return false;
+
+    if (!IsInHull(bot))
+    {
+        lastOutside = WorldPosition(bot);
+        lastOutsideTime = time(0);
+        return false;
+    }
+
+    std::ostringstream from;
+    if (lastOutsideTime)
+        from << time(0) - lastOutsideTime << " seconds ago it was at " << lastOutside.getX() << " " << lastOutside.getY() << " " << lastOutside.getZ();
+    else
+        from << "not seen outside before";
+
+    sLog.outString("Bot %s is in the Deadmines ship's hull at %.1f %.1f %.1f%s, %s", bot->GetName(),
+        bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(), bot->IsInCombat() ? " in combat" : "", from.str().c_str());
+
+    return true;
+}
+
 bool LeaveDungeonTrigger::IsActive()
 {
     // Don't trigger if strategy already unset

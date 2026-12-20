@@ -371,6 +371,7 @@ namespace ai
             creators["move to"] = [](PlayerbotAI* ai) { return new MoveToAction(ai); };
 
             // Dungeon Actions
+            creators["leave deadmines hull"] = [](PlayerbotAI* ai) { return new LeaveDeadminesHullAction(ai); };
             creators["fire deadmines cannon"] = [](PlayerbotAI* ai) { return new FireDeadminesCannonAction(ai); };
             creators["enable onyxias lair strategy"] = [](PlayerbotAI* ai) { return new OnyxiasLairEnableDungeonStrategyAction(ai); };
             creators["disable onyxias lair strategy"] = [](PlayerbotAI* ai) { return new OnyxiasLairDisableDungeonStrategyAction(ai); };

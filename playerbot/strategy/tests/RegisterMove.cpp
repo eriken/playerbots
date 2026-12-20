@@ -143,6 +143,21 @@ void TestRegistry::RegisterMoveTests()
         "set destination 389;-244.7;150.1;-18.7;0",
         "observe"});
 
+    // The Deadmines' ship: from Cookie's deck up to Captain Greenskin's, and from the bottom of the hull right
+    // below Greenskin, where two parties stood for good.
+    struct ShipCase { const char* name; const char* start; };
+    for (const ShipCase& c : std::vector<ShipCase>{{"deck", "36;-66.3;-845.7;17;0"}, {"hull", "36;-64;-832;0.2;0"}})
+        RegisterTest(std::string("movement_deadmines_ship_from_") + c.name, {
+            gmInvisible,
+            needAlive,
+            "require bot is level=60",
+            "monitor distance to 36;-64.1;-832.9;41.2;0 < 8 => pass \"The bot reached the upper deck after <time elapsed>\"",
+            "monitor time > 110 => fail \"The bot never reached the upper deck\"",
+            std::string("teleport ") + c.start,
+            "wait 3",
+            "set destination 36;-64.1;-832.9;41.2;0",
+            "observe"});
+
     // When the leader waits for mana: a healer below 85%, the others below 75% together, or one below 40%.
     struct ManaCase { const char* name; std::vector<std::string> steps; };
     const std::vector<ManaCase> manaCases = {

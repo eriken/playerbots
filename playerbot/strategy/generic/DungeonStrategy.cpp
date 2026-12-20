@@ -7,6 +7,10 @@ using namespace ai;
 void DungeonStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 {
     triggers.push_back(new TriggerNode(
+        "in deadmines hull",
+        NextAction::array(0, new NextAction("leave deadmines hull", 100.0f), NULL)));
+
+    triggers.push_back(new TriggerNode(
         "dungeon skull needed",
         NextAction::array(0, new NextAction("mark rti", ACTION_EMERGENCY), NULL)));
 
@@ -38,6 +42,10 @@ void DungeonStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 
 void DungeonStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
 {
+    triggers.push_back(new TriggerNode(
+        "in deadmines hull",
+        NextAction::array(0, new NextAction("leave deadmines hull", 100.0f), NULL)));
+
     // After eating and drinking (3), before travelling on (1)
     triggers.push_back(new TriggerNode(
         "deadmines cannon door closed",

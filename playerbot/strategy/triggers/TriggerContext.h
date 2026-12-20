@@ -307,6 +307,7 @@ namespace ai
 
             // Dungeon Triggers
             creators["dungeon skull needed"] = [](PlayerbotAI* ai) { return new DungeonSkullNeededTrigger(ai); };
+            creators["in deadmines hull"] = [](PlayerbotAI* ai) { return new InDeadminesHullTrigger(ai); };
             creators["deadmines cannon door closed"] = [](PlayerbotAI* ai) { return new DeadminesCannonDoorClosedTrigger(ai); };
             creators["enter onyxias lair"] = [](PlayerbotAI* ai) { return new OnyxiasLairEnterDungeonTrigger(ai); };
             creators["leave onyxias lair"] = [](PlayerbotAI* ai) { return new OnyxiasLairLeaveDungeonTrigger(ai); };

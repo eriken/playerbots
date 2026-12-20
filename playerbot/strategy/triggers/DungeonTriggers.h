@@ -53,6 +53,20 @@ namespace ai
         bool IsActive() override;
     };
 
+    // Deadmines: the bot is in the water at the bottom of the ship's hull, which no path leaves.
+    class InDeadminesHullTrigger : public Trigger
+    {
+    public:
+        InDeadminesHullTrigger(PlayerbotAI* ai) : Trigger(ai, "in deadmines hull") {}
+        bool IsActive() override;
+        static bool IsInHull(Player* player);
+
+    private:
+        // Where the bot was last outside the hull, to find out how bots get in.
+        WorldPosition lastOutside;
+        time_t lastOutsideTime = 0;
+    };
+
     class StartBossFightTrigger : public Trigger
     {
     public:

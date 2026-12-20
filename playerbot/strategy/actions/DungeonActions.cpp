@@ -7,6 +7,7 @@
 #include "Grids/GridNotifiersImpl.h"
 #include "Grids/CellImpl.h"
 #include "AI/ScriptDevAI/include/sc_grid_searchers.h"
+#include "playerbot/strategy/triggers/DungeonTriggers.h"
 
 using namespace ai;
 
@@ -355,4 +356,32 @@ bool FireDeadminesCannonAction::Execute(Event& event)
     // The door opens half a second after the shot.
     SetDuration(2000);
     return true;
+}
+
+bool LeaveDeadminesHullAction::Execute(Event& event)
+{
+    // Cookie's deck, from where the way up is open.
+    WorldPosition destination(36, -66.3f, -845.7f, 17.0f, 0.0f);
+
+    float closest = 60.0f;
+    if (Group* group = bot->GetGroup())
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->getSource();
+            if (!member || member == bot || !member->IsInWorld() || member->GetMap() != bot->GetMap() || !member->IsAlive())
+                continue;
+
+            if (member->IsFalling() || member->IsInWater() || InDeadminesHullTrigger::IsInHull(member))
+                continue;
+
+            const float distance = bot->GetDistance(member);
+            if (distance < closest)
+            {
+                closest = distance;
+                destination = WorldPosition(member);
+            }
+        }
+
+    ai->StopMoving();
+    return bot->TeleportTo(destination.getMapId(), destination.getX(), destination.getY(), destination.getZ(), bot->GetOrientation());
 }
