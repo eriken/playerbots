@@ -259,6 +259,8 @@ namespace
     {
         params["level"] = std::to_string(level);
         params["gear"] = "blue";
+        // Dungeon parties are led by their tank, for now always a protection warrior: that makes runs comparable.
+        params["leader"] = mapEntry->IsRaid() ? "" : " class=warrior role=tank";
         if (mapEntry->IsRaid())
         {
             const uint32 itemLevel = RaidTierItemLevel(mapEntry->MapID);
@@ -285,7 +287,7 @@ void TestRegistry::GenerateBossWalkTest()
 
     std::vector<std::string> instanceGroupTemplate = {
         "# instance progression with large group and dead-mob observation",
-        "require bot is level=$(level)",
+        "require bot is level=$(level)$(leader)",
         "monitor dead mobs > $(dead_mobs_min) => pass \"Observed dead mobs in instance\"",
         "monitor party xp > $(party_xp_min) => pass \"Party gained xp clearing trash\"",
         "monitor time > $(timeout_s) => fail \"Timeout while traversing instance after <time elapsed> (mobs <mobs killed>, traveled <distance traveled> / wanted <distance wanted>)\"",
@@ -390,7 +392,7 @@ void TestRegistry::GenerateBossEncounterTest()
 
     std::vector<std::string> bossEncounterTemplate = {
         "# Boss encounter test - teleport near boss, clear trash, fight boss",
-        "require bot is level=$(level)",
+        "require bot is level=$(level)$(leader)",
         "monitor mob $(boss_entry) is dead => pass \"Boss $(boss_name) killed\"",
         "monitor time > $(timeout_s) => fail \"Timeout: boss not killed after <time elapsed>\"",
         "monitor party wiped => fail \"Party wiped on $(boss_name)\"",
@@ -508,7 +510,7 @@ void TestRegistry::GenerateBossReachTest()
 
     std::vector<std::string> bossReachTemplate = {
         "# reach boss test - enter instance, travel to the boss, party near boss with boss alive",
-        "require bot is level=$(level)",
+        "require bot is level=$(level)$(leader)",
         "monitor distance to $(boss_location) < $(reach_dist) => pass \"Party reached $(boss_name) after <time elapsed>\"",
         "monitor mob $(boss_entry) is dead => fail \"Boss $(boss_name) died before the party reached it\"",
         "monitor time > $(timeout_s) => fail \"Timeout: boss not reached after <time elapsed> (traveled <distance traveled>)\"",
@@ -617,7 +619,7 @@ void TestRegistry::GenerateDungeonClearTest()
 
     const std::vector<std::string> clearTemplate = {
         "# full clear test - enter the instance and kill every boss in order",
-        "require bot is level=$(level) role=tank",
+        "require bot is level=$(level)$(leader)",
         "monitor bosses cleared $(bosses) => pass \"All bosses killed after <time elapsed>\"",
         "monitor time > $(timeout_s) => fail \"Timeout after <time elapsed> with <bosses killed> killed\"",
         // A leader with nobody left to resurrect it releases and runs back, and the rest wait for it.
