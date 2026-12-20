@@ -880,6 +880,7 @@ void TravelTarget::SetTargetOwned(TravelDestination* tDestination1, WorldPositio
 
     wPosition = wPosition1;
     tDestination = tDestination1;
+    moveRetryCount = 0; //The steps that failed on the way to the last target say nothing about this one.
 
     SetStatus(TravelStatus::TRAVEL_STATUS_TRAVEL);
 }
