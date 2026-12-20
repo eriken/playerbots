@@ -11,6 +11,7 @@
 #include <atomic>
 #include <fstream>
 #include <iomanip>
+#include <chrono>
 #include <sstream>
 
 using namespace ai;
@@ -102,6 +103,15 @@ void TravelProbe::ReportFlip(Player* bot, TravelTarget* newTarget, TravelTarget*
     sPlayerbotAIConfig.logRaw("travel_flip.csv", out.str());
 }
 
+static std::vector<uint32> TravelProbeParseIds(const std::string& spec)
+{
+    std::vector<uint32> ids;
+    for (auto& part : Qualified::getMultiQualifiers(spec, ","))
+        if (Qualified::isValidNumberString(part))
+            ids.push_back((uint32)stoul(part));
+    return ids;
+}
+
 static std::vector<uint32> TravelProbeParseLevels(const std::string& spec)
 {
     std::vector<uint32> levels;
@@ -167,6 +177,78 @@ static std::vector<TravelDestinationPurpose> TravelProbeParsePurposes(const std:
     return purposes;
 }
 
+// What the bot would pick now for the quests in its log, by distance alone and with the trips weighed.
+// With quest ids it looks for what those quests need instead, whether the bot has them or not.
+static std::list<std::string> SampleQuestTrips(Player* bot, const std::vector<uint32>& questIds)
+{
+    std::list<std::string> messages;
+    const uint32 level = bot->GetLevel(), runs = 40;
+    WorldPosition center(bot);
+    PlayerTravelInfo info(bot);
+
+    RequestQuestTravelTargetAction::QuestFetches fetches;
+    for (uint32 questId : questIds)
+        fetches.push_back({ (uint32)TravelDestinationPurpose::QuestAllObjective, questId, 1000.0f + level * level * 75.0f });
+
+    if (questIds.empty()) for (auto& [questId, status] : bot->getQuestStatusMap())
+    {
+        Quest const* quest = sObjectMgr.GetQuestTemplate(questId);
+        if (!quest || status.m_rewarded || (status.m_status != QUEST_STATUS_INCOMPLETE && status.m_status != QUEST_STATUS_COMPLETE))
+            continue;
+
+        uint32 purposes = 0;
+        if (bot->CanRewardQuest(quest, false))
+            purposes = (uint32)TravelDestinationPurpose::QuestTaker;
+        else
+            for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; ++objective)
+                if (status.m_creatureOrGOcount[objective] < quest->ReqCreatureOrGOCount[objective] || status.m_itemcount[objective] < quest->ReqItemCount[objective])
+                    purposes |= 1 << (objective + 1);
+
+        if (purposes)
+            fetches.push_back({ purposes, questId, 1000.0f + level * level * 75.0f });
+    }
+
+    for (bool weigh : { false, true })
+    {
+        std::vector<float> distances;
+        std::map<std::string, uint32> places;
+        uint32 enemyLand = 0;
+        const auto started = std::chrono::steady_clock::now();
+        for (uint32 run = 0; run < runs; ++run)
+        {
+            PartitionedTravelList list = RequestQuestTravelTargetAction::FindTrips(center, travelPartitions, info, fetches, weigh);
+            TravelPoint picked = ChooseTravelTargetAction::PickBestTarget(bot, nullptr, bot->GetPlayerbotAI(), !questIds.empty(), info, list);
+            if (!std::get<0>(picked))
+                continue;
+
+            distances.push_back(std::get<2>(picked));
+            ++places[std::get<0>(picked)->GetTitle() + " in " + std::get<1>(picked)->getAreaName(false, true)];
+            enemyLand += std::get<1>(picked)->HasFaction(bot->GetTeam() == ALLIANCE ? HORDE : ALLIANCE);
+        }
+
+        std::ostringstream out;
+        out << "quest trips " << (weigh ? "weighed" : "plain") << ": picks " << distances.size() << "/" << runs;
+        if (!distances.empty())
+        {
+            const auto took = std::chrono::steady_clock::now() - started;
+            out << " ms=" << std::chrono::duration_cast<std::chrono::milliseconds>(took).count() / runs;
+            std::sort(distances.begin(), distances.end());
+            out << " med=" << (uint32)distances[distances.size() / 2] << " max=" << (uint32)distances.back()
+                << " beyond3000=" << std::count_if(distances.begin(), distances.end(), [](float distance) { return distance > 3000.0f; })
+                << " enemyland=" << enemyLand << " top:";
+            std::vector<std::pair<uint32, std::string>> top;
+            for (auto& [place, count] : places)
+                top.emplace_back(count, TravelProbeSanitize(place));
+            std::sort(top.rbegin(), top.rend());
+            for (uint32 i = 0; i < top.size() && i < 4; ++i)
+                out << " " << top[i].first << "x " << top[i].second << ";";
+        }
+        messages.push_back(out.str());
+    }
+
+    return messages;
+}
+
 std::list<std::string> TravelProbe::HandleTravelSample(Player* bot, const std::string& param)
 {
     std::list<std::string> messages;
@@ -180,6 +262,9 @@ std::list<std::string> TravelProbe::HandleTravelSample(Player* bot, const std::s
     PlayerbotAI* ai = bot->GetPlayerbotAI();
 
     std::vector<std::string> parts = Qualified::getMultiQualifiers(param, " ");
+    if (!parts.empty() && parts[0] == "quests")
+        return SampleQuestTrips(bot, parts.size() > 1 ? TravelProbeParseIds(parts[1]) : std::vector<uint32>());
+
     if (parts.size() < 2)
     {
         messages.push_back("usage: travelsample <bot> <levels> <purposes> [runs]");
@@ -195,7 +280,7 @@ std::list<std::string> TravelProbe::HandleTravelSample(Player* bot, const std::s
 
     if (levels.empty() || purposes.empty() || levels.size() * purposes.size() > 200)
     {
-        messages.push_back("usage: travelsample <bot> <levels> <purposes> [runs] (levels: 6,20,40 purposes: Grind,GenericRpg,QuestGiver or all)");
+        messages.push_back("usage: travelsample <bot> <levels> <purposes> [runs] (levels: 6,20,40 purposes: Grind,GenericRpg,QuestGiver or all), or travelsample <bot> quests [questId,..]");
         return messages;
     }
 

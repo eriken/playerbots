@@ -479,6 +479,8 @@ namespace ai
 		//Whether a bot can get to a npc here and live: not in a battleground, nor next to strong npcs of the other faction.
 		static bool IsServiceReachable(const WorldPosition& position, const PlayerTravelInfo& info);
 		PartitionedTravelList GetPartitions(const WorldPosition& center, const std::vector<uint32>& distancePartitions, const PlayerTravelInfo& info, uint32 purposeFlag = (uint32)TravelDestinationPurpose::None, const std::vector<int32>& entries = {}, bool onlyPossible = true, float maxDistance = 10000.0f) const;
+		//What a trip is worth: the distance, longer by the danger on the way and shorter for the number of quests (by entry) served there.
+		static float GetTripCost(const WorldPosition& from, const WorldPosition& to, float distance, const PlayerTravelInfo& info, uint32 questsThere);
 		static void ShuffleTravelPoints(std::vector<TravelPoint>& points);
 
 		void SetNullTravelTarget(TravelTarget* target) const;

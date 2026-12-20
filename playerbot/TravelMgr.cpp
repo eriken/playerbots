@@ -2942,6 +2942,93 @@ PartitionedTravelList TravelMgr::GetPartitions(const WorldPosition& center, cons
     return pointMap;
 }
 
+namespace
+{
+    // The level of the creatures that attack each faction on sight, by map and grid square.
+    class HostileLevels
+    {
+    public:
+        static constexpr float SIZE = 100.0f;
+
+        HostileLevels()
+        {
+            for (CreatureDataPair const* pair : WorldPosition().getCreaturesNear())
+            {
+                CreatureData const& data = pair->second;
+                CreatureInfo const* info = ObjectMgr::GetCreatureTemplate(data.id);
+                if (!info || info->Civilian || (info->ExtraFlags & CREATURE_EXTRA_FLAG_NO_AGGRO_ON_SIGHT))
+                    continue;
+
+                FactionTemplateEntry const* faction = sFactionTemplateStore.LookupEntry(info->Faction);
+                if (!faction)
+                    continue;
+
+                const uint32 level = info->MaxLevel + (info->Rank > CREATURE_ELITE_NORMAL ? 3 : 0);
+                Square& square = squares[Key(data.mapid, data.posX, data.posY)];
+                if (faction->IsHostileToPlayers() || (faction->enemyGroupMask & FACTION_GROUP_MASK_ALLIANCE))
+                    square.alliance.Add(level);
+                if (faction->IsHostileToPlayers() || (faction->enemyGroupMask & FACTION_GROUP_MASK_HORDE))
+                    square.horde.Add(level);
+            }
+        }
+
+        // How many times as far a yard here counts: 1 where nothing is much stronger than the bot, 6 at most.
+        float Danger(uint32 map, float x, float y, Team team, uint32 level) const
+        {
+            auto square = squares.find(Key(map, x, y));
+            if (square == squares.end())
+                return 1.0f;
+
+            const Average& hostile = team == ALLIANCE ? square->second.alliance : square->second.horde;
+            const float excess = hostile.count ? float(hostile.sum) / hostile.count - (level + 3.0f) : 0.0f;
+            return 1.0f + 0.5f * std::clamp(excess, 0.0f, 10.0f);
+        }
+
+    private:
+        struct Average
+        {
+            uint32 sum = 0, count = 0;
+            void Add(uint32 level) { sum += level; ++count; }
+        };
+
+        struct Square { Average alliance, horde; };
+
+        static uint64 Key(uint32 map, float x, float y)
+        {
+            return uint64(map) << 32 | uint64(uint16(int32(std::floor(x / SIZE)))) << 16 | uint16(int32(std::floor(y / SIZE)));
+        }
+
+        std::unordered_map<uint64, Square> squares;
+    };
+}
+
+float TravelMgr::GetTripCost(const WorldPosition& from, const WorldPosition& to, float distance, const PlayerTravelInfo& info, uint32 questsThere)
+{
+    // Made on first use, also when several searches start at once.
+    static const HostileLevels hostileLevels;
+
+    // The straight line stands in for the road. To another continent only the last part is known.
+    const bool sameMap = from.getMapId() == to.getMapId();
+    const uint32 steps = sameMap ? std::max(1u, uint32(distance / HostileLevels::SIZE)) : 1;
+    float danger = 0.0f;
+    for (uint32 step = 1; step <= steps; ++step)
+    {
+        const float part = float(step) / steps;
+        const float x = sameMap ? from.getX() + (to.getX() - from.getX()) * part : to.getX();
+        const float y = sameMap ? from.getY() + (to.getY() - from.getY()) * part : to.getY();
+        danger += hostileLevels.Danger(to.getMapId(), x, y, info.GetTeam(), info.GetLevel());
+    }
+
+    // The wildlife on the other faction's land is no measure of its guards and patrols.
+    const Team enemy = info.GetTeam() == ALLIANCE ? HORDE : ALLIANCE;
+    if (to.HasFaction(enemy) && !to.HasFaction(info.GetTeam()))
+        danger *= 3.0f;
+
+    // Each further quest there takes a quarter off, down to half the cost.
+    const float reward = std::min(2.0f, 1.0f + 0.25f * (std::max(1u, questsThere) - 1));
+    return distance * (danger / steps) / reward;
+}
+
 void TravelMgr::ShuffleTravelPoints(std::vector<TravelPoint>&points)
 {
     unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();

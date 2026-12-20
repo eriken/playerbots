@@ -83,6 +83,11 @@ namespace ai
     class RequestQuestTravelTargetAction : public RequestTravelTargetAction {
     public:
         RequestQuestTravelTargetAction(PlayerbotAI* ai, std::string name = "request quest travel target") : RequestTravelTargetAction(ai, name) {}
+
+        //Purposes, quest and how far to go for it.
+        using QuestFetches = std::vector<std::tuple<uint32, int32, float>>;
+        //The places to go for these quests. Weighed, they are put at the range of what the trip costs instead of the distance.
+        static PartitionedTravelList FindTrips(const WorldPosition& center, const std::vector<uint32>& partitions, const PlayerTravelInfo& info, const QuestFetches& fetches, bool weigh = true);
     private:
         virtual bool Execute(Event& event) override;
         virtual bool isAllowed() const override;

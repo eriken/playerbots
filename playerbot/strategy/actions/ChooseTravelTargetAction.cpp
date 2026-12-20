@@ -360,8 +360,14 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
     bool distanceCheck = true;
     std::unordered_map<TravelDestination*, bool> isActive;
 
+    TravelPoint skipped; //The nearest point that was skipped for something farther, and how far that may be.
+    uint32 skipLimit = 0;
+
     for (auto& [partition, travelPointList] : partitionedList)
     {
+        if (skipLimit && partition > skipLimit)
+            break;
+
         botAi->TellDebug(requester, "Found " + std::to_string(travelPointList.size()) + " points at range " + PrintPartion(partition), "debug travel");
 
         for (auto& [destination, position, distance] : travelPointList)
@@ -386,6 +392,11 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
                 if (partition != std::prev(partitionedList.end())->first && !urand(0, 10)) //10% chance to skip to a longer partition.
                 {
                     botAi->TellDebug(requester, "Skipping range " + PrintPartion(partition), "debug travel");
+                    if (!skipLimit)
+                    {
+                        skipped = { destination, position, distance };
+                        skipLimit = std::max(1000u, partition * 3);
+                    }
                     break;
                 }
 
@@ -410,7 +421,7 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
         }
     }
 
-    return {};
+    return skipped;
 }
 
 std::vector<std::string> split(const std::string& s, char delim);
@@ -1426,13 +1437,56 @@ bool RequestNamedTravelTargetAction::isAllowed() const
     return false;
 }
 
+PartitionedTravelList RequestQuestTravelTargetAction::FindTrips(const WorldPosition& center, const std::vector<uint32>& partitions, const PlayerTravelInfo& info, const QuestFetches& fetches, bool weigh)
+{
+    PartitionedTravelList list;
+    std::vector<std::pair<TravelPoint, float>> trips; //With how far the bot would go for it
+    for (auto [purpose, questId, range] : fetches)
+    {
+        PartitionedTravelList subList = sTravelMgr.GetPartitions(center, partitions, info, purpose, { questId }, true, range);
+
+        for (auto& [partition, points] : subList)
+        {
+            if (!weigh)
+                list[partition].insert(list[partition].end(), points.begin(), points.end());
+            else
+                for (TravelPoint& point : points)
+                    trips.emplace_back(point, range);
+        }
+    }
+
+    for (auto& [point, range] : trips)
+    {
+        auto& [destination, position, distance] = point;
+
+        std::set<uint32> questsThere;
+        for (auto& [other, otherRange] : trips)
+            if (std::get<1>(other)->getMapId() == position->getMapId() && std::get<1>(other)->distance(*position) < 400.0f)
+                if (QuestTravelDestination* questDestination = dynamic_cast<QuestTravelDestination*>(std::get<0>(other)))
+                    questsThere.insert(questDestination->GetQuestId());
+
+        const float cost = TravelMgr::GetTripCost(center, *position, distance, info, questsThere.size());
+        if (cost > range)
+            continue;
+
+        auto partition = std::lower_bound(partitions.begin(), partitions.end(), cost);
+        if (partition != partitions.end())
+            list[*partition].push_back(point);
+    }
+
+    for (auto& [partition, points] : list)
+        TravelMgr::ShuffleTravelPoints(points);
+
+    return list;
+}
+
 bool RequestQuestTravelTargetAction::Execute(Event& event)
 {
     WorldPosition center = event.getOwner() ? event.getOwner() : (GetMaster() ? GetMaster() : bot);
 
     ai->TellDebug(ai->GetMaster(), "Getting new destination ranges for travel quest", "debug travel");
 
-    std::vector<std::tuple<uint32, int32, float>> destinationFetches = { {(uint32)TravelDestinationPurpose::QuestGiver, 0, 400 + bot->GetLevel() * 10} };
+    QuestFetches destinationFetches = { {(uint32)TravelDestinationPurpose::QuestGiver, 0, 400 + bot->GetLevel() * 10} };
 
     for (ObjectGuid guid : AI_VALUE(std::list<ObjectGuid>, "group members"))
     {
@@ -1498,14 +1552,7 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
 
     *AI_VALUE(FutureDestinations*, "future travel destinations") = std::async(std::launch::async, [partitions = travelPartitions, travelInfo = PlayerTravelInfo(bot), center, destinationFetches]()
         {
-            PartitionedTravelList list;
-            for (auto [purpose, questId, range] : destinationFetches)
-            {
-                PartitionedTravelList subList = sTravelMgr.GetPartitions(center, partitions, travelInfo, purpose, { questId }, true, range);
-
-                for (auto& [partition, points] : subList)
-                    list[partition].insert(list[partition].end(), points.begin(), points.end());
-            }
+            PartitionedTravelList list = FindTrips(center, partitions, travelInfo, destinationFetches);
 
             if (list.empty())
                 list = sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)TravelDestinationPurpose::QuestGiver);
