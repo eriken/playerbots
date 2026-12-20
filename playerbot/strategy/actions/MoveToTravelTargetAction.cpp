@@ -27,6 +27,16 @@ bool MoveToTravelTargetAction::Execute(Event& event)
     if (target->GetStatus() != TravelStatus::TRAVEL_STATUS_TRAVEL)
         return true;
 
+    // Another repairer may be nearer now, like the smith next to the inn the hearthstone brought the bot to.
+    if (target->HasJumped() && target->GetDestination()->GetPurpose() == TravelDestinationPurpose::Repair && !target->IsForced())
+    {
+        ai->TellDebug(ai->GetMaster(), "Looking for a nearer repairer from here.", "debug travel");
+        sTravelMgr.SetNullTravelTarget(target);
+        context->ClearValues("no active travel destinations");
+        RESET_AI_VALUE(bool, "travel target active");
+        return true;
+    }
+
     WorldPosition botLocation(bot);
     WorldPosition location = *target->GetPosition();
     

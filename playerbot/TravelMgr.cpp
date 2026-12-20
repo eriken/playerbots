@@ -880,6 +880,7 @@ void TravelTarget::SetTargetOwned(TravelDestination* tDestination1, WorldPositio
 
     wPosition = wPosition1;
     tDestination = tDestination1;
+    lastSeen = WorldPosition();
     moveRetryCount = 0; //The steps that failed on the way to the last target say nothing about this one.
 
     SetStatus(TravelStatus::TRAVEL_STATUS_TRAVEL);
@@ -968,6 +969,13 @@ bool TravelTarget::IsConditionsActive(bool clear)
     }
 
     return true;
+}
+
+bool TravelTarget::HasJumped()
+{
+    const WorldPosition before = lastSeen;
+    lastSeen = WorldPosition(bot);
+    return before && (before.getMapId() != lastSeen.getMapId() || before.distance(lastSeen) > 1000.0f);
 }
 
 void TravelTarget::CheckStatus()

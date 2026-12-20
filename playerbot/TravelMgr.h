@@ -419,6 +419,8 @@ namespace ai
 		void SetForced(bool forced1) { forced = forced1; }
 		void SetGroupCopy(GuidPosition member) { groupMember = member; }
 
+		//Whether the bot got far away since the last call: by hearthstone, boat or gryphon.
+		bool HasJumped();
 		void IncRetry(bool isMove) { if (isMove) moveRetryCount+=2; else extendRetryCount++; }
 		void DecRetry(bool isMove) { if (isMove && moveRetryCount > 0) moveRetryCount--; else if (extendRetryCount > 0) extendRetryCount--; }
 
@@ -438,6 +440,7 @@ namespace ai
 
 		uint32 extendRetryCount = 0;
 		uint32 moveRetryCount = 0;
+		WorldPosition lastSeen;
 
 		TravelDestination* tDestination = nullptr;
 		std::vector<std::string> travelConditions = {};
