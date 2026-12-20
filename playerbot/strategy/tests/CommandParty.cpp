@@ -144,9 +144,15 @@ TestResult CommandPartySpawnGroup::Execute(const std::string& params, Player* bo
     }
 
     std::shared_ptr<BotCreateResult> request = ctx.spawnRequest;
-    ctx.spawnRequest.reset();
 
-    ctx.RecordCreatedGroup(request->messages);
+    // Else the test would not delete the missing ones when it ends.
+    if (!ctx.RecordCreatedGroup(request->messages))
+    {
+        message = "Waiting for the group to be saved";
+        return TestResult::PENDING;
+    }
+
+    ctx.spawnRequest.reset();
 
     for (const auto& line : request->messages)
         message += (message.empty() ? "" : "; ") + line;

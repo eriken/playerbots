@@ -119,7 +119,8 @@ namespace ai
         std::mutex groupDeliveryMutex;
         std::set<ObjectGuid> deliveredGroupMembers;
         // The bots of a finished "mgroup" request, so that they are deleted with the test.
-        void RecordCreatedGroup(const std::list<std::string>& messages);
+        // False while a new bot is not in the database yet, as characters are saved in the background.
+        bool RecordCreatedGroup(const std::list<std::string>& messages);
 
         void RecordDeliveredGroupMember(ObjectGuid guid);
         std::set<ObjectGuid> GetDeliveredGroupMembers();

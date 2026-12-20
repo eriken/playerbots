@@ -66,18 +66,23 @@ void TestContext::Reset()
     transportLeftAway = false;
 }
 
-void TestContext::RecordCreatedGroup(const std::list<std::string>& messages)
+bool TestContext::RecordCreatedGroup(const std::list<std::string>& messages)
 {
     static const std::string created = "Bot created: ";
+    bool complete = true;
     for (const std::string& line : messages)
     {
         if (line.find(created) != 0)
             continue;
 
         const ObjectGuid guid = sObjectMgr.GetPlayerGuidByName(line.substr(created.size()));
-        if (guid && std::find(spawnedBots.begin(), spawnedBots.end(), guid) == spawnedBots.end())
+        if (!guid)
+            complete = false;
+        else if (std::find(spawnedBots.begin(), spawnedBots.end(), guid) == spawnedBots.end())
             spawnedBots.push_back(guid);
     }
+
+    return complete;
 }
 
 void TestContext::RecordDeliveredGroupMember(ObjectGuid guid)

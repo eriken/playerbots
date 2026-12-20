@@ -611,8 +611,9 @@ void TestAction::ReportResult()
 
         LogToConsole(logLine);
 
+        // At once: a logout by request comes after the delete and saves the bot again.
         if (ai->GetHolder())
-            ai->GetHolder()->DeleteBotDeferred(bot->GetObjectGuid(), false);        
+            ai->GetHolder()->DeleteBotDeferred(bot->GetObjectGuid(), true);
     }
 }
 
