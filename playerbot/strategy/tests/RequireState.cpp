@@ -133,6 +133,17 @@ TestResult RequireEquip::Execute(const std::string& params, Player* bot, Playerb
 }
 
         
+TestResult RequireBotKnows::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    uint32 const spellId = static_cast<uint32>(std::strtoul(params.c_str(), nullptr, 10));
+    if (bot->HasSpell(spellId))
+        return TestResult::PASS;
+
+    message = "The bot does not know spell " + params;
+    return TestResult::FAIL;
+}
+
 TestResult RequireTravelCopy::Execute(const std::string& params, Player* bot,
             PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

@@ -44,6 +44,7 @@ TestAction::TestAction(PlayerbotAI* ai, std::string name)
     RegisterMonitors();
     commands.push_back(std::make_unique<RequireEquip>());
     commands.push_back(std::make_unique<RequireTravelCopy>());
+    commands.push_back(std::make_unique<RequireBotKnows>());
     commands.push_back(std::make_unique<CleanupParty>());
     TestRegistry::GetAvailableTests();
 }

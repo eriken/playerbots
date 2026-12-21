@@ -45,6 +45,9 @@ TestResult CommandSetupAcceptQuest::Execute(const std::string& params, Player* b
 
     bot->AddQuest(quest, nullptr);
     bot->GiveQuestSourceItemIfNeed(quest);
+    // as accepting from the quest giver does (QuestHandler): Moonglade teaches a druid Teleport: Moonglade this way
+    if (quest->GetSrcSpell())
+        bot->CastSpell(bot, quest->GetSrcSpell(), TRIGGERED_OLD_TRIGGERED);
 
     if (uint32 sourceItemId = quest->GetSrcItemId())
     {

@@ -379,6 +379,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A druid with Great Bear Spirit and an ordinary quest open, in the Barrens: the class quest comes first, with
+    // Teleport: Moonglade (taught by accepting Moonglade, 5922). Before 2026-12-21 a class quest after an ordinary one in the quest log was never chosen first.
+    RegisterTest("quest_class_first_great_bear_spirit_5930", {
+        needAlive,
+        "monitor quest complete 5930 => pass \"The druid went to Moonglade and talked to the spirit after <time elapsed>\"",
+        "monitor time > 300 => fail \"The druid did not do Great Bear Spirit, it is at <current position>\"",
+        "require bot is level=12 class=druid race=tauren",
+        "accept quest 844",
+        "accept quest 5922",
+        "reward quest 5922",
+        "require bot knows 18960",
+        "accept quest 5930",
+        "teleport 1;-450;-2650;96;0",
+        "observe"
+    });
+
     // The druid's Body and Heart (Horde): use the Lunardust at the Moonkin Stone, kill the Lunaclaw it brings,
     // then talk to the Lunaclaw Spirit. Starts by the stone, clear of the Thunderheads (level 20) to the south.
     RegisterTest("quest_event_body_and_heart_6002", {
