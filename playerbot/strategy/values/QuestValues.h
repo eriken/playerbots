@@ -215,6 +215,9 @@ namespace ai
         static const std::map<uint32, std::set<uint32>>& GossipEventQuests();
         // The option in the open gossip menu that leads to the event of this quest, or -1.
         static int32 GossipOptionToEvent(Player* bot, uint32 questId);
+        // Event quests done by using their start item at an object, such as Body and Heart at a Moonkin Stone:
+        // quest -> the objects (spell focus) where the item works.
+        static const std::map<uint32, std::set<uint32>>& FocusEventQuests();
         // An event quest of the bot's that this creature's gossip completes, or 0.
         static uint32 NeededGossipEventQuest(Player* bot, uint32 creatureEntry);
         virtual bool Calculate() override;

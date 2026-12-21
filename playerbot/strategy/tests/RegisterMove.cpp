@@ -363,6 +363,19 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The druid's Body and Heart (Horde): use the Lunardust at the Moonkin Stone, kill the Lunaclaw it brings,
+    // then talk to the Lunaclaw Spirit. Starts by the stone, clear of the Thunderheads (level 20) to the south.
+    RegisterTest("quest_event_body_and_heart_6002", {
+        needAlive,
+        "monitor quest complete 6002 => pass \"The druid earned body and heart after <time elapsed>\"",
+        "monitor time > 300 => fail \"The druid did not finish Body and Heart, it is at <current position>\"",
+        "require bot is level=11 class=druid race=tauren",
+        "nc -bg",
+        "accept quest 6002",
+        "teleport 1;-2508;-1616;99;0",
+        "observe"
+    });
+
     // From here the core finds a way around the other side of the hill, a hundred yards back.
     // An orc, as the hearthstone of a tauren leads straight to the destination.
     RegisterTest("movement_no_detour_durotar", {

@@ -85,6 +85,47 @@ const std::map<uint32, std::set<uint32>>& NeedQuestObjectiveValue::GossipEventQu
 	return quests;
 }
 
+const std::map<uint32, std::set<uint32>>& NeedQuestObjectiveValue::FocusEventQuests()
+{
+	static const std::map<uint32, std::set<uint32>> quests = []()
+	{
+		std::map<uint32, std::set<uint32>> focusObjects;
+		for (uint32 entry = 0; entry < sGOStorage.GetMaxEntry(); ++entry)
+		{
+			GameObjectInfo const* info = sGOStorage.LookupEntry<GameObjectInfo>(entry);
+			if (info && info->type == GAMEOBJECT_TYPE_SPELL_FOCUS)
+				focusObjects[info->spellFocus.focusId].insert(entry);
+		}
+
+		std::map<uint32, std::set<uint32>> found;
+		for (auto& [questId, questPtr] : sObjectMgr.GetQuestTemplates())
+		{
+			Quest const* quest = questPtr.get();
+			if (!quest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) || !quest->GetSrcItemId())
+				continue;
+
+			ItemPrototype const* proto = sObjectMgr.GetItemPrototype(quest->GetSrcItemId());
+			if (!proto)
+				continue;
+
+			for (auto& spell : proto->Spells)
+			{
+				SpellEntry const* spellInfo = spell.SpellId ? sServerFacade.LookupSpellInfo(spell.SpellId) : nullptr;
+				if (!spellInfo || !spellInfo->RequiresSpellFocus)
+					continue;
+
+				auto objects = focusObjects.find(spellInfo->RequiresSpellFocus);
+				if (objects != focusObjects.end())
+					found[questId].insert(objects->second.begin(), objects->second.end());
+			}
+		}
+
+		return found;
+	}();
+
+	return quests;
+}
+
 int32 NeedQuestObjectiveValue::GossipOptionToEvent(Player* bot, uint32 questId)
 {
 	if (!bot->GetPlayerMenu())
@@ -206,6 +247,11 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 	for (auto& [questId, creatures] : NeedQuestObjectiveValue::GossipEventQuests())
 		for (uint32 entry : creatures)
 			rMap[entry][questId] |= (uint8)TravelDestinationPurpose::QuestObjective1;
+
+	//Event quests done by using the start item at an object (Body and Heart): that object is the third objective.
+	for (auto& [questId, objects] : NeedQuestObjectiveValue::FocusEventQuests())
+		for (uint32 entry : objects)
+			rMap[-(int32)entry][questId] |= (uint8)TravelDestinationPurpose::QuestObjective3;
 
 	//Hard coded:
 #ifdef MANGOSBOT_TWO
@@ -655,6 +701,12 @@ namespace
 				for (ItemRequiredTargetMap::const_iterator itr = bounds.first; itr != bounds.second; ++itr)
 					entries.push_back(itr->second.m_uiTargetEntry);
 			}
+
+			// An event quest done by using its start item at an object (Body and Heart): that object.
+			auto focusQuest = NeedQuestObjectiveValue::FocusEventQuests().find(questId);
+			if (focusQuest != NeedQuestObjectiveValue::FocusEventQuests().end() && !questStatusData.m_explored)
+				for (uint32 entry : focusQuest->second)
+					entries.push_back(-(int32)entry);
 		}
 
 		return entries;
@@ -1314,6 +1366,10 @@ bool NeedQuestObjectiveValue::Calculate()
 
 	if (objective == 0 && pQuest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) && !questStatus.m_explored &&
 		GossipEventQuests().count(questId))
+		needEvent = true;
+
+	// An event quest done by using its start item at an object, such as Body and Heart: that object is the third.
+	if (objective == 2 && !questStatus.m_explored && FocusEventQuests().count(questId) && bot->HasItemCount(pQuest->GetSrcItemId(), 1))
 		needEvent = true;
 
 	return needItems || needCreatures || needEvent;
