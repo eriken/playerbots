@@ -1512,7 +1512,10 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
 
         QuestStatusMap& questMap = player->getQuestStatusMap();
 
-        bool onlyClassQuest = bot == player && !urand(0, 10);
+        // Class quests teach what makes the class (a druid's Bear Form, a shaman's totems), so they come first three
+        // times in four (one in eleven before 2026-12-21); the fourth leaves a bot whose class quest it can't finish
+        // the rest of its quests.
+        bool onlyClassQuest = bot == player && urand(0, 3);
 
         //Find destinations related to the active quests.
         for (auto& [questId, questStatus] : questMap)
@@ -1553,8 +1556,10 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
                 if (firstQuest->GetRequiredClasses() && !questTemplate->GetRequiredClasses())
                     continue;
 
+                // Keep this class quest and drop the others: this used to drop the class quest as well, so a class
+                // quest was only kept when it came first in the quest log.
                 if (!firstQuest->GetRequiredClasses() && questTemplate->GetRequiredClasses())
-                    destinationFetches = { destinationFetches.front() };
+                    destinationFetches = { destinationFetches.front(), destinationFetches.back() };
             }
         }
     }
