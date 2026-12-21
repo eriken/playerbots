@@ -644,6 +644,23 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // And it has to win the fight. With the tank's "pull" strategy it took the form and then held back its attacks.
+    // A smuggler, as none live near: "is dead" wants every creature of that kind within 500 yards dead.
+    RegisterTest("scenario_feral_druid_bear_wins_fight", {
+        needAlive,
+        "monitor mob 95 is dead => pass \"The druid killed the smuggler after <time elapsed>\"",
+        "monitor time > 90 => fail \"The druid did not kill the smuggler\"",
+        "require bot is level=17 class=druid race=tauren",
+        "learn 5487",
+        "talents 1",
+        "nc -bg,-travel,-rpg,-wander",
+        "gm on",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 95 dist=10 level=17",
+        "gm off",
+        "observe"
+    });
+
     // The druid's Body and Heart (Horde): use the Lunardust at the Moonkin Stone, kill the Lunaclaw it brings,
     // then talk to the Lunaclaw Spirit. Starts by the stone, clear of the Thunderheads (level 20) to the south.
     RegisterTest("quest_event_body_and_heart_6002", {

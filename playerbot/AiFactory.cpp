@@ -444,7 +444,11 @@ void AiFactory::AddDefaultCombatStrategies(Player* player, PlayerbotAI* const fa
             {
                 if (DruidFightsAsBear(player))
                 {
-                    combatEngine->addStrategies("tank feral", "tank assist", "pull", "pull back", "close", NULL);
+                    // A bear only for want of Cat Form is no tank: "pull" held back its Maul and melee when alone.
+                    if (player->HasSpell(16961) || player->HasSpell(16958))
+                        combatEngine->addStrategies("tank feral", "tank assist", "pull", "pull back", "close", NULL);
+                    else
+                        combatEngine->addStrategies("tank feral", "dps assist", "close", NULL);
                 }
                 else
                 {
@@ -863,7 +867,7 @@ void AiFactory::AddDefaultNonCombatStrategies(Player* player, PlayerbotAI* const
             {
                 if (DruidFightsAsBear(player))
                 {
-                    nonCombatEngine->addStrategies("tank feral", "tank assist", NULL);
+                    nonCombatEngine->addStrategies("tank feral", player->HasSpell(16961) || player->HasSpell(16958) ? "tank assist" : "dps assist", NULL);
                 }
                 else
                 {
