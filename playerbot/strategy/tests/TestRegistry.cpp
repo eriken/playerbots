@@ -675,6 +675,8 @@ void TestRegistry::GenerateTransportTestsImpl(int maxTests)
             if (!factionReq.empty())
                 script.push_back(factionReq);
 
+            // A level 1 bot's own rpg errands could take over: in the Deeprun Tram some left for Dun Morogh (2026-12-21).
+            script.push_back("nc -rpg,-grind,-wander");
             script.push_back("teleport " + startName);
             script.push_back("set destination " + endName);
             script.push_back("observe");
@@ -708,6 +710,7 @@ void TestRegistry::GenerateTransportTestsImpl(int maxTests)
             if (!factionReq.empty())
                 m1Script.push_back(factionReq);
 
+            m1Script.push_back("nc -rpg,-grind,-wander");
             m1Script.push_back("teleport " + startName);
             m1Script.push_back("set destination " + endName);
             m1Script.push_back("observe");
