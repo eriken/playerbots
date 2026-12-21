@@ -1,5 +1,6 @@
 #include "playerbot/playerbot.h"
 #include "CommandSetup.h"
+#include "playerbot/AiFactory.h"
 #include "playerbot/WorldPosition.h"
 #include "playerbot/TravelMgr.h"
 #include "Grids/GridNotifiers.h"
@@ -1016,6 +1017,47 @@ TestResult CommandReleasePet::Execute(const std::string& params, Player* bot,
             bot->removeSpell(spell);
 
     return TestResult::PASS;
+}
+
+TestResult CommandLearn::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    uint32 const spellId = static_cast<uint32>(std::strtoul(params.c_str(), nullptr, 10));
+    if (!sServerFacade.LookupSpellInfo(spellId))
+    {
+        message = "learn: no spell " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
+    if (!bot->HasSpell(spellId))
+        bot->learnSpell(spellId, false);
+    return TestResult::PASS;
+}
+
+TestResult CommandTalents::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    int const wanted = std::atoi(params.c_str());
+
+    bot->resetTalents(true);
+    for (uint32 i = 0; i < sTalentStore.GetNumRows(); ++i)
+    {
+        TalentEntry const* talent = sTalentStore.LookupEntry(i);
+        TalentTabEntry const* tab = talent ? sTalentTabStore.LookupEntry(talent->TalentTab) : nullptr;
+        if (!tab || !(tab->ClassMask & bot->getClassMask()) || int(tab->tabpage) != wanted || talent->Row)
+            continue;
+
+        for (uint32 rank = 0; rank < MAX_TALENT_RANK && talent->RankID[rank] && bot->GetFreeTalentPoints(); ++rank)
+            bot->LearnTalent(talent->TalentID, rank);
+    }
+
+    ai->ResetStrategies();
+
+    if (AiFactory::GetPlayerSpecTab(bot) == wanted)
+        return TestResult::PASS;
+
+    message = "talents: the bot did not get talents in tab " + params;
+    return TestResult::FAIL;
 }
 
 TestResult CommandSetupMail::Execute(const std::string& params, Player* bot,

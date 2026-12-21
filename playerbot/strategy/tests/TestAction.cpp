@@ -69,6 +69,8 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandSetupStealth>());
     commands.push_back(std::make_unique<CommandBreakWeapon>());
     commands.push_back(std::make_unique<CommandReleasePet>());
+    commands.push_back(std::make_unique<CommandLearn>());
+    commands.push_back(std::make_unique<CommandTalents>());
     commands.push_back(std::make_unique<CommandSetupMail>());
     commands.push_back(std::make_unique<CommandFollowFocus>());
     commands.push_back(std::make_unique<CommandKillFocus>());
@@ -155,6 +157,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorOnMap>());
     monitors.push_back(std::make_unique<MonitorHasMount>());
     monitors.push_back(std::make_unique<MonitorHasPet>());
+    monitors.push_back(std::make_unique<MonitorHasAura>());
     monitors.push_back(std::make_unique<MonitorPetFed>());
     monitors.push_back(std::make_unique<MonitorSpawnOnMap>());
     monitors.push_back(std::make_unique<MonitorSpawnAlive>());

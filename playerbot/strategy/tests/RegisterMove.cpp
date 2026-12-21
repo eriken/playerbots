@@ -627,6 +627,23 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A feral druid with Bear Form and no Cat Form yet fights as a bear. Until 2026-12-22 it kept to the cat strategies,
+    // which tried Cat Form in vain, and swung its weapon in caster form (Puha, level 17).
+    RegisterTest("scenario_feral_druid_fights_as_bear", {
+        needAlive,
+        "monitor has aura 5487 => pass \"The druid took Bear Form after <time elapsed>\"",
+        "monitor time > 60 => fail \"The druid never took Bear Form\"",
+        "require bot is level=17 class=druid race=tauren",
+        "learn 5487",
+        "talents 1",
+        "nc -bg,-travel,-rpg,-wander",
+        "gm on",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 3099 dist=10 level=17",
+        "gm off",
+        "observe"
+    });
+
     // The druid's Body and Heart (Horde): use the Lunardust at the Moonkin Stone, kill the Lunaclaw it brings,
     // then talk to the Lunaclaw Spirit. Starts by the stone, clear of the Thunderheads (level 20) to the south.
     RegisterTest("quest_event_body_and_heart_6002", {

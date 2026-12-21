@@ -869,7 +869,8 @@ protected:
     uint32 faceTargetUpdateDelay;
     time_t lastTickResetStrategies = 0;
     bool tickResetStrategiesPending = false;
-    bool druidCouldShift = false; // At the last reset of strategies: the first form changes them (AiFactory::GetStrategyTab).
+    bool druidCouldShift = false; // At the last reset of strategies: the first form changes them (AiFactory::GetStrategyTab),
+    bool druidHadCatForm = false; // and so does Cat Form (AiFactory::DruidFightsAsBear).
     bool isPlayerFriend = false;
     bool isMovingToTransport = false;
     bool shouldLogOut = false;

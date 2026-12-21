@@ -238,6 +238,13 @@ bool AiFactory::DruidCanShift(const Player* player)
     return player->HasSpell(5487) || player->HasSpell(9634) || player->HasSpell(768); // Bear, Dire Bear, Cat Form
 }
 
+bool AiFactory::DruidFightsAsBear(const Player* player)
+{
+    // Primal Fury, or Bear Form and no Cat Form yet (trained at 20): the cat strategies tried Cat Form in vain and fought
+    // on with weapon swings in caster form (Puha, level 17, 2026-12-22).
+    return player->HasSpell(16961) || player->HasSpell(16958) || !player->HasSpell(768);
+}
+
 int AiFactory::GetStrategyTab(const Player* player)
 {
     const int tab = GetPlayerSpecTab(player);
@@ -435,7 +442,7 @@ void AiFactory::AddDefaultCombatStrategies(Player* player, PlayerbotAI* const fa
         {
             if (tab == 1)
             {
-                if (player->HasSpell(16961) || player->HasSpell(16958))
+                if (DruidFightsAsBear(player))
                 {
                     combatEngine->addStrategies("tank feral", "tank assist", "pull", "pull back", "close", NULL);
                 }
@@ -688,7 +695,7 @@ void AiFactory::AddDefaultCombatStrategies(Player* player, PlayerbotAI* const fa
 
         if (player->getClass() == CLASS_DRUID && tab == 1)
         {
-            if (player->HasSpell(16961) || player->HasSpell(16958))
+            if (DruidFightsAsBear(player))
             {
                 combatEngine->addStrategies("tank feral", "close", NULL);
             }
@@ -854,7 +861,7 @@ void AiFactory::AddDefaultNonCombatStrategies(Player* player, PlayerbotAI* const
         {
             if (tab == 1)
             {
-                if (player->HasSpell(16961) || player->HasSpell(16958))
+                if (DruidFightsAsBear(player))
                 {
                     nonCombatEngine->addStrategies("tank feral", "tank assist", NULL);
                 }
@@ -1271,7 +1278,7 @@ void AiFactory::AddDefaultDeadStrategies(Player* player, PlayerbotAI* const faca
         {
             if (tab == 1)
             {
-                if (player->HasSpell(16961) || player->HasSpell(16958))
+                if (DruidFightsAsBear(player))
                 {
                     deadEngine->addStrategy("tank feral");
                 }
@@ -1465,7 +1472,7 @@ void AiFactory::AddDefaultReactionStrategies(Player* player, PlayerbotAI* const 
         {
             if (tab == 1)
             {
-                if (player->HasSpell(16961) || player->HasSpell(16958))
+                if (DruidFightsAsBear(player))
                 {
                     reactionEngine->addStrategy("tank feral");
                 }

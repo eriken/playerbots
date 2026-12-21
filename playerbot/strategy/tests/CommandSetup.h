@@ -161,6 +161,24 @@ namespace ai
         std::string GetName() const override { return "release pet"; }
     };
 
+    // learn <spellId>: teaches the bot a spell.
+    class CommandLearn : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "learn"; }
+    };
+
+    // talents <tab>: puts the talent points into the first row of that tab (0-2), and picks the strategies again.
+    class CommandTalents : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "talents"; }
+    };
+
     // mail <itemId>: puts a letter with one such item in the bot's mailbox, as an auction that didn't sell would.
     class CommandSetupMail : public TestCommand
     {

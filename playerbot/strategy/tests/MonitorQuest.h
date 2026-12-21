@@ -80,6 +80,14 @@ namespace ai
         std::string GetName() const override { return "has pet"; }
     };
 
+    // "has aura <spellId>" => the bot has that aura, such as a druid's form
+    class MonitorHasAura : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "has aura"; }
+    };
+
     // "pet fed" => the bot's hunter pet is eating (Feed Pet Effect)
     class MonitorPetFed : public TestMonitor
     {

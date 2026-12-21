@@ -2791,7 +2791,7 @@ void PlayerbotAI::DoNextAction(bool min)
 
     Group *group = bot->GetGroup();
 
-    if (bot->getClass() == CLASS_DRUID && !druidCouldShift && AiFactory::DruidCanShift(bot))
+    if (bot->getClass() == CLASS_DRUID && ((!druidCouldShift && AiFactory::DruidCanShift(bot)) || (!druidHadCatForm && bot->HasSpell(768))))
         tickResetStrategiesPending = true;
 
     if (tickResetStrategiesPending && time(NULL) - lastTickResetStrategies >= 2)
@@ -3291,6 +3291,7 @@ void PlayerbotAI::ResetStrategies(bool autoLoad)
     }
 
     druidCouldShift = AiFactory::DruidCanShift(bot);
+    druidHadCatForm = bot->HasSpell(768);
     AiFactory::AddDefaultCombatStrategies(bot, this, engines[(uint8)BotState::BOT_STATE_COMBAT]);
     AiFactory::AddDefaultNonCombatStrategies(bot, this, engines[(uint8)BotState::BOT_STATE_NON_COMBAT]);
     AiFactory::AddDefaultDeadStrategies(bot, this, engines[(uint8)BotState::BOT_STATE_DEAD]);
