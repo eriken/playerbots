@@ -121,6 +121,11 @@ namespace
         if (!terrain || !centre)
             return false;
 
+        // Only beside a car at (or above or below) this stop: the Deeprun Tram's cars are elevators too, and one at
+        // the far end of the tunnel put the waiting bot there, which then walked to its goal without riding.
+        if (centre.sqDistance2d(stop) > 20.0f * 20.0f)
+            return false;
+
         float dx = from.getX() - centre.getX();
         float dy = from.getY() - centre.getY();
         float length = std::sqrt(dx * dx + dy * dy);
