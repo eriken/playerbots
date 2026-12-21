@@ -47,6 +47,14 @@ namespace ai
         virtual bool Calculate() override;
     };
 
+    // Whether the bags hold food the hunter pet eats and still gains happiness from.
+    class PetFoodInBagsValue : public BoolCalculatedValue
+    {
+    public:
+        PetFoodInBagsValue(PlayerbotAI* ai, std::string name = "pet food in bags") : BoolCalculatedValue(ai, name) {}
+        virtual bool Calculate() override;
+    };
+
     class RageValue : public Uint8CalculatedValue, public Qualified
     {
     public:

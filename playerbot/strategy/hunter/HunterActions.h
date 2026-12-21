@@ -238,6 +238,7 @@ namespace ai
     public:
         FeedPetAction(PlayerbotAI* ai) : Action(ai, "feed pet") {}
         virtual bool Execute(Event& event);
+        virtual bool isUseful() override;
     };
 
     class CastBestialWrathAction : public CastBuffSpellAction

@@ -1,5 +1,7 @@
 
 #include "playerbot/playerbot.h"
+#include "Entities/Pet.h"
+#include "Entities/Bag.h"
 #include "ItemUsageValue.h"
 #include "CraftValues.h"
 #include "MountValues.h"
@@ -254,6 +256,22 @@ ItemUsage ItemUsageValue::Calculate()
                 else if (stacks < 2)       
                     return ItemUsage::ITEM_USAGE_KEEP; //Keep the item if less than 2 stack
             }
+        }
+    }
+
+    // Food for a hunter's pet: keep about a stack of what it eats, and buy some when there is less.
+    if (Pet* pet = bot->GetPet())
+    {
+        if (pet->getPetType() == HUNTER_PET && pet->HaveInDiet(proto) && pet->GetCurrentFoodBenefitLevel(proto->ItemLevel) && !ai->HasCheat(BotCheatMask::item))
+        {
+            uint32 count = 0;
+            for (Item* item : PetFood(bot))
+                count += item->GetCount();
+
+            if (count < 20)
+                return ItemUsage::ITEM_USAGE_USE;
+            if (count < 40)
+                return ItemUsage::ITEM_USAGE_KEEP;
         }
     }
 
@@ -1108,6 +1126,36 @@ Item* ItemUsageValue::CurrentItemInSlot(ItemPrototype const* proto, Player* bot)
         return nullptr;
 
     return bot->GetItemByPos(dest);    
+}
+
+std::vector<Item*> ItemUsageValue::PetFood(Player* bot)
+{
+    std::vector<Item*> food;
+
+    Pet* pet = bot->GetPet();
+    if (!pet || pet->getPetType() != HUNTER_PET)
+        return food;
+
+    auto consider = [&](Item* item)
+    {
+        if (item && pet->HaveInDiet(item->GetProto()) && pet->GetCurrentFoodBenefitLevel(item->GetProto()->ItemLevel))
+            food.push_back(item);
+    };
+
+    for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+        consider(bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+
+    for (uint8 bagSlot = INVENTORY_SLOT_BAG_START; bagSlot < INVENTORY_SLOT_BAG_END; ++bagSlot)
+        if (Bag* bag = dynamic_cast<Bag*>(bot->GetItemByPos(INVENTORY_SLOT_BAG_0, bagSlot)))
+            for (uint32 slot = 0; slot < bag->GetBagSize(); ++slot)
+                consider(bag->GetItemByPos(slot));
+
+    std::sort(food.begin(), food.end(), [pet](Item* a, Item* b)
+    {
+        return pet->GetCurrentFoodBenefitLevel(a->GetProto()->ItemLevel) > pet->GetCurrentFoodBenefitLevel(b->GetProto()->ItemLevel);
+    });
+
+    return food;
 }
 
 float ItemUsageValue::CurrentStacks(PlayerbotAI* ai, ItemPrototype const* proto)

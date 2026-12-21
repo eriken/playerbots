@@ -239,6 +239,17 @@ bool MonitorHasPet::IsConditionMet(const std::string& monitorStr, Player* bot, T
 }
 
 // =====================================================
+// MonitorPetFed
+// Format: "pet fed => pass/fail \"message\""
+// True while the bot's hunter pet eats what it was fed (Feed Pet Effect)
+// =====================================================
+bool MonitorPetFed::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    Pet* pet = bot->GetPet();
+    return pet && pet->IsAlive() && pet->getPetType() == HUNTER_PET && pet->HasAura(1539);
+}
+
+// =====================================================
 // MonitorHasMount
 // Format: "has mount => pass/fail \"message\""
 // True when bot knows a mount spell

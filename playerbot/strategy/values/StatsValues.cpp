@@ -4,6 +4,7 @@
 
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/actions/CheckMountStateAction.h"
+#include "ItemUsageValue.h"
 
 using namespace ai;
 
@@ -44,6 +45,11 @@ bool PetIsDeadValue::Calculate()
         return true;
 
     return bot->GetPet() && sServerFacade.GetDeathState(bot->GetPet()) != ALIVE;
+}
+
+bool PetFoodInBagsValue::Calculate()
+{
+    return !ItemUsageValue::PetFood(bot).empty();
 }
 
 bool PetIsHappyValue::Calculate()

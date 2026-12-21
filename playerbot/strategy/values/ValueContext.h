@@ -181,6 +181,7 @@ namespace ai
             creators["dead"] = [](PlayerbotAI* ai) { return new IsDeadValue(ai); };
             creators["pet dead"] = [](PlayerbotAI* ai) { return new PetIsDeadValue(ai); };
             creators["pet happy"] = [](PlayerbotAI* ai) { return new PetIsHappyValue(ai); };
+            creators["pet food in bags"] = [](PlayerbotAI* ai) { return new PetFoodInBagsValue(ai); };
             creators["has mana"] = [](PlayerbotAI* ai) { return new HasManaValue(ai); };
             creators["attackers count"] = [](PlayerbotAI* ai) { return new AttackersCountValue(ai); };
             creators["possible attack targets count"] = [](PlayerbotAI* ai) { return new PossibleAttackTargetsCountValue(ai); };

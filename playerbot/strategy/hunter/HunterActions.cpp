@@ -1,5 +1,7 @@
 
 #include "playerbot/playerbot.h"
+#include "playerbot/strategy/values/ItemUsageValue.h"
+#include "Entities/Pet.h"
 #include "playerbot/PlayerbotFactory.h"
 #include "playerbot/strategy/ItemVisitors.h"
 #include "playerbot/strategy/actions/GenericActions.h"
@@ -17,13 +19,31 @@ bool CastViperStingAction::isUseful()
     return CastRangedDebuffSpellAction::isUseful() && AI_VALUE2(uint8, "mana", GetTargetName()) >= 10;
 }
 
+// Feed Pet with food from the bags, as a player does. Until 2026-12-21 the pet's happiness was set to happy for free,
+// so loyalty never suffered and no pet ever ran away; now a hunter without food its pet will eat lets it go hungry.
+bool FeedPetAction::isUseful()
+{
+    Pet* pet = bot->GetPet();
+    if (!pet || pet->getPetType() != HUNTER_PET || !pet->IsAlive() || pet->GetHappinessState() == HAPPY)
+        return false;
+
+    if (bot->IsInCombat() || pet->IsInCombat() || pet->HasAura(1539) || !bot->HasSpell(6991)) // Feed Pet Effect, Feed Pet
+        return false;
+
+    return !ItemUsageValue::PetFood(bot).empty();
+}
+
 bool FeedPetAction::Execute(Event& event)
 {
     Pet* pet = bot->GetPet();
-    if (pet && pet->getPetType() == HUNTER_PET && pet->GetHappinessState() != HAPPY)
-        pet->SetPower(POWER_HAPPINESS, HAPPINESS_LEVEL_SIZE * 2);
+    if (!pet)
+        return false;
 
-    return true;
+    std::vector<Item*> food = ItemUsageValue::PetFood(bot);
+    if (food.empty())
+        return false;
+
+    return ai->CastSpell(6991, pet, food.front());
 }
 
 bool CastAutoShotAction::isUseful()

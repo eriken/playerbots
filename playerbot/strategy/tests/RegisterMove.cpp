@@ -380,6 +380,41 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A newly tamed pet is unhappy: the hunter feeds it from its bags with Feed Pet (no free happiness since 2026-12-21).
+    RegisterTest("hunter_feeds_its_pet", {
+        needAlive,
+        "monitor pet fed => pass \"The hunter fed its pet after <time elapsed>\"",
+        "monitor time > 180 => fail \"The hunter did not feed its pet, it is at <current position>\"",
+        "require bot is level=12 class=hunter race=troll",
+        "release pet keep spells",
+        "give 2287", "give 2287", "give 2287",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "gm on",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 3099 dist=25 level=10",
+        "gm off",
+        "observe"
+    });
+
+    // A hunter whose pet has no food in the bags buys some from the innkeeper (Haunch of Meat and others).
+    RegisterNamedLocation("Innkeeper Grosk", GuidPosition(ObjectGuid(HIGHGUID_UNIT, 6928u, 7671u), WorldPosition(1, 340.4f, -4686.3f, 16.5f)));
+    RegisterTest("hunter_buys_pet_food", {
+        needAlive,
+        "monitor value bool pet food in bags == true => pass \"The hunter bought food for its pet after <time elapsed>\"",
+        "monitor time > 240 => fail \"The hunter bought no food for its pet, it is at <current position>\"",
+        "require bot is level=12 class=hunter race=troll",
+        "release pet keep spells",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "gm on",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 3099 dist=25 level=10",
+        "gm off",
+        "wait 45",
+        "nc +travel,+rpg",
+        "set destination Innkeeper Grosk nonforced",
+        "observe"
+    });
+
     // The druid's Great Bear Spirit: the event is a chain of gossip options on the spirit in Moonglade.
     RegisterTest("quest_event_great_bear_spirit_5930", {
         needAlive,

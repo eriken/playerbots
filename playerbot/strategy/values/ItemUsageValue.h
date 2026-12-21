@@ -128,6 +128,8 @@ namespace ai
         static bool MustEquipForQuest(ItemPrototype const* proto, Player* bot);
     public:
         static float CurrentStacks(PlayerbotAI* ai, ItemPrototype const* proto);
+        // Food in the bags the bot's hunter pet eats and still gains happiness from, the best first.
+        static std::vector<Item*> PetFood(Player* bot);
         static std::vector<uint32> SpellsUsingItem(uint32 itemId, Player* bot);
 
         static bool IsHpFoodOrDrink(ItemPrototype const* proto);
