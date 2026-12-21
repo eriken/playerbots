@@ -64,6 +64,29 @@ bool CleanQuestLogAction::Execute(Event& event)
     //quests holding slots whenever the log is between 4 and 6 slots from full.
     DropQuestType(requester, totalQuests, MAX_QUEST_LOG_SIZE, true, true);
 
+    // A quest whose start item is used up, such as a Taming Rod with no charges left: it cannot be finished, and taking it
+    // again gives a new one. Ohjosh, Kwinkta and Minme each held an empty rod for good (2026-12-21).
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 questId = bot->GetQuestSlotQuestId(slot);
+        Quest const* quest = questId ? sObjectMgr.GetQuestTemplate(questId) : nullptr;
+
+        if (!quest || !quest->GetSrcItemId() || bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
+            continue;
+
+        ItemPrototype const* proto = sObjectMgr.GetItemPrototype(quest->GetSrcItemId());
+        Item* item = bot->GetItemByEntry(quest->GetSrcItemId());
+
+        if (!proto || !item || proto->Spells[0].SpellCharges <= 0 || item->GetSpellCharges(0) != 0)
+            continue;
+
+        bot->SetQuestSlot(slot, 0);
+        bot->TakeQuestSourceItem(questId, false);
+        bot->SetQuestStatus(questId, QUEST_STATUS_NONE);
+        bot->getQuestStatusMap()[questId].m_rewarded = false;
+        sLog.outDetail("%s dropped quest %u: its %s is used up", bot->GetName(), questId, proto->Name1);
+    }
+
     if (MAX_QUEST_LOG_SIZE - totalQuests > 6)
         return true;
 

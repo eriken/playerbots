@@ -615,6 +615,10 @@ std::list<Item*> CanUseItemOn::GetQuestSourceItems(PlayerbotAI* ai)
 
 		Item* item = ai->GetBot()->GetItemByEntry(quest->GetSrcItemId());
 
+		// Not one with no charges left (a used-up Taming Rod): the quest log cleanup drops its quest.
+		if (item && item->GetProto()->Spells[0].SpellCharges > 0 && item->GetSpellCharges(0) == 0)
+			continue;
+
 		if (item && ai->GetBot()->CanUseItem(item->GetProto()) == EQUIP_ERR_OK)
 			sourceItems.push_back(item);
 	}
