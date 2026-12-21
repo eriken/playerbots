@@ -281,6 +281,22 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Without a hearthstone the nearest repairer is the Defias Profiteer, inside Moonbrook among the Defias: the bot must go
+    // to another one. Iniand died 73 times there, and on the way back from the graveyard (2026-12-21).
+    RegisterNamedLocation("Defias Profiteer", GuidPosition(ObjectGuid(HIGHGUID_UNIT, 1669u, 191607u), WorldPosition(0, -10957.7f, 1495.12f, 50.61f)));
+    RegisterTest("movement_broken_gear_avoids_repairer_among_enemies", {
+        gmInvisible,
+        needAlive,
+        "monitor distance to Defias Profiteer < 80 => fail \"The bot went to the Defias Profiteer\"",
+        "monitor time > 300 => pass \"The bot kept away from the Defias Profiteer, it is at <current position>\"",
+        "require bot is level=17 class=rogue race=undead",
+        "teleport 0;-10546.9;1197.2;31.7;0",
+        "do destroy 6948",
+        "break weapon all",
+        "observe",
+        gmVisible
+    });
+
     // A seller of Coarse Thread stands thirty yards away. The quest lacks nothing else.
     RegisterNamedLocation("Abigail Shiel", GuidPosition(ObjectGuid(HIGHGUID_UNIT, 2118u, 28471u), WorldPosition(0, 2259.73f, 275.57f, 34.86f)));
     RegisterTest("scenario_buy_quest_item_with_mail_waiting", {

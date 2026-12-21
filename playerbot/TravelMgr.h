@@ -276,6 +276,8 @@ namespace ai
 		virtual bool IsPossible(const PlayerTravelInfo& info) const override;
 		virtual bool IsActive(Player* bot, const PlayerTravelInfo& info) const override;
 		virtual std::string GetTitle() const override;
+		// A repairer or vendor standing among creatures hostile to the bot.
+		bool IsAmongEnemies(Player* bot) const;
 	};
 
 	//A location with zone

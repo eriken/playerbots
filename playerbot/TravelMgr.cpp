@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <numeric>
 #include <iomanip>
+#include <mutex>
 
 #include "playerbot/strategy/values/SharedValueContext.h"
 #include "playerbot/strategy/values/TravelValues.h"
@@ -485,6 +486,102 @@ bool RpgTravelDestination::IsPossible(const PlayerTravelInfo& info) const
     return true;
 }
 
+namespace
+{
+    // Creature spawns by map and 32-yard cell, for finding what stands around a vendor (built once, on first use).
+    struct SpawnSpot { float x, y; uint32 entry; };
+    constexpr float spawnCell = 32.0f;
+    std::mutex spawnGridMutex;
+    std::unordered_map<uint64, std::vector<SpawnSpot>> spawnGrid;
+    std::map<std::pair<int32, uint32>, std::vector<uint32>> hostileLevelsNear; // (npc entry, team) -> levels around it
+
+    uint64 SpawnCellKey(uint32 mapId, float x, float y)
+    {
+        const int64 cx = (int64)std::floor(x / spawnCell) + 0x100000, cy = (int64)std::floor(y / spawnCell) + 0x100000;
+        return (uint64(mapId) << 42) | (uint64(cx & 0x1FFFFF) << 21) | uint64(cy & 0x1FFFFF);
+    }
+
+    struct SpawnGridWorker
+    {
+        std::map<uint32, std::vector<CreatureData const*>> byEntry;
+        bool operator()(CreatureDataPair const& dataPair)
+        {
+            CreatureData const& data = dataPair.second;
+            spawnGrid[SpawnCellKey(data.mapid, data.posX, data.posY)].push_back({ data.posX, data.posY, data.id });
+            return false;
+        }
+    };
+
+    // The levels of the creatures within 30 yards of any spawn of the npc that are hostile to the team's players.
+    const std::vector<uint32>& HostileLevelsNear(int32 entry, Team team)
+    {
+        std::lock_guard<std::mutex> lock(spawnGridMutex);
+        if (spawnGrid.empty())
+        {
+            SpawnGridWorker worker;
+            sObjectMgr.DoCreatureData(worker);
+        }
+
+        auto cached = hostileLevelsNear.find({ entry, (uint32)team });
+        if (cached != hostileLevelsNear.end())
+            return cached->second;
+
+        std::vector<uint32>& levels = hostileLevelsNear[{ entry, (uint32)team }];
+        FactionTemplateEntry const* playerFaction = sFactionTemplateStore.LookupEntry(team == ALLIANCE ? 1 : 2); // Human, Orc
+        if (!playerFaction || entry <= 0)
+            return levels;
+
+        std::vector<std::pair<uint32, std::pair<float, float>>> npcSpots;
+        for (auto& [key, spots] : spawnGrid)
+            for (const SpawnSpot& spot : spots)
+                if (spot.entry == (uint32)entry)
+                    npcSpots.push_back({ uint32(key >> 42), { spot.x, spot.y } });
+
+        for (auto& [mapId, pos] : npcSpots)
+        {
+            for (float dx : { -spawnCell, 0.0f, spawnCell })
+                for (float dy : { -spawnCell, 0.0f, spawnCell })
+                {
+                    auto cell = spawnGrid.find(SpawnCellKey(mapId, pos.first + dx, pos.second + dy));
+                    if (cell == spawnGrid.end())
+                        continue;
+
+                    for (const SpawnSpot& spot : cell->second)
+                    {
+                        if ((spot.x - pos.first) * (spot.x - pos.first) + (spot.y - pos.second) * (spot.y - pos.second) > 30.0f * 30.0f)
+                            continue;
+
+                        CreatureInfo const* info = ObjectMgr::GetCreatureTemplate(spot.entry);
+                        if (!info || info->CreatureType == CREATURE_TYPE_CRITTER)
+                            continue;
+
+                        FactionTemplateEntry const* faction = sFactionTemplateStore.LookupEntry(info->Faction);
+                        if (faction && faction->IsHostileTo(*playerFaction))
+                            levels.push_back(info->MaxLevel);
+                    }
+                }
+        }
+
+        return levels;
+    }
+}
+
+// A repairer or vendor among enemies (2026-12-21): three or more hostile creatures within 30 yards that are no more than
+// five levels below the bot. Iniand, a Horde rogue with broken gear, died 73 times going to the Defias Profiteer, inside
+// Moonbrook, and back to him from the graveyard.
+bool RpgTravelDestination::IsAmongEnemies(Player* bot) const
+{
+    if (GetPurpose() != TravelDestinationPurpose::Repair && GetPurpose() != TravelDestinationPurpose::Vendor)
+        return false;
+
+    uint32 dangerous = 0;
+    for (uint32 level : HostileLevelsNear(GetEntry(), bot->GetTeam()))
+        if (level + 5 >= bot->GetLevel())
+            ++dangerous;
+
+    return dangerous >= 3;
+}
+
 bool RpgTravelDestination::IsActive(Player* bot, const PlayerTravelInfo& info) const
 {
     PlayerbotAI* ai = bot->GetPlayerbotAI();
@@ -503,6 +600,9 @@ bool RpgTravelDestination::IsActive(Player* bot, const PlayerTravelInfo& info) c
             return false;
         }
     }    
+
+    if (IsAmongEnemies(bot))
+        return false;
 
     return !GuidPosition(HIGHGUID_UNIT, GetEntry()).IsHostileTo(bot);
 }
