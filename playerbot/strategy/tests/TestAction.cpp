@@ -242,7 +242,8 @@ bool TestAction::Execute(Event& event)
         RESET_AI_VALUE2(std::string, "manual string", "future travel condition");
 
         TellMaster(std::string("Starting test: ") + ctx.testName);
-        LogToConsole(std::string("[TestAction] Bot ") + bot->GetName() + " starting test: " + ctx.testName);
+        // The wall-clock start, so the panel's timer need not estimate it from later lines (2026-12-21).
+        LogToConsole(std::string("[TestAction] Bot ") + bot->GetName() + " starting test: " + ctx.testName + " at " + std::to_string((uint64)time(nullptr)));
         LogRunRecord("START", "");
     }
 
