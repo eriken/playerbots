@@ -2928,10 +2928,16 @@ PartitionedTravelList TravelMgr::GetPartitions(const WorldPosition& center, cons
         MANGOS_ASSERT(!points.empty());
         std::shuffle(points.begin(), points.end(), std::default_random_engine(seed));
 
+        // A class quest goes where its class goes, such as a druid to Moonglade, whatever the zone's level.
+        QuestTravelDestination* questDest = dynamic_cast<QuestTravelDestination*>(dest);
+        Quest const* destQuest = questDest ? sObjectMgr.GetQuestTemplate(questDest->GetQuestId()) : nullptr;
+        const uint32 classes = destQuest ? destQuest->GetRequiredClasses() : 0;
+        const bool classQuest = classes && !(classes & (classes - 1));
+
         for (auto it = points.rbegin(); it != points.rend(); ++it)
         {
             WorldPosition* position = *it;
-            if (!IsLocationLevelValid(*position, info))
+            if (!classQuest && !IsLocationLevelValid(*position, info))
                 continue;
 
             if (dynamic_cast<RpgTravelDestination*>(dest) && !IsServiceReachable(*position, info))

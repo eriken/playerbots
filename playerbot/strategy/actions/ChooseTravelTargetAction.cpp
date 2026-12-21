@@ -1465,9 +1465,18 @@ PartitionedTravelList RequestQuestTravelTargetAction::FindTrips(const WorldPosit
                 if (QuestTravelDestination* questDestination = dynamic_cast<QuestTravelDestination*>(std::get<0>(other)))
                     questsThere.insert(questDestination->GetQuestId());
 
-        const float cost = TravelMgr::GetTripCost(center, *position, distance, info, questsThere.size());
+        float cost = TravelMgr::GetTripCost(center, *position, distance, info, questsThere.size());
         if (cost > range)
-            continue;
+        {
+            // A class quest is worth the trip however far it is (a druid to Moonglade): it goes in as the farthest choice.
+            QuestTravelDestination* questDestination = dynamic_cast<QuestTravelDestination*>(destination);
+            Quest const* quest = questDestination ? sObjectMgr.GetQuestTemplate(questDestination->GetQuestId()) : nullptr;
+            const uint32 classes = quest ? quest->GetRequiredClasses() : 0;
+            if (!classes || (classes & (classes - 1)) || partitions.empty())
+                continue;
+
+            cost = partitions.back();
+        }
 
         auto partition = std::lower_bound(partitions.begin(), partitions.end(), cost);
         if (partition != partitions.end())
