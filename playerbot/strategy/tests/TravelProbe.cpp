@@ -200,8 +200,8 @@ static std::list<std::string> SampleQuestTrips(Player* bot, const std::vector<ui
         if (bot->CanRewardQuest(quest, false))
             purposes = (uint32)TravelDestinationPurpose::QuestTaker;
         else
-            for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; ++objective)
-                if (status.m_creatureOrGOcount[objective] < quest->ReqCreatureOrGOCount[objective] || status.m_itemcount[objective] < quest->ReqItemCount[objective])
+            for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; ++objective)  // as the bot itself asks
+                if (bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<bool>("need quest objective", std::to_string(questId) + "," + std::to_string(objective))->Get())
                     purposes |= 1 << (objective + 1);
 
         if (purposes)
