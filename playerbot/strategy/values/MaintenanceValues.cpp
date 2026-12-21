@@ -109,6 +109,18 @@ bool ShouldGetMailValue::Calculate() {
 
     return false;
 }
+bool ShouldHearthToRepairValue::Calculate()
+{
+    if (bot->IsInCombat() || !bot->IsAlive() || !AI_VALUE(bool, "unfit to fight"))
+        return false;
+
+    if (!AI_VALUE2(bool, "action useful", "hearthstone"))
+        return false;
+
+    WorldPosition const home = AI_VALUE(WorldPosition, "home bind");
+    return home.getMapId() != bot->GetMapId() || home.distance(WorldPosition(bot)) > 500.0f;
+}
+
 bool UnfitToFightValue::Calculate()
 {
     if (bot->GetGroup() || !AI_VALUE(bool, "should repair") || !AI_VALUE(bool, "can repair"))

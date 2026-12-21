@@ -970,6 +970,10 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
 TestResult CommandBreakWeapon::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
+    // "break weapon all": all the worn gear, as after many deaths.
+    if (params == "all")
+        bot->DurabilityLossAll(1.0, false);
+
     Item* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
     if (!weapon)
     {

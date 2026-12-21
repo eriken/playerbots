@@ -266,6 +266,21 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // With all its gear broken, far from home, a bot goes home by hearthstone and repairs there instead of walking to the
+    // nearest repairer: for an undead rogue at Sentinel Hill that is the Defias Profiteer, among the Defias in Moonbrook.
+    // Iniand died 73 times on the way to repairers there (2026-12-21).
+    RegisterTest("movement_broken_gear_hearths_home", {
+        gmInvisible,
+        needAlive,
+        "monitor time > 600 => fail \"The gear wasn't repaired, the bot is at <current position>\"",
+        "monitor value uint8 lowest durability == 100 => pass \"Repaired after <time elapsed>\"",
+        "require bot is level=17 class=rogue race=undead",
+        "teleport 0;-10546.9;1197.2;31.7;0",
+        "break weapon all",
+        "observe",
+        gmVisible
+    });
+
     // A seller of Coarse Thread stands thirty yards away. The quest lacks nothing else.
     RegisterNamedLocation("Abigail Shiel", GuidPosition(ObjectGuid(HIGHGUID_UNIT, 2118u, 28471u), WorldPosition(0, 2259.73f, 275.57f, 34.86f)));
     RegisterTest("scenario_buy_quest_item_with_mail_waiting", {

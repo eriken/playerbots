@@ -365,6 +365,7 @@ namespace ai
             creators["should home bind"] = [](PlayerbotAI* ai) { return new ShouldHomeBindValue(ai); };
             creators["should repair"] = [](PlayerbotAI* ai) { return new ShouldRepairValue(ai); };
             creators["can repair"] = [](PlayerbotAI* ai) { return new CanRepairValue(ai); };
+            creators["should hearth to repair"] = [](PlayerbotAI* ai) { return new ShouldHearthToRepairValue(ai); };
             creators["unfit to fight"] = [](PlayerbotAI* ai) { return new UnfitToFightValue(ai); };
             creators["should sell"] = [](PlayerbotAI* ai) { return new ShouldSellValue(ai); };
             creators["can sell"] = [](PlayerbotAI* ai) { return new CanSellValue(ai); };

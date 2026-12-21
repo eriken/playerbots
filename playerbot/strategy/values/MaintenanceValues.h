@@ -71,6 +71,15 @@ namespace ai
         virtual bool Calculate() override;
     };
 
+    // Unfit to fight, out of combat, with the hearthstone ready and home far away: go home to repair. Iniand (level 17)
+    // walked to the nearest repairer with broken gear, inside Moonbrook among Defias, and died 73 times (2026-12-21).
+    class ShouldHearthToRepairValue : public BoolCalculatedValue
+    {
+    public:
+        ShouldHearthToRepairValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "should hearth to repair", 2) {}
+        virtual bool Calculate() override;
+    };
+
     class ShouldSellValue : public BoolCalculatedValue
     {
     public:

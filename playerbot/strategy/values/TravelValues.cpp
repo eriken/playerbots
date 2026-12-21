@@ -271,6 +271,9 @@ bool NeedTravelPurposeValue::Calculate()
             return true;
         break;
     case TravelDestinationPurpose::Vendor:
+        // Repair first with broken gear (it ranks below selling): a repairer buys items too (2026-12-21).
+        if (AI_VALUE(bool, "unfit to fight"))
+            break;
         if (AI_VALUE2(bool, "group or", "should sell,can sell,following party"))
             return true;
         if (AI_VALUE2(bool, "has strategy", "free") && AI_VALUE(bool, "should sell") && AI_VALUE(bool, "can sell"))

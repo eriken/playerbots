@@ -57,6 +57,11 @@ void ClassStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
         "very often",
         NextAction::array(0, new NextAction("check mount state", ACTION_IDLE), new NextAction("check values", ACTION_IDLE), NULL)));
 
+    // Broken gear: home by hearthstone to repair, rather than walk among enemies to the nearest repairer.
+    triggers.push_back(new TriggerNode(
+        "val::should hearth to repair",
+        NextAction::array(0, new NextAction("hearthstone", ACTION_HIGH + 9), NULL)));
+
     triggers.push_back(new TriggerNode(
         "near dark portal",
         NextAction::array(0, new NextAction("move to dark portal", ACTION_IDLE), NULL)));
