@@ -157,6 +157,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorSpawnDead>());
     monitors.push_back(std::make_unique<MonitorStateTargetHeld>());
     monitors.push_back(std::make_unique<MonitorStateTargetLost>());
+    monitors.push_back(std::make_unique<MonitorStateFocusDropped>());
 }
 
 bool TestAction::Execute(Event& event)

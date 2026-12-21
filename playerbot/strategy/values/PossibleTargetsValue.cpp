@@ -136,6 +136,14 @@ bool PossibleTargetsValue::IsValid(Unit* target, Player* player, bool ignoreLos)
                 return false;
             }
         }
+        // Visibility doesn't look at what lies between: no monsters in the mine under a hill, also
+        // not while the bot fights something else. Only one that fights the bot stays a target.
+        if (!ignoreLos && target->GetVictim() != player && target->getThreatManager().getThreat(player) <= 0.0f &&
+            sServerFacade.IsGroundBetween(player, target))
+        {
+            return false;
+        }
+
         if (!CanFreeMoveValue::CanFreeAttack(player->GetPlayerbotAI(), target))
             return false;
 

@@ -112,6 +112,14 @@ namespace ai
         std::string GetName() const override { return "target held"; }
     };
 
+    // The bot's current target is no longer the creature the test spawned (with "spawn mob .. select").
+    class MonitorStateFocusDropped : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "focus dropped"; }
+    };
+
     class MonitorStateTargetLost : public TestMonitor
     {
     private:

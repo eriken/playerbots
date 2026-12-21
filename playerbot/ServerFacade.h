@@ -220,12 +220,16 @@ class ServerFacade
         bool IsWithinLOSInMap(Player* bot, WorldObject *wo)
         {
 #ifdef MANGOS
-            return bot->IsWithinLOSInMap(wo);
+            return bot->IsWithinLOSInMap(wo) && !IsGroundBetween(bot, wo);
 #endif
 #ifdef CMANGOS
-            return bot->IsWithinLOSInMap(wo, true);
+            return bot->IsWithinLOSInMap(wo, true) && !IsGroundBetween(bot, wo);
 #endif
         }
+
+        // The core's line of sight sees through the ground: only models and doors block it. A bot on a
+        // hill would see into the mine below it.
+        bool IsGroundBetween(Player* bot, WorldObject* wo) const;
 
         bool IsWithinStaticLOSInMap(Player* bot, WorldObject* wo) const
         {

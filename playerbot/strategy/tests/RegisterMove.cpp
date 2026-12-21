@@ -300,7 +300,7 @@ void TestRegistry::RegisterMoveTests()
     // the tunnel below, 8 yards down and far round by foot. Every try to reach it counted as a step.
     RegisterTest("scenario_drop_target_below_hill", {
         needAlive,
-        "monitor target lost => pass \"The bot gave up on the smuggler it could not reach\"",
+        "monitor focus dropped => pass \"The bot gave up on the smuggler it could not reach\"",
         "monitor mob 95 is dead => pass \"The bot found its way down and killed the smuggler\"",
         "monitor time > 90 => fail \"The bot stood above the smuggler for 90 seconds, at <current position>\"",
         "require bot is level=16 class=rogue race=night_elf",
@@ -310,9 +310,27 @@ void TestRegistry::RegisterMoveTests()
         "spawn mob 95 dist=1 level=12 select",
         "teleport 0;-9813.3;1421.5;44.4;3",
         "wait 2",
-        "stealth self require held",
+        "stealth self",
         "nc +stealthed",
         "co +stealthed",
+        "observe"
+    });
+
+    // The core's line of sight goes through the ground. A bot on the hill must not see the smugglers in
+    // the mine below it and pick one of them to fight.
+    RegisterTest("scenario_no_target_through_hill", {
+        needAlive,
+        "monitor target held => fail \"The bot picked a smuggler in the mine below it, through the hill\"",
+        "monitor time > 40 => pass \"The bot left the smuggler in the mine below it alone\"",
+        "require bot is level=16 class=rogue race=night_elf",
+        "nc -rpg,-travel,-follow,-wander",
+        "gm on",
+        "teleport 0;-9821.4;1423;36.8;0",
+        "wait 3",
+        "spawn mob 95 dist=1 level=12",
+        "teleport 0;-9813.3;1421.5;44.4;3",
+        "wait 2",
+        "gm off",
         "observe"
     });
 

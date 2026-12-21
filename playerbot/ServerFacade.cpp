@@ -200,3 +200,35 @@ bool ServerFacade::isMoving(Unit *unit)
     return !unit->IsStopped() || unit->IsFalling();
 #endif
 }
+
+bool ServerFacade::IsGroundBetween(Player* bot, WorldObject* wo) const
+{
+    if (!wo || !wo->IsInMap(bot) || !bot->GetTerrain())
+        return false;
+
+    TerrainInfo const* terrain = bot->GetTerrain();
+    const float sx = bot->GetPositionX(), sy = bot->GetPositionY(), sz = bot->GetPositionZ() + bot->GetCollisionHeight();
+    const float ex = wo->GetPositionX(), ey = wo->GetPositionY(), ez = wo->GetPositionZ() + (wo->IsUnit() ? static_cast<Unit*>(wo)->GetCollisionHeight() : 1.0f);
+
+    // How far a point lies under the ground of the map grid; nothing where the ground has a hole.
+    auto underGround = [terrain](float x, float y, float z) -> float
+    {
+        const float ground = terrain->GetHeightStatic(x, y, z, false);
+        return ground > INVALID_HEIGHT ? ground - z : 0.0f;
+    };
+
+    // Both in a cave or mine under the ground: its model is all that counts.
+    if (underGround(sx, sy, sz) > 1.0f && underGround(ex, ey, ez) > 1.0f)
+        return false;
+
+    const float length = sqrt((ex - sx) * (ex - sx) + (ey - sy) * (ey - sy) + (ez - sz) * (ez - sz));
+    const float step = 2.0f;
+    for (float d = step; d < length - step; d += step)
+    {
+        const float t = d / length;
+        if (underGround(sx + (ex - sx) * t, sy + (ey - sy) * t, sz + (ez - sz) * t) > 1.0f)
+            return true;
+    }
+
+    return false;
+}
