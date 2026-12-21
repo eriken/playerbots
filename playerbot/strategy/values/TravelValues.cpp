@@ -103,7 +103,9 @@ EntryTravelPurposeMap EntryTravelPurposeMapValue::Calculate()
         }
 
 
-        if (cInfo->MinLootGold > 0)
+        // Tameable beasts too, which mostly drop no money: a hunter without a pet travels to them (2026-12-21).
+        // GrindTravelDestination::IsPossible still refuses them for grinding.
+        if (cInfo->MinLootGold > 0 || cInfo->isTameable())
         {
             purpose |= (uint32)TravelDestinationPurpose::Grind;
         }
@@ -452,6 +454,18 @@ bool ShouldTravelNamedValue::Calculate()
             return false;
 
         return ItemUsageValue::PetFood(bot).empty();
+    }
+    else if (name == "tame beast")
+    {
+        // A hunter with Tame Beast and no pet, and no beast to tame in sight (2026-12-21): it only ever tamed what
+        // happened to come near, and Ohjosh (17) quested among level 6-8 beasts in Durotar, all too low for a pet.
+        if (bot->getClass() != CLASS_HUNTER || !bot->HasSpell(1515) || bot->GetPetGuid() || bot->HasCharm())
+            return false;
+
+        if (bot->GetGroup() || AI_VALUE2(bool, "manual bool", "is travel refresh"))
+            return false;
+
+        return !AI_VALUE(ObjectGuid, "tameable beast");
     }
     else if (name == "mount")
     {

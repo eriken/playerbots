@@ -377,6 +377,19 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A hunter with Tame Beast and no pet, where every beast around is too low for a pet, goes and finds one to tame:
+    // Ohjosh, level 17, quested among level 6-8 beasts near Razor Hill and never tamed (2026-12-21).
+    RegisterTest("hunter_goes_to_tame_a_pet", {
+        needAlive,
+        "monitor has pet => pass \"The hunter tamed a pet after <time elapsed>\"",
+        "monitor time > 600 => fail \"The hunter did not tame a pet, it is at <current position>\"",
+        "require bot is level=17 class=hunter race=troll",
+        "release pet keep spells",
+        "nc -rpg,-grind",
+        "teleport 1;331;-4719;13;0",
+        "observe"
+    });
+
     // A hunter with Tame Beast and no pet, as after its class quests, tames a beast it sees: a Dire Mottled Boar
     // 25 yards off, below its level. Before 2026-12-21 bots only ever had the pet the factory handed them.
     RegisterTest("hunter_tames_a_pet", {

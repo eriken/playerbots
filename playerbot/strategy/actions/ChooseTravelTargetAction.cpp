@@ -1328,6 +1328,28 @@ bool RequestNamedTravelTargetAction::Execute(Event& event)
                 return sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)TravelDestinationPurpose::Vendor, entries, false);
             });
     }
+    else if (travelName == "tame beast")
+    {
+        // The spawns of beasts this hunter would tame: tameable, at most its level and no more than 7 below
+        // (TameableBeastValue). Once one is in sight, the tame actions take over.
+        uint32 const level = bot->GetLevel(), lowest = level > 8 ? level - 7 : 1;
+        std::vector<int32> beastEntries;
+        for (uint32 id = 0; id < sCreatureStorage.GetMaxEntry(); ++id)
+            if (CreatureInfo const* info = sCreatureStorage.LookupEntry<CreatureInfo>(id))
+                if (info->isTameable() && info->MinLevel <= level && info->MaxLevel >= lowest)
+                    beastEntries.push_back(id);
+
+        if (beastEntries.empty())
+        {
+            ai->TellDebug(ai->GetMaster(), "No tameable beast entries found", "debug travel");
+            return false;
+        }
+
+        *AI_VALUE(FutureDestinations*, "future travel destinations") = std::async(std::launch::async, [entries = beastEntries, partitions = travelPartitions, travelInfo = PlayerTravelInfo(bot), center]()
+            {
+                return sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)TravelDestinationPurpose::Grind, entries, false);
+            });
+    }
     else if (travelName == "reagent vendor")
     {
         std::set<int32> reagentVendorEntrySet;
@@ -1440,7 +1462,7 @@ bool RequestNamedTravelTargetAction::isAllowed() const
     }
     else if (name == "guild meeting")
         return true;
-    else if (name == "reagent vendor" || name == "pet food vendor")
+    else if (name == "reagent vendor" || name == "pet food vendor" || name == "tame beast")
         return true;
     else if (name == "guild order")
         return true;

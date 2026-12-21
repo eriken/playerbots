@@ -97,6 +97,7 @@ namespace ai
 			{"can fight equal", false},
 			{"can fight elite", false},
 			{"can fight boss", false},
+			{"should travel named::tame beast", false},
 		};
 
 		std::unordered_map<std::string, uint8> uint8Values =
@@ -313,6 +314,8 @@ namespace ai
 		virtual bool IsPossible(const PlayerTravelInfo& info) const override;
 		virtual bool IsActive(Player* bot, const PlayerTravelInfo& info) const override;
 		virtual std::string GetTitle() const override;
+		// A tameable beast for a hunter that should go and tame one.
+		bool IsTameFor(const PlayerTravelInfo& info) const;
 	};
 
 	//A location with a boss

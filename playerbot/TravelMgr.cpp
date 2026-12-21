@@ -594,8 +594,23 @@ bool ExploreTravelDestination::IsActive(Player* bot, const PlayerTravelInfo& inf
     return !(currFields & val);    
 }
 
+bool GrindTravelDestination::IsTameFor(const PlayerTravelInfo& info) const
+{
+    CreatureInfo const* cInfo = GetCreatureInfo();
+    if (!cInfo->isTameable() || !info.GetBoolValue("should travel named::tame beast"))
+        return false;
+
+    // The levels TameableBeastValue accepts: at most the hunter's, no more than 7 below.
+    uint32 const level = info.GetLevel(), lowest = level > 8 ? level - 7 : 1;
+    return cInfo->MinLevel <= level && cInfo->MaxLevel >= lowest && cInfo->Rank == CREATURE_ELITE_NORMAL;
+}
+
 bool GrindTravelDestination::IsPossible(const PlayerTravelInfo& info) const
 {
+    // A beast for a hunter without a pet to tame (2026-12-21).
+    if (IsTameFor(info))
+        return true;
+
     if (info.GetBoolValue("should sell") && (info.GetBoolValue("can sell") || info.GetBoolValue("can ah sell")))
         return false;
 
@@ -639,6 +654,11 @@ bool GrindTravelDestination::IsActive(Player* bot, const PlayerTravelInfo& info)
     if (!IsPossible(info))
         return false;
 
+    // Arrived with no beast to tame in sight (else "should travel named::tame beast" would be false): on to another
+    // spawn. Lagruy stood at an empty spot until the work time ran out.
+    if (IsTameFor(info))
+        return AI_VALUE(TravelTarget*, "travel target")->GetStatus() != TravelStatus::TRAVEL_STATUS_WORK;
+
     return GuidPosition(bot).IsHostileTo(GuidPosition(HIGHGUID_UNIT, GetEntry()), bot->GetInstanceId());
 }
 
@@ -646,7 +666,7 @@ std::string GrindTravelDestination::GetTitle() const
 {
     std::ostringstream out;
 
-    out << "get xp or gold from killing ";
+    out << (GetCreatureInfo()->isTameable() && GetCreatureInfo()->MinLootGold == 0 ? "tame or kill " : "get xp or gold from killing ");
 
     out << ChatHelper::formatWorldEntry(GetEntry());
 
