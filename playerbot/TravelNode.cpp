@@ -1762,7 +1762,9 @@ TravelNodeRoute TravelNodeMap::getRoute(TravelNode* start, TravelNode* goal, Uni
                     childNode = &m_stubs.insert(std::make_pair(portNode, TravelNodeStub(portNode))).first->second;
 
                     childNode->m_g = std::max((uint32)2, (10 - AI_VALUE(uint32, "death count")) * MINUTE); //If we can walk there in 10 minutes, walk instead.
-                    childNode->m_h = childNode->dataNode->fDist(goal) / unitSpeed;
+                    // Estimate the rest from where it lands: the portal node stands at the start, so measuring from it
+                    // put the trip's whole length on the teleport, and the search took any slower route first.
+                    childNode->m_h = homeNode->fDist(goal) / unitSpeed;
                     childNode->m_f = childNode->m_g + childNode->m_h;
 
                     open.push_back(childNode);
@@ -1814,7 +1816,7 @@ TravelNodeRoute TravelNodeMap::getRoute(TravelNode* start, TravelNode* goal, Uni
             childNode = &m_stubs.insert(std::make_pair(portNode, TravelNodeStub(portNode))).first->second;
 
             childNode->m_g = MINUTE; //If we can walk there in a minute. Walk instead.
-            childNode->m_h = childNode->dataNode->fDist(goal) / unitSpeed;
+            childNode->m_h = homeNode->fDist(goal) / unitSpeed;     // from where it lands, as for the hearthstone
             childNode->m_f = childNode->m_g + childNode->m_h;
 
             open.push_back(childNode);
