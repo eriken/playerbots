@@ -1053,6 +1053,21 @@ bool NeedQuestObjectiveValue::HasIncompleteObjective(PlayerbotAI* ai)
 				questStatusData.m_itemcount[objective] < quest->ReqItemCount[objective])
 				return true;
 		}
+
+		// An event step bots know how to do: talking to a creature, or using the start item on a creature or at an object.
+		if (quest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) && !questStatusData.m_explored)
+		{
+			if (GossipEventQuests().count(questId))
+				return true;
+
+			const uint32 sourceItem = quest->GetSrcItemId();
+			if (sourceItem && ai->GetBot()->HasItemCount(sourceItem, 1))
+			{
+				ItemRequiredTargetMapBounds bounds = sObjectMgr.GetItemRequiredTargetMapBounds(sourceItem);
+				if (bounds.first != bounds.second || FocusEventQuests().count(questId))
+					return true;
+			}
+		}
 	}
 
 	return false;
