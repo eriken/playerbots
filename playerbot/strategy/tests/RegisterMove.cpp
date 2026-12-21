@@ -395,6 +395,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A tame that goes wrong: two Forest Lurkers (aggressive, level 16) on a level 18 hunter with no pet. It breaks off
+    // Tame Beast when the second joins in or its health runs low, and fights; before, it went on channelling and died.
+    RegisterTest("hunter_breaks_off_tame_in_danger", {
+        needAlive,
+        "monitor time > 120 => pass \"The hunter is alive after <time elapsed>\"",
+        "require bot is level=18 class=hunter race=dwarf",
+        "release pet keep spells",
+        "nc -travel,-rpg",
+        "gm on",
+        "teleport 0;-5373;-2800;359.6;0",
+        "spawn mob 1195 dist=12 level=16",
+        "spawn mob 1195 dist=14 level=16",
+        "gm off",
+        "observe"
+    });
+
     // A newly tamed pet is unhappy: the hunter feeds it from its bags with Feed Pet (no free happiness since 2026-12-21).
     RegisterTest("hunter_feeds_its_pet", {
         needAlive,

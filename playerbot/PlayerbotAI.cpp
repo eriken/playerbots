@@ -394,6 +394,20 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
 
     // wake up if in combat
     bool isCasting = bot->IsNonMeleeSpellCasted(true);
+
+    // A hunter breaks off Tame Beast when a second enemy joins in or its health runs low (2026-12-21): the channel takes
+    // 20 seconds with the beast hitting it, and hunters died with a second Forest Lurker on them. The engine does not
+    // run during a channel, so this is checked here.
+    if (isCasting && bot->getClass() == CLASS_HUNTER)
+        if (Spell const* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+            if (channel->m_spellInfo->Id == 1515 && (bot->getAttackers().size() > 1 || bot->GetHealthPercent() < 40.0f))
+            {
+                sLog.outBasic("%s broke off Tame Beast: %u attackers, %.0f%% health", bot->GetName(), uint32(bot->getAttackers().size()), bot->GetHealthPercent());
+                bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
+                SpellInterrupted(1515);
+                isCasting = false;
+                ResetAIInternalUpdateDelay();
+            }
     if (sServerFacade.IsInCombat(bot))
     {
         if (!inCombat && !isCasting && !isWaiting)

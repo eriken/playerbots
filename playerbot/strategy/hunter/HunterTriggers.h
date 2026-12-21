@@ -349,6 +349,10 @@ namespace ai
             if (bot->IsInCombat() && (bot->getAttackers().size() != 1 || *bot->getAttackers().begin() != beast))
             return false;
 
+            // Nor hurt: a tame is broken off below 40% (PlayerbotAI::UpdateAI), and would start again at once.
+            if (bot->IsInCombat() && bot->GetHealthPercent() < 60.0f)
+            return false;
+
             // Only with no pet at all: a dead one is revived and a dismissed one called, not replaced.
             return Pet::TryLoadFromDB(bot) == SPELL_FAILED_NO_PET;
         }
