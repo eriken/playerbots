@@ -113,6 +113,14 @@ namespace ai
         virtual bool Calculate() override;
     };
 
+    //Whether a class quest in the log has something left to do or can be handed in: such quests come before errands.
+    class HasClassQuestWorkValue : public BoolCalculatedValue
+    {
+    public:
+        HasClassQuestWorkValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "has class quest work", 10) {}
+        virtual bool Calculate() override;
+    };
+
     //Free quest log slots
     class FreeQuestLogSlotValue : public Uint8CalculatedValue
     {

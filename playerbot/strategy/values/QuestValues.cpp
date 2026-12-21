@@ -1114,6 +1114,28 @@ bool NeedForQuestValue::Calculate()
 	return false;
 }
 
+bool HasClassQuestWorkValue::Calculate()
+{
+	for (auto& [questId, questStatus] : bot->getQuestStatusMap())
+	{
+		if (questStatus.m_rewarded || (questStatus.m_status != QUEST_STATUS_INCOMPLETE && questStatus.m_status != QUEST_STATUS_COMPLETE))
+			continue;
+
+		Quest const* quest = sObjectMgr.GetQuestTemplate(questId);
+		if (!quest || !quest->GetRequiredClasses())
+			continue;
+
+		if (bot->CanRewardQuest(quest, false))
+			return true;
+
+		for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; objective++)
+			if (AI_VALUE2(bool, "need quest objective", std::to_string(questId) + "," + std::to_string(objective)))
+				return true;
+	}
+
+	return false;
+}
+
 uint8 FreeQuestLogSlotValue::Calculate()
 {
 	uint8 numQuest = 0;

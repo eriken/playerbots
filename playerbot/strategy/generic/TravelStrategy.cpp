@@ -80,6 +80,8 @@ void TravelStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
     {
         {"val::should travel named::trainer class","request named travel target::trainer class", 6.89f},      // See isAllowed   25%
         //{"val::should travel named::trainer pet","request named travel target::trainer pet", 6.88f},        // 25%
+        // Class quests (a druid's Bear Form, a hunter's pet) before errands such as fishing, gathering or grinding.
+        {"val::and::{has strategy::rpg quest,has class quest work}","request quest travel target", 6.88f},    //100%
         {"val::should travel named::trainer mount","request named travel target::trainer mount", 6.87f},      // 25%
         {"val::should travel named::mount","request named travel target::mount", 6.86f},                      // 25%
         {"val::should travel named::city","request named travel target::city", 6.85f},                        // 10%

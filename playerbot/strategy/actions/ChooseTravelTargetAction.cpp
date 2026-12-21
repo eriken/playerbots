@@ -1516,6 +1516,7 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
         // times in four (one in eleven before 2026-12-21); the fourth leaves a bot whose class quest it can't finish
         // the rest of its quests.
         bool onlyClassQuest = bot == player && urand(0, 3);
+        bool classMode = false;
 
         //Find destinations related to the active quests.
         for (auto& [questId, questStatus] : questMap)
@@ -1547,20 +1548,22 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
             if (!flag)
                 continue;
 
-            destinationFetches.push_back({ flag, questId, 1000 + (bot->GetLevel() * bot->GetLevel()) * 75 });
-
-            if (onlyClassQuest && destinationFetches.size() > 1) //Only do class quests if we have any.
+            // Only class quests, when the bot has any: they alone go on the list, without the nearby quest givers
+            // either. A class quest is often far away (a druid's spirit in Moonglade) and went in as the farthest
+            // choice, so a quest giver nearby always came first and brought more ordinary quests.
+            if (onlyClassQuest)
             {
-                Quest const* firstQuest = sObjectMgr.GetQuestTemplate(std::get<1>(destinationFetches[1]));
-
-                if (firstQuest->GetRequiredClasses() && !questTemplate->GetRequiredClasses())
+                const bool classQuest = questTemplate->GetRequiredClasses();
+                if (classMode && !classQuest)
                     continue;
-
-                // Keep this class quest and drop the others: this used to drop the class quest as well, so a class
-                // quest was only kept when it came first in the quest log.
-                if (!firstQuest->GetRequiredClasses() && questTemplate->GetRequiredClasses())
-                    destinationFetches = { destinationFetches.front(), destinationFetches.back() };
+                if (!classMode && classQuest)
+                {
+                    destinationFetches.clear();
+                    classMode = true;
+                }
             }
+
+            destinationFetches.push_back({ flag, questId, 1000 + (bot->GetLevel() * bot->GetLevel()) * 75 });
         }
     }
 
