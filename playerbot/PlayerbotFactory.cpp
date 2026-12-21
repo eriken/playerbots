@@ -323,6 +323,10 @@ void PlayerbotFactory::Randomize(bool incremental, bool syncWithMaster)
     {
         auto pmo_pet = sPerformanceMonitor.start(PERF_MON_RNDBOT, "PlayerbotFactory_Pet");
         sLog.outDetail("Initializing pet...");
+        // The pet comes with the spells the class quests would have taught.
+        for (uint32 spell : { 1515u /*Tame Beast*/, 883u /*Call Pet*/, 2641u /*Dismiss Pet*/, 982u /*Revive Pet*/, 6991u /*Feed Pet*/, 5149u /*Beast Training*/ })
+            if (!bot->HasSpell(spell))
+                bot->learnSpell(spell, false);
         InitPet();
         InitPetSpells();
     }

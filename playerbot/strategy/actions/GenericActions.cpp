@@ -149,6 +149,10 @@ bool InitializePetAction::isUseful()
     {
         if (bot->getClass() == CLASS_HUNTER)
         {
+            // Where bots earn their levels hunters earn their pet: the class quests teach Tame Beast.
+            if (sPlayerbotAIConfig.disableRandomLevels)
+                return false;
+
             bool hasTamedPet = bot->GetPet();
             if (!hasTamedPet)
             {

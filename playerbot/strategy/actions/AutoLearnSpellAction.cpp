@@ -47,7 +47,9 @@ void AutoLearnSpellAction::LearnSpells(std::ostringstream* out)
         LearnDroppedSpells(out);
 #endif
 
-    if (!ai->HasActivePlayerMaster()) //Hunter spells for pets.
+    // Hunter spells for pets. Where bots earn their levels they earn these from the class quests
+    // (Taming the Beast, Training the Beast) like players do.
+    if (!ai->HasActivePlayerMaster() && !sPlayerbotAIConfig.disableRandomLevels)
     {
         if (bot->getClass() == CLASS_HUNTER && bot->GetLevel() >= 10)
         {
