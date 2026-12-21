@@ -364,6 +364,19 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The tauren hunter's third Taming the Beast: a Swoop in Mulgore. Level 14, as the world hunter Kwinkta, which used up
+    // three rods there without taming one (2026-12-21).
+    RegisterTest("quest_event_taming_the_beast_6088", {
+        needAlive,
+        "monitor quest complete 6088 => pass \"The hunter tamed the swoop after <time elapsed>\"",
+        "monitor time > 300 => fail \"The hunter did not tame a swoop, it is at <current position>\"",
+        "require bot is level=14 class=hunter race=tauren",
+        "release pet",
+        "accept quest 6088",
+        "teleport 1;-2060;-152;-9;0",
+        "observe"
+    });
+
     // A hunter with Tame Beast and no pet, as after its class quests, tames a beast it sees: a Dire Mottled Boar
     // 25 yards off, below its level. Before 2026-12-21 bots only ever had the pet the factory handed them.
     RegisterTest("hunter_tames_a_pet", {
