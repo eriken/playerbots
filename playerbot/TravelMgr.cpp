@@ -146,9 +146,11 @@ bool QuestRelationTravelDestination::IsPossible(const PlayerTravelInfo& info) co
     else
     {
         //Do not try to hand-in dungeon/elite quests in instances without a group.
+        // The test was the wrong way round until 2026-12-21: a bot alone walked into Ragefire Chasm to hand in at
+        // Maur Grimtotem's body, and died, while givers of such quests in town were out of bounds.
         if ((quest->GetType() == QUEST_TYPE_ELITE || quest->GetType() == QUEST_TYPE_DUNGEON) && !info.GetBoolValue("can fight boss"))
         {
-            if (IsOverWorld(info.GetPosition()))
+            if (!IsOverWorld(info.GetPosition()))
                 return false;
         }
     }

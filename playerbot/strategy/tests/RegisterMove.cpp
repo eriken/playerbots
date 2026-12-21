@@ -415,6 +415,21 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A lone bot does not go into a dungeon to hand in a dungeon quest. Searching for the Lost Satchel is handed in at
+    // Maur Grimtotem's body in Ragefire Chasm; until 2026-12-21 the check was the wrong way round, and bots went in
+    // alone and died.
+    RegisterTest("no_solo_dungeon_hand_in_ragefire", {
+        needAlive,
+        "monitor on map 389 => fail \"The bot went into Ragefire Chasm alone after <time elapsed>\"",
+        "monitor time > 150 => pass \"The bot stayed out of Ragefire Chasm\"",
+        "require bot is level=16 class=warrior race=orc",
+        "accept quest 5722",
+        "complete quest 5722",
+        "nc -grind,-wander",
+        "teleport 1;1813;-4413;-16;0",
+        "observe"
+    });
+
     // The druid's Great Bear Spirit: the event is a chain of gossip options on the spirit in Moonglade.
     RegisterTest("quest_event_great_bear_spirit_5930", {
         needAlive,
