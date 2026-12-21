@@ -2621,6 +2621,37 @@ bool DebugAction::HandleQuest(Event& event, Player* requester, const std::string
             out << "\nCollect item " << item << " x" << count;
         }
 
+        // What the travel system makes of it: whether each objective is wanted, and each destination for this
+        // quest, possible (the bot could go) and active (it would go now), with its distance.
+        out << "\n--- Needed ---";
+        for (uint8 i = 0; i < QUEST_OBJECTIVES_COUNT; ++i)
+        {
+            std::string const qualifier = std::to_string(questId) + "," + std::to_string(i);
+            std::string const groupQualifier = "following party,need quest objective::" + Qualified::MultiQualify({ std::to_string(questId), std::to_string(i) }, ",");
+            out << "\nobjective " << (i + 1) << ": " << (AI_VALUE2(bool, "need quest objective", qualifier) ? "yes" : "no")
+                << " (group or: " << (AI_VALUE2(bool, "group or", groupQualifier) ? "yes" : "no") << ")";
+        }
+        out << "\nreward: " << (bot->CanRewardQuest(pQuest, false) ? "can hand in" : "not yet");
+
+        PlayerTravelInfo info(bot);
+        uint32 shown = 0, total = 0;
+        out << "\n--- Destinations ---";
+        for (TravelDestination* dest : sTravelMgr.GetDestinations(info, (uint32)TravelDestinationPurpose::None, {}, false, 0.0f))
+        {
+            QuestTravelDestination* questDest = dynamic_cast<QuestTravelDestination*>(dest);
+            if (!questDest || questDest->GetQuestId() != questId)
+                continue;
+            if (++total > 12)
+                continue;
+            out << "\n" << questDest->GetTitle() << " [entry " << questDest->GetEntry() << "]: possible "
+                << (questDest->IsPossible(info) ? "yes" : "no") << ", active " << (questDest->IsActive(bot, info) ? "yes" : "no")
+                << ", " << uint32(questDest->DistanceTo(info.GetPosition())) << " yd";
+        }
+        if (!total)
+            out << "\nnone";
+        else if (total > 12)
+            out << "\n... " << (total - 12) << " more";
+
         ai->TellPlayer(requester, out.str());
         return true;
     }
