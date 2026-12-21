@@ -380,6 +380,21 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The same with everything a world bot does left on (travel, rpg, grinding), where Gorgug, level 18 with Tame Beast
+    // and no pet, walked past boars for an hour by Miran in Loch Modan: one 40 yards off, beyond Tame Beast's 30.
+    RegisterTest("hunter_tames_a_pet_while_levelling", {
+        needAlive,
+        "monitor has pet => pass \"The hunter tamed a pet after <time elapsed>\"",
+        "monitor time > 180 => fail \"The hunter did not tame a pet, it is at <current position>\"",
+        "require bot is level=18 class=hunter race=dwarf",
+        "release pet keep spells",
+        "gm on",
+        "teleport 0;-5762;-3436;305.9;0",
+        "spawn mob 1191 dist=40 level=15",
+        "gm off",
+        "observe"
+    });
+
     // A newly tamed pet is unhappy: the hunter feeds it from its bags with Feed Pet (no free happiness since 2026-12-21).
     RegisterTest("hunter_feeds_its_pet", {
         needAlive,

@@ -59,13 +59,39 @@ namespace ai
         bool AcceptUnit(Unit* unit) override;
     };
 
-    // The beast a hunter without a pet should tame: in sight, tameable, out of combat, at most the hunter's
-    // level and no more than 7 below it (a pet levels up, but a much lower one is no help); the highest
-    // level, then the nearest.
+    // The beast a hunter without a pet should tame: in sight, tameable, out of combat or fighting only the hunter, at most the hunter's
+    // level and no more than 7 below it (a pet levels up, but a much lower one is no help); the nearest
+    // one.
     class TameableBeastValue : public UnitCalculatedValue
     {
     public:
         TameableBeastValue(PlayerbotAI* ai) : UnitCalculatedValue(ai, "tameable beast", 2) {}
+
+        // A beast this hunter, with Tame Beast and no pet out, would tame: not one to kill (Gorgug killed Forest
+        // Lurkers in its range while grinding, and was in combat whenever one came near, so it never tamed).
+        static bool IsTameFor(Player* bot, Unit* unit)
+        {
+            if (bot->getClass() != CLASS_HUNTER || bot->GetPetGuid() || bot->HasCharm() || !bot->HasSpell(1515))
+                return false;
+            if (unit->GetTypeId() != TYPEID_UNIT || unit->GetOwnerGuid() || unit->HasCharmer())
+                return false;
+            Creature* creature = static_cast<Creature*>(unit);
+            if (creature->IsPet() || !creature->GetCreatureInfo()->isTameable())
+                return false;
+            uint32 const level = bot->GetLevel(), lowest = level > 8 ? level - 7 : 1;
+            return creature->GetLevel() <= level && creature->GetLevel() >= lowest;
+        }
+
+        // The unit fights this player and nobody else.
+        static bool FightsOnlyWith(Unit* unit, Player* player)
+        {
+            if (unit->GetVictim() != player)
+                return false;
+            for (Unit* attacker : unit->getAttackers())
+                if (attacker != player)
+                    return false;
+            return true;
+        }
 
         virtual ObjectGuid Calculate() override
         {
@@ -82,7 +108,11 @@ namespace ai
             Unit* best = nullptr;
             for (Unit* unit : units)
             {
-                if (unit->GetTypeId() != TYPEID_UNIT || unit->IsInCombat() || unit->GetOwnerGuid() || unit->HasCharmer())
+                // A beast fighting the hunter alone can still be tamed (2026-12-21): aggressive ones (Forest Lurkers)
+                // attack before the hunter is out of combat, and were never tamed.
+                if (unit->GetTypeId() != TYPEID_UNIT || unit->GetOwnerGuid() || unit->HasCharmer())
+                    continue;
+                if (unit->IsInCombat() && !FightsOnlyWith(unit, bot))
                     continue;
                 Creature* creature = static_cast<Creature*>(unit);
                 if (creature->IsPet() || !creature->GetCreatureInfo()->isTameable())
@@ -91,8 +121,9 @@ namespace ai
                     continue;
                 if (!bot->IsWithinLOSInMap(creature))
                     continue;
-                if (!best || creature->GetLevel() > best->GetLevel() ||
-                    (creature->GetLevel() == best->GetLevel() && bot->GetDistance(creature) < bot->GetDistance(best)))
+                // The nearest: by highest level first, the choice hopped between beasts as they wandered, and the
+                // hunter never got to one.
+                if (!best || bot->GetDistance(creature) < bot->GetDistance(best))
                     best = creature;
             }
             return best ? best->GetObjectGuid() : ObjectGuid();

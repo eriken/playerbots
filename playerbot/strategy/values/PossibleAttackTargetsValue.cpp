@@ -11,6 +11,7 @@
 #include "RtiTargetValue.h"
 #include "EnemyPlayerValue.h"
 #include "QuestValues.h"
+#include "NearestUnitsValue.h"
 
 using namespace ai;
 using namespace MaNGOS;
@@ -361,6 +362,10 @@ bool PossibleAttackTargetsValue::IsPossibleTarget(Unit* target, Player* player, 
             // A beast the bot still has to use a quest item on (a Taming Rod): not to be attacked unless it fights the
             // bot. Leaving it out of the grind targets only (2026-12-21) still let Ohjosh kill scorpids in other fights.
             if (target->GetEntry() && target->GetVictim() != player && NeedQuestObjectiveValue::IsStartItemTarget(player, target->GetEntry()))
+                return false;
+
+            // Nor a beast a hunter without a pet would tame (2026-12-21).
+            if (target->GetVictim() != player && TameableBeastValue::IsTameFor(player, target))
                 return false;
 
             // If the target is not tapped (the player doesn't have the loot rights (gray name))

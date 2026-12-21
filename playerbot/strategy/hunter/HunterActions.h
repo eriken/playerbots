@@ -270,6 +270,45 @@ namespace ai
     public:
         TameBeastAction(PlayerbotAI* ai) : CastSpellAction(ai, "tame beast") {}
         virtual std::string GetTargetName() override { return "tameable beast"; }
+
+        // Walk up to the beast first (2026-12-21): "reach spell" did not move the bot, and travel took it away from a
+        // beast 40 yards off, past Tame Beast's 30 yards, so world bots never tamed.
+        virtual NextAction** getPrerequisites() override
+        {
+            return NextAction::merge(NextAction::array(0, new NextAction("move to tameable beast"), NULL), Action::getPrerequisites());
+        }
+
+        // Stop and face the beast first: a cast at a beast behind the bot only turns it and fails, and the roaming
+        // that ran in between turned Gorgug back to the npc it was standing at, again and again.
+        virtual bool Execute(Event& event) override
+        {
+            if (Unit* beast = GetTarget())
+            {
+                if (bot->IsMoving())
+                    ai->StopMoving();
+                sServerFacade.SetFacingTo(bot, beast);
+            }
+            return CastSpellAction::Execute(event);
+        }
+    };
+
+    class MoveToTameableBeastAction : public MovementAction
+    {
+    public:
+        MoveToTameableBeastAction(PlayerbotAI* ai) : MovementAction(ai, "move to tameable beast") {}
+        virtual std::string GetTargetName() override { return "tameable beast"; }
+
+        virtual bool isUseful() override
+        {
+            Unit* beast = GetTarget();
+            return beast && !bot->IsNonMeleeSpellCasted(true) && (bot->GetDistance(beast) > 20.0f || !bot->IsWithinLOSInMap(beast));
+        }
+
+        virtual bool Execute(Event& event) override
+        {
+            Unit* beast = GetTarget();
+            return beast && MoveNear(beast, 15.0f);
+        }
     };
 
     class CastFlareAction : public CastSpellAction

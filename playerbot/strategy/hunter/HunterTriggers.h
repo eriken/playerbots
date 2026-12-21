@@ -332,7 +332,7 @@ namespace ai
             if (AI_VALUE2(bool, "mounted", "self target"))
             return false;
 
-            if (bot->GetPetGuid() || bot->HasCharm() || bot->IsInCombat())
+            if (bot->GetPetGuid() || bot->HasCharm())
             return false;
 
             // Tame Beast cannot target the hunter, so ask about a beast. Before, the check was on the
@@ -340,7 +340,13 @@ namespace ai
             if (!bot->HasSpell(1515) || !bot->IsSpellReady(1515))
             return false;
 
-            if (!ai->GetUnit(AI_VALUE(ObjectGuid, "tameable beast")))
+            Unit* beast = ai->GetUnit(AI_VALUE(ObjectGuid, "tameable beast"));
+            if (!beast)
+            return false;
+
+            // In combat only with the beast itself (2026-12-21): an aggressive one attacks first, and a hunter may tame
+            // a beast that fights it. Not with anything else hitting the hunter meanwhile.
+            if (bot->IsInCombat() && (bot->getAttackers().size() != 1 || *bot->getAttackers().begin() != beast))
             return false;
 
             // Only with no pet at all: a dead one is revived and a dismissed one called, not replaced.
