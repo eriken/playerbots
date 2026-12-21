@@ -140,8 +140,10 @@ void BossFocusManager::EngageFocusMob(Creature* focusMob)
 
 void BossFocusManager::LogObserveStatus()
 {
+    // Once a second when anything in the line changed, else every 30 seconds: the panel shows a running test's
+    // state from these lines, which came only every 30 seconds until 2026-12-21.
     uint32 now = WorldTimer::getMSTime();
-    if (now - lastObserveLogTime > 30000)
+    if (now - lastObserveLogTime >= 1000)
     {
         uint32 elapsed = (now - ctx.testStartTime) / 1000;
 
@@ -191,10 +193,16 @@ void BossFocusManager::LogObserveStatus()
         if (ctx.destinationPosition && ctx.destinationPosition.getMapId() == bot->GetMapId())
             party << ", goal " << int(WorldPosition(bot).distance(ctx.destinationPosition)) << " yd";
 
-        sLog.outString("[TestAction] Bot %s observing test %s, elapsed %us, monitors: %u, alive: %s, hp: %u/%u, map: %u, party: %s; combat: %s, target: %s",
-            bot->GetName(), ctx.testName.c_str(), elapsed,
+        char status[1024];
+        snprintf(status, sizeof(status), "monitors: %u, alive: %s, hp: %u/%u, map: %u, party: %s; combat: %s, target: %s",
             (uint32)ctx.monitors.size(), bot->IsAlive() ? "yes" : "no", bot->GetHealth(), bot->GetMaxHealth(),
             bot->GetMapId(), party.str().c_str(), bot->IsInCombat() ? "yes" : "no", targetInfo.c_str());
+
+        if (status == lastObserveStatus && now - lastObserveLogTime <= 30000)
+            return;
+
+        sLog.outString("[TestAction] Bot %s observing test %s, elapsed %us, %s", bot->GetName(), ctx.testName.c_str(), elapsed, status);
+        lastObserveStatus = status;
         lastObserveLogTime = now;
     }
 }

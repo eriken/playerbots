@@ -12,7 +12,7 @@ namespace ai
             : bot(bot), ai(ai), ctx(ctx), lastFocusRespawnTime(0), lastObserveLogTime(0) {}
 
         void Update();
-        void Reset() { lastFocusRespawnTime = 0; lastObserveLogTime = 0; }
+        void Reset() { lastFocusRespawnTime = 0; lastObserveLogTime = 0; lastObserveStatus.clear(); }
 
     private:
         Creature* FindFocusMob();
@@ -25,5 +25,6 @@ namespace ai
         TestContext& ctx;
         uint32 lastFocusRespawnTime;
         uint32 lastObserveLogTime;
+        std::string lastObserveStatus;
     };
 }
