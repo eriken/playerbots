@@ -28,6 +28,9 @@ public:
 
 public:
     static int GetPlayerSpecTab(const Player* player);
+    // The spec tab the strategies follow: a feral druid without Bear or Cat Form yet fights as a caster (balance).
+    static int GetStrategyTab(const Player* player);
+    static bool DruidCanShift(const Player* player);
     static std::map<uint32, int32> GetPlayerSpecTabs(const Player* player);
     static BotRoles GetPlayerRoles(uint8 cls, uint8 specTab);
     static BotRoles GetPlayerRoles(const Player* player);

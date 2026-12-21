@@ -233,6 +233,21 @@ BotRoles AiFactory::GetPlayerRoles(uint8 cls, uint8 tab)
     return role;
 }
 
+bool AiFactory::DruidCanShift(const Player* player)
+{
+    return player->HasSpell(5487) || player->HasSpell(9634) || player->HasSpell(768); // Bear, Dire Bear, Cat Form
+}
+
+int AiFactory::GetStrategyTab(const Player* player)
+{
+    const int tab = GetPlayerSpecTab(player);
+    // Feral talents come before the forms: Bear Form is the reward of a class quest at level 10, Cat Form is trained at
+    // 20. Until then the feral strategies fought in caster form, with fists (Puha, level 16, 2026-12-21).
+    if (player->getClass() == CLASS_DRUID && tab == 1 && !DruidCanShift(player))
+        return 0;
+    return tab;
+}
+
 BotRoles AiFactory::GetPlayerRoles(const Player* player)
 {
     uint8 cls = player->getClass();
@@ -291,7 +306,7 @@ BotRoles AiFactory::GetPlayerRoles(const Player* player)
 
 void AiFactory::AddDefaultCombatStrategies(Player* player, PlayerbotAI* const facade, Engine* combatEngine)
 {
-    int tab = GetPlayerSpecTab(player);
+    int tab = GetStrategyTab(player);
 
     combatEngine->addStrategies("mount", NULL);
     combatEngine->addStrategy("avoid mobs");
@@ -699,7 +714,7 @@ Engine* AiFactory::createCombatEngine(Player* player, PlayerbotAI* const facade,
 
 void AiFactory::AddDefaultNonCombatStrategies(Player* player, PlayerbotAI* const facade, Engine* nonCombatEngine)
 {
-    const int tab = GetPlayerSpecTab(player);
+    const int tab = GetStrategyTab(player);
     switch (player->getClass())
     {
         case CLASS_PRIEST:
@@ -1141,7 +1156,7 @@ void AiFactory::AddDefaultDeadStrategies(Player* player, PlayerbotAI* const faca
         deadEngine->removeStrategy("follow");
     }
 
-    const int tab = GetPlayerSpecTab(player);
+    const int tab = GetStrategyTab(player);
     switch (player->getClass())
     {
         case CLASS_SHAMAN:
@@ -1335,7 +1350,7 @@ void AiFactory::AddDefaultReactionStrategies(Player* player, PlayerbotAI* const 
 {
     reactionEngine->addStrategies("react", "chat", "avoid aoe", "avoid specific creatures", "potions", "dungeon", NULL);
 
-    const int tab = GetPlayerSpecTab(player);
+    const int tab = GetStrategyTab(player);
     switch (player->getClass())
     {
         case CLASS_SHAMAN:

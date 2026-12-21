@@ -2786,6 +2786,9 @@ void PlayerbotAI::DoNextAction(bool min)
 
     Group *group = bot->GetGroup();
 
+    if (bot->getClass() == CLASS_DRUID && !druidCouldShift && AiFactory::DruidCanShift(bot))
+        tickResetStrategiesPending = true;
+
     if (tickResetStrategiesPending && time(NULL) - lastTickResetStrategies >= 2)
     {
         lastTickResetStrategies = time(NULL);
@@ -3282,6 +3285,7 @@ void PlayerbotAI::ResetStrategies(bool autoLoad)
         engines[i]->removeAllStrategies();
     }
 
+    druidCouldShift = AiFactory::DruidCanShift(bot);
     AiFactory::AddDefaultCombatStrategies(bot, this, engines[(uint8)BotState::BOT_STATE_COMBAT]);
     AiFactory::AddDefaultNonCombatStrategies(bot, this, engines[(uint8)BotState::BOT_STATE_NON_COMBAT]);
     AiFactory::AddDefaultDeadStrategies(bot, this, engines[(uint8)BotState::BOT_STATE_DEAD]);
