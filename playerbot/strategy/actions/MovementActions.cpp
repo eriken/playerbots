@@ -790,6 +790,15 @@ bool MovementAction::RouteRideStops(TravelPath& path, uint32 entry, WorldPositio
 
     boardStop = nodes[first].point;
 
+    // A walk from a landing to the stop (entry 0) can come first: the car stops at the ride's own first point, not at
+    // the landing. The scaffold cars in Searing Gorge stop 16 yards from theirs, so bots waited there for good (2026-12-21).
+    for (size_t i = first; i < nodes.size() && isRideNode(nodes[i]); i++)
+        if (nodes[i].entry == entry)
+        {
+            boardStop = nodes[i].point;
+            break;
+        }
+
     size_t last = first;
     while (last + 1 < nodes.size() && isRideNode(nodes[last + 1]))
         last++;
@@ -798,6 +807,22 @@ bool MovementAction::RouteRideStops(TravelPath& path, uint32 entry, WorldPositio
 
     if (last + 1 < nodes.size())
         exitDock = nodes[last + 1].point;
+
+    // A lift's ride is stored as its start stop twice: its exit stop is the next point, where the car stops at the
+    // other end, and the bot steps off to the point after that. Without this the ride ended as it began, and the bot
+    // was put at the far end without riding (scaffold cars, 2026-12-21).
+    if (exitDock && exitStop.distance(boardStop) < 3.0f)
+    {
+        exitStop = exitDock;
+        exitDock = WorldPosition();
+
+        for (size_t i = last + 2; i < nodes.size(); i++)
+            if (nodes[i].point.distance(exitStop) > 3.0f)
+            {
+                exitDock = nodes[i].point;
+                break;
+            }
+    }
 
     return true;
 }
