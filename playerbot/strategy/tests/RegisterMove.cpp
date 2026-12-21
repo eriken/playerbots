@@ -614,6 +614,19 @@ void TestRegistry::RegisterMoveTests()
 
     GenerateMovementTests(1000, 5.0f, 100000.0f);
 
+    // Down from Thunder Bluff by the lift on its eastern side (Mesa Elevator 47297, top stop -1037;-49;140). Minme, a world
+    // bot, walked to the lift again and again on 2026-12-21, stood in the air where the car stops, gave up and walked off.
+    RegisterTest("movement_thunder_bluff_down_by_lift", {
+        needAlive,
+        "monitor distance to 1;-1587.8;-481.5;-38;0 < 50 => pass \"The bot got down to Mulgore after <time elapsed>\"",
+        "monitor time > 420 => fail \"The bot did not get down from Thunder Bluff, it is at <current position>\"",
+        "require bot is level=12 class=hunter race=tauren",
+        "nc -rpg,-grind,-wander",
+        "teleport 1;-1070;-20;141;0",
+        "set destination 1;-1587.8;-481.5;-38;0",
+        "observe"
+    });
+
     //Special movement: transport rides (boats/zeppelins/elevators/trams). One test per ride edge:
     //teleport to one dock, send the bot to the other side, it must wait/board/ride/disembark.
     GenerateTransportTests(100);

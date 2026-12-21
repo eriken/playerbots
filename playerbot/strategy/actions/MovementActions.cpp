@@ -542,13 +542,15 @@ bool MovementAction::MoveOnTransport(PlayerbotAI* ai, GenericTransport* transpor
     WorldPosition botPos(bot);
     const std::string diag = TransportDiag(ai, transport ? transport->GetEntry() : 0, dockPosition, caller);
 
-    uint32 radius = 20;
+    // A lift's floor is a few yards across, but its model reaches further: up to 20 yards out, a spot could hit the model
+    // beside the floor, and the bot was left in the air when the car moved (Thunder Bluff, 2026-12-21).
+    uint32 radius = IsElevator(transport) ? 4 : 20;
 
     GenericTransport* botTrans = bot->GetTransport();
 
     std::vector<WorldPosition> path;
 
-    WorldPosition transPos = botPos.RandomPointOnTrans(transport, 20.0f, doTeleport ? nullptr : bot, path);
+    WorldPosition transPos = botPos.RandomPointOnTrans(transport, radius, doTeleport ? nullptr : bot, path);
 
     if (!transPos)
     {
@@ -1444,6 +1446,22 @@ bool MovementAction::WaitForTransport()
     PathNodePoint dockPoint = path.getPath().front();
     PathNodePoint telePoint = *std::next(path.getPath().begin());
 
+    // A lift's ride is stored as its start stop twice (or more), and the bottom stop of a Mesa Elevator lies straight
+    // below the top one: the second point was the stop the bot had just boarded at, so it got off again where it got on
+    // and never left Thunder Bluff (2026-12-21). Get off at the first point somewhere else.
+    size_t teleIndex = 1;
+    size_t index = 0;
+    for (auto& p : path.getPath())
+    {
+        if (p.point.distance(dockPoint.point) > 1.0f)
+        {
+            telePoint = p;
+            teleIndex = index;
+            break;
+        }
+        index++;
+    }
+
     const uint32 rideEntry = dockPoint.entry ? dockPoint.entry : lastMove.lastTransportEntry;
 
     if (lastMove.ride.active() && lastMove.ride.entry == rideEntry && lastMove.ride.exitStop)
@@ -1456,6 +1474,10 @@ bool MovementAction::WaitForTransport()
 
     if (!UseTransport(ai, rideEntry, dockPoint.point, telePoint.point, TransportMode(ai) > 0, "wait_for_transport"))
         return true;
+
+    // Off at the exit: the ride is behind the bot. Left in the route, its points made the bot board again at once.
+    if (!bot->GetTransport())
+        lastMove.lastPath.cutTo(teleIndex, false);
 
     lastMove.lastTransportEntry = 0;
     return false;
