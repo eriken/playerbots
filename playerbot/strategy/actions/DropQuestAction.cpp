@@ -76,15 +76,41 @@ bool CleanQuestLogAction::Execute(Event& event)
 
         ItemPrototype const* proto = sObjectMgr.GetItemPrototype(quest->GetSrcItemId());
         Item* item = bot->GetItemByEntry(quest->GetSrcItemId());
+        if (!proto)
+            continue;
 
-        if (!proto || !item || proto->Spells[0].SpellCharges <= 0 || item->GetSpellCharges(0) != 0)
+        // One that vanishes when used, such as the druid's Cenarion Lunardust: gone for 15 minutes, the quest is lost.
+        // Puha used it, did not finish Lunaclaw, and held Body and Heart without it, and without Bear Form (2026-12-21).
+        // The wait leaves time for the steps after using it (killing what it brings, talking to the spirit).
+        if (proto->Spells[0].SpellCharges < 0)
+        {
+            std::string const missingSince = "quest item missing since::" + std::to_string(questId);
+            if (bot->HasItemCount(quest->GetSrcItemId(), 1, true))
+            {
+                SET_AI_VALUE2(time_t, "manual time", missingSince, 0);
+                continue;
+            }
+
+            time_t const since = AI_VALUE2(time_t, "manual time", missingSince);
+            if (!since)
+            {
+                SET_AI_VALUE2(time_t, "manual time", missingSince, time(nullptr));
+                continue;
+            }
+
+            if (time(nullptr) - since < 15 * MINUTE)
+                continue;
+
+            SET_AI_VALUE2(time_t, "manual time", missingSince, 0);
+        }
+        else if (!item || proto->Spells[0].SpellCharges == 0 || item->GetSpellCharges(0) != 0)
             continue;
 
         bot->SetQuestSlot(slot, 0);
         bot->TakeQuestSourceItem(questId, false);
         bot->SetQuestStatus(questId, QUEST_STATUS_NONE);
         bot->getQuestStatusMap()[questId].m_rewarded = false;
-        sLog.outDetail("%s dropped quest %u: its %s is used up", bot->GetName(), questId, proto->Name1);
+        sLog.outString("%s dropped quest %u: its %s is used up", bot->GetName(), questId, proto->Name1);
     }
 
     if (MAX_QUEST_LOG_SIZE - totalQuests > 6)
