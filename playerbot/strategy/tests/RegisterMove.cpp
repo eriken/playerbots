@@ -415,6 +415,23 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A hunter whose pet has no food in the bags goes to a vendor that sells some by itself (no destination given).
+    RegisterTest("hunter_goes_for_pet_food", {
+        needAlive,
+        "monitor value bool pet food in bags == true => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor time > 300 => fail \"The hunter bought no food for its pet, it is at <current position>\"",
+        "require bot is level=12 class=hunter race=troll",
+        "release pet keep spells",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "gm on",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 3099 dist=25 level=10",
+        "gm off",
+        "wait 45",
+        "nc +travel,+rpg",
+        "observe"
+    });
+
     // A lone bot does not go into a dungeon to hand in a dungeon quest. Searching for the Lost Satchel is handed in at
     // Maur Grimtotem's body in Ragefire Chasm; until 2026-12-21 the check was the wrong way round, and bots went in
     // alone and died.

@@ -5,6 +5,8 @@
 #include "BudgetValues.h"
 #include "GuildValues.h"
 #include "Guilds/GuildMgr.h"
+#include "ItemUsageValue.h"
+#include "Entities/Pet.h"
 
 using namespace ai;
 
@@ -436,6 +438,19 @@ bool ShouldTravelNamedValue::Calculate()
     else if (name == "reagent vendor")
     {
         return AI_VALUE(bool, "needs profession reagents");
+    }
+    else if (name == "pet food vendor")
+    {
+        // A hunter whose pet is out with no food for it in the bags (2026-12-21): until then the pet went hungry
+        // until a trip to sell things happened to pass a food vendor, and lost loyalty meanwhile.
+        Pet* pet = bot->GetPet();
+        if (!pet || pet->getPetType() != HUNTER_PET || !bot->HasSpell(6991)) // Feed Pet
+            return false;
+
+        if (bot->GetMoney() < bot->GetLevel() * 100) // a few silver
+            return false;
+
+        return ItemUsageValue::PetFood(bot).empty();
     }
     else if (name == "mount")
     {

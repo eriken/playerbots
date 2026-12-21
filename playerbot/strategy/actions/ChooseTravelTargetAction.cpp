@@ -13,6 +13,8 @@
 #endif
 #include "Guilds/GuildMgr.h"
 #include <iomanip>
+#include "playerbot/strategy/values/VendorValues.h"
+#include "Entities/Pet.h"
 
 using namespace ai;
 
@@ -1301,6 +1303,31 @@ bool RequestNamedTravelTargetAction::Execute(Event& event)
                 return sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)TravelDestinationPurpose::Vendor, entries, false);
             });
     }
+    else if (travelName == "pet food vendor")
+    {
+        // Vendors that sell food the hunter's pet eats and still gains happiness from.
+        std::set<int32> foodVendorEntrySet;
+        Pet* pet = bot->GetPet();
+        VendorMap* vendorMap = GAI_VALUE(VendorMap*, "vendor map");
+        if (pet && vendorMap)
+            for (auto& [itemId, vendorEntry] : *vendorMap)
+                if (ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId))
+                    if (pet->HaveInDiet(proto) && pet->GetCurrentFoodBenefitLevel(proto->ItemLevel))
+                        foodVendorEntrySet.insert(vendorEntry);
+
+        std::vector<int32> foodVendorEntries(foodVendorEntrySet.begin(), foodVendorEntrySet.end());
+
+        if (foodVendorEntries.empty())
+        {
+            ai->TellDebug(ai->GetMaster(), "No pet food vendor entries found", "debug travel");
+            return false;
+        }
+
+        *AI_VALUE(FutureDestinations*, "future travel destinations") = std::async(std::launch::async, [entries = foodVendorEntries, partitions = travelPartitions, travelInfo = PlayerTravelInfo(bot), center]()
+            {
+                return sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)TravelDestinationPurpose::Vendor, entries, false);
+            });
+    }
     else if (travelName == "reagent vendor")
     {
         std::set<int32> reagentVendorEntrySet;
@@ -1413,7 +1440,7 @@ bool RequestNamedTravelTargetAction::isAllowed() const
     }
     else if (name == "guild meeting")
         return true;
-    else if (name == "reagent vendor")
+    else if (name == "reagent vendor" || name == "pet food vendor")
         return true;
     else if (name == "guild order")
         return true;
