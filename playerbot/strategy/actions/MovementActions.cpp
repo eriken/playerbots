@@ -661,6 +661,12 @@ bool MovementAction::MoveOffTransport(PlayerbotAI* ai, WorldPosition exitPos, bo
 
     transport->RemovePassenger(bot);
 
+    // Off a lift, forget the rest of the old path: it still ended where the car stops, in the shaft, and a bot that went
+    // back there after the car left fell into the pit at the bottom and never got out (Thunder Bluff's western lift,
+    // Kwinkta, 2026-12-21). The next move plans afresh from the landing.
+    if (transport->GetGoType() == GAMEOBJECT_TYPE_TRANSPORT)
+        AI_VALUE(LastMovement&, "last movement").lastPath.clear();
+
     if (doTeleport)
     {
         PlayerbotAI::TeleportSafe(bot, exitPos.getMapId(), exitPos.getX(), exitPos.getY(), exitPos.getZ(), exitPos.getO(), 0);

@@ -437,6 +437,18 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The same from the top of Thunder Bluff, where Kwinkta stood: the beasts are below, down a lift (2026-12-21).
+    RegisterTest("hunter_goes_to_tame_a_pet_from_thunder_bluff", {
+        needAlive,
+        "monitor has pet => pass \"The hunter tamed a pet after <time elapsed>\"",
+        "monitor time > 600 => fail \"The hunter did not tame a pet, it is at <current position>\"",
+        "require bot is level=14 class=hunter race=tauren",
+        "release pet keep spells",
+        "nc -rpg,-grind",
+        "teleport 1;-1286.2;189.7;130.1;0",
+        "observe"
+    });
+
     // A hunter with Tame Beast and no pet, as after its class quests, tames a beast it sees: a Dire Mottled Boar
     // 25 yards off, below its level. Before 2026-12-21 bots only ever had the pet the factory handed them.
     RegisterTest("hunter_tames_a_pet", {

@@ -1045,7 +1045,10 @@ void TravelTarget::SetStatus(TravelStatus status) {
         statusTime = HOUR *  1000;
         break;
     case TravelStatus::TRAVEL_STATUS_TRAVEL:
-        statusTime = GetMaxTravelTime() * 2 + sPlayerbotAIConfig.maxWaitForMove;
+        // At least three minutes (2026-12-21): the time is reckoned from the straight distance, and a short way that
+        // begins with a lift, a boat or a long detour took far longer. Kwinkta, on top of Thunder Bluff, got about 50
+        // seconds for cougars 175 yards away and below; its trip ran out on the lift, again and again.
+        statusTime = std::max(GetMaxTravelTime() * 2 + sPlayerbotAIConfig.maxWaitForMove, 3u * MINUTE * IN_MILLISECONDS);
         break;
     case TravelStatus::TRAVEL_STATUS_WORK:
         statusTime = tDestination->GetExpireDelay();
