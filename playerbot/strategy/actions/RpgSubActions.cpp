@@ -106,6 +106,11 @@ void RpgHelper::setDelay(bool waitForGroup)
         ai->SetActionDuration(sPlayerbotAIConfig.rpgDelay / 5);
 }
 
+bool RpgEmoteAction::isUseful()
+{
+    return RpgSubAction::isUseful() && rpg->guidP().GetEntry() == 620 && AI_VALUE(TravelTarget*, "travel target")->GetEntry() == 620;
+}
+
 bool RpgEmoteAction::Execute(Event& event)
 {
     rpg->BeforeExecute();

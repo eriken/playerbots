@@ -57,9 +57,7 @@ void RpgStrategy::InitNonCombatTriggers(std::list<TriggerNode*> &triggers)
         "rpg",
         NextAction::array(0, new NextAction("rpg stay", 1.001f), NULL)));
 
-    triggers.push_back(new TriggerNode(
-        "rpg",
-        NextAction::array(0, new NextAction("rpg work", 1.001f), NULL)));
+    // No "rpg work" (2026-12-21): bots stood at npcs miming work, which reads as noise in single player.
 
     triggers.push_back(new TriggerNode(
         "rpg",

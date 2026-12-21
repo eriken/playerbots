@@ -86,7 +86,9 @@ namespace ai
 
        virtual std::string GetRpgActionName() const override { return "chatting with"; };
 
-        //virtual bool isUseful() override { return rpg->InRange() && !ai->HasRealPlayerMaster(); }
+        // Only to /chicken at a chicken (entry 620) the bot travels to, as the quest CLUCK! asks (2026-12-21). Bots
+        // otherwise opened every npc's gossip and talked, bowed and saluted at it, which reads as noise in single player.
+        virtual bool isUseful() override;
 
         virtual bool Execute(Event& event) override;
     };
