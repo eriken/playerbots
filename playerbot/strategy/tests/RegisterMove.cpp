@@ -297,6 +297,22 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Iniand at the Sepulcher: gear broken, many deaths, no hearthstone, a repairer a few yards off. It counted as level 6,
+    // too low for Silverpine, and went to repairers far away instead (2026-12-21).
+    RegisterTest("movement_broken_gear_after_deaths_repairs_in_town", {
+        gmInvisible,
+        needAlive,
+        "monitor value uint8 lowest durability == 100 => pass \"Repaired after <time elapsed>\"",
+        "monitor time > 180 => fail \"The gear wasn't repaired, the bot is at <current position>\"",
+        "require bot is level=17 class=rogue race=undead",
+        "teleport 0;506.3;1634.6;126.1;0",
+        "do destroy 6948",
+        "set value uint32 death count => 10",
+        "break weapon all",
+        "observe",
+        gmVisible
+    });
+
     // A seller of Coarse Thread stands thirty yards away. The quest lacks nothing else.
     RegisterNamedLocation("Abigail Shiel", GuidPosition(ObjectGuid(HIGHGUID_UNIT, 2118u, 28471u), WorldPosition(0, 2259.73f, 275.57f, 34.86f)));
     RegisterTest("scenario_buy_quest_item_with_mail_waiting", {

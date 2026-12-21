@@ -2920,7 +2920,7 @@ void TravelMgr::GetPartitionsLock(bool getLock)
     sTravelMgr.getDestinationVar.notify_one();
 }
 
-bool TravelMgr::IsLocationLevelValid(const WorldPosition& position, const PlayerTravelInfo& info)
+bool TravelMgr::IsLocationLevelValid(const WorldPosition& position, const PlayerTravelInfo& info, bool service)
 {
     bool canFightElite = info.GetBoolValue("can fight elite");
     uint32 botLevel = info.GetLevel();
@@ -2935,7 +2935,10 @@ bool TravelMgr::IsLocationLevelValid(const WorldPosition& position, const Player
         botLevel += 5;
     else if (canFightElite)
         botLevel += 2;
-    else if (!info.GetBoolValue("can fight equal"))
+    // A bot that can't fight its equal counts as a few levels lower, and one more for each death. Not for a service:
+    // the town around a repairer is no fight, and Iniand (level 17, gear broken, many deaths) counted as level 6, passed
+    // over the repairers of the Sepulcher in its own zone and went to far ones, through Stranglethorn (2026-12-21).
+    else if (!info.GetBoolValue("can fight equal") && !service)
     {
         botLevel -= (2 + info.GetUint32Value("death count"));
     }
@@ -3071,7 +3074,7 @@ PartitionedTravelList TravelMgr::GetPartitions(const WorldPosition& center, cons
         for (auto it = points.rbegin(); it != points.rend(); ++it)
         {
             WorldPosition* position = *it;
-            if (!classQuest && !IsLocationLevelValid(*position, info))
+            if (!classQuest && !IsLocationLevelValid(*position, info, dynamic_cast<RpgTravelDestination*>(dest) != nullptr))
                 continue;
 
             if (dynamic_cast<RpgTravelDestination*>(dest) && !IsServiceReachable(*position, info))
