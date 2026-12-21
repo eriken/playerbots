@@ -1,5 +1,6 @@
 #include "PlayerbotMgr.h"
 #include "playerbot/playerbot.h"
+#include <regex>
 #include <stdarg.h>
 #include <algorithm>
 #include <iomanip>
@@ -1188,7 +1189,8 @@ void PlayerbotAI::OnDeath()
 
             SET_AI_VALUE(uint32, "death count", AI_VALUE(uint32, "death count") + 1);
 
-            if (sPlayerbotAIConfig.hasLog("deaths.csv"))
+            // Only a death seen this session: a bot dead when it logged in was counted when it died.
+            if (sPlayerbotAIConfig.hasLog("deaths.csv") && bot->GetLastDeath().recorded)
             {
                 WorldPosition botPos(bot);
 
@@ -1243,6 +1245,31 @@ void PlayerbotAI::OnDeath()
                 }
 
                 out << "\"," << std::to_string(adds);
+
+                // Where, and what the bot was out to do (our addition, 2026-12-21): deaths are a measure of how well
+                // the bots get on, and these say which zones and which errands cost lives.
+                std::string zone = botPos.getAreaName(true, true);
+                std::replace(zone.begin(), zone.end(), '"', '\'');
+                std::string doing = "none";
+                if (TravelTarget* travelTarget = AI_VALUE(TravelTarget*, "travel target"))
+                    if (travelTarget->GetDestination() && travelTarget->GetStatus() != TravelStatus::TRAVEL_STATUS_NONE)
+                        doing = std::regex_replace(travelTarget->GetDestination()->GetTitle(), std::regex("\\|c[0-9a-fA-F]{8}|\\|H[^|]*\\|h|\\|h|\\|r"), "");
+                std::replace(doing.begin(), doing.end(), '"', '\'');
+                out << ",\"" << zone << "\",\"" << doing << "\"," << bot->GetMapId();
+
+                // The killer, kept by the core (the attackers above are mostly gone by now), and the plain position.
+                static const char* environments[] = { "exhaustion", "drowning", "fall", "lava", "slime", "fire" };
+                Player::LastDeath const& death = bot->GetLastDeath();
+                std::string killer = death.killer;
+                std::replace(killer.begin(), killer.end(), '"', '\'');
+                std::string how = death.environment >= 0 && death.environment < 6 ? environments[death.environment] : "";
+                if (how.empty() && death.spell)
+                    if (SpellEntry const* spell = sServerFacade.LookupSpellInfo(death.spell))
+                        how = spell->SpellName[0];
+                std::replace(how.begin(), how.end(), '"', '\'');
+                out << ",\"" << killer << "\"," << death.killerLevel << "," << death.killerEntry << ",\"" << how << "\","
+                    << bot->GetPositionX() << "," << bot->GetPositionY() << "," << bot->GetPositionZ();
+                bot->ClearLastDeath();
 
                 sPlayerbotAIConfig.logRaw("deaths.csv", out.str());
             }
