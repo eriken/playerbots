@@ -55,7 +55,8 @@ void TravelStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
         {"",TravelDestinationPurpose::Repair, 6.93f},                                                          // 90%
         {"val::and::{should get money,can get mail,should get mail}", TravelDestinationPurpose::Mail, 6.79f},  //100%
         {"val::or::{should bank deposit,should bank withdraw}", TravelDestinationPurpose::Bank, 6.78f},    //100%
-        {"val::should get money", TravelDestinationPurpose::Grind, 6.77f},                                     // 90%
+        // Grinding for money after questing (6.77 until 2026-12-21, right after the quest travel for money at 6.78).
+        {"val::should get money", TravelDestinationPurpose::Grind, 6.52f},                                     // 90%
         {"",TravelDestinationPurpose::Mail, 6.6f},                                                             // 30%
         {"",TravelDestinationPurpose::GatherMining, 6.5f},                                                     // 90%/40% in group
         {"",TravelDestinationPurpose::GatherSkinning, 6.5f},                                                   // 90%/40% in group
