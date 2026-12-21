@@ -3,6 +3,7 @@
 #include "BudgetValues.h"
 #include "playerbot/PlayerbotAI.h"
 #include "SharedValueContext.h"
+#include "Entities/Pet.h"
 
 using namespace ai;
 
@@ -100,6 +101,16 @@ bool VendorHasUsefulItemValue::Calculate()
 #endif
 
         ItemUsage usage = AI_VALUE2_LAZY(ItemUsage, "item usage", vendorItem->item);
+
+        // Pet food is bought from the ammo budget (BuyAction), so the hunter's visit to a food vendor is not wasted.
+        if (usage == ItemUsage::ITEM_USAGE_USE)
+            if (Pet* pet = bot->GetPet())
+                if (pet->getPetType() == HUNTER_PET && pet->HaveInDiet(proto) && pet->GetCurrentFoodBenefitLevel(proto->ItemLevel))
+                {
+                    if (proto->BuyPrice <= freeMoney[ItemUsage::ITEM_USAGE_AMMO])
+                        return true;
+                    continue;
+                }
 
         if (freeMoney.find(usage) == freeMoney.end() || proto->BuyPrice > freeMoney[usage])
             continue;

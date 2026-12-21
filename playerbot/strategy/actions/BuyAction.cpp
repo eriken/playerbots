@@ -6,6 +6,7 @@
 #include "playerbot/strategy/values/BudgetValues.h"
 #include "playerbot/strategy/values/MountValues.h"
 #include "playerbot/strategy/values/GuildValues.h"
+#include "Entities/Pet.h"
 
 using namespace ai;
 
@@ -98,7 +99,14 @@ bool BuyAction::Execute(Event& event)
                     switch (usage)
                     {
                         case ItemUsage::ITEM_USAGE_EQUIP: moneyKey = (uint32)NeedMoneyFor::gear; break;
-                        case ItemUsage::ITEM_USAGE_USE: moneyKey = (uint32)NeedMoneyFor::consumables; break;
+                        case ItemUsage::ITEM_USAGE_USE:
+                            moneyKey = (uint32)NeedMoneyFor::consumables;
+                            // Pet food comes out of the ammo budget, like arrows (2026-12-21): the consumables budget
+                            // was 0, and hunters stood at the baker with a starving pet until it ran away.
+                            if (Pet* pet = bot->GetPet())
+                                if (pet->getPetType() == HUNTER_PET && pet->HaveInDiet(proto) && pet->GetCurrentFoodBenefitLevel(proto->ItemLevel))
+                                    moneyKey = (uint32)NeedMoneyFor::ammo;
+                            break;
                         case ItemUsage::ITEM_USAGE_SKILL: moneyKey = (uint32)NeedMoneyFor::tradeskill; break;
                         case ItemUsage::ITEM_USAGE_AMMO: moneyKey = (uint32)NeedMoneyFor::ammo; break;
                         case ItemUsage::ITEM_USAGE_QUEST:

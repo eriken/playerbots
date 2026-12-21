@@ -463,6 +463,26 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The same on little money: 15 silver, which a bot keeps for travel and ammo, leaves nothing for consumables. Pet food
+    // comes out of the ammo budget instead (2026-12-21): Onnu stood at the Thelsamar baker with 30 silver and a
+    // starving pet, as its unlearned spells took the rest.
+    RegisterTest("hunter_goes_for_pet_food_on_little_money", {
+        needAlive,
+        "monitor value bool pet food in bags == true => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor time > 300 => fail \"The hunter bought no food for its pet, it is at <current position>\"",
+        "require bot is level=12 class=hunter race=troll",
+        "release pet keep spells",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "gm on",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 3099 dist=25 level=10",
+        "gm off",
+        "wait 45",
+        "money 1500",
+        "nc +travel,+rpg",
+        "observe"
+    });
+
     // A class quest waiting at its giver comes first too: Training the Beast, which teaches Feed Pet, at Thotar in Razor
     // Hill, for a hunter questing at the Crossroads (Kronurn left it there for hours).
     RegisterTest("quest_class_first_pick_up_training_the_beast_6081", {

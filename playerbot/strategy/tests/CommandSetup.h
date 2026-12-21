@@ -47,6 +47,15 @@ namespace ai
         std::string GetName() const override { return "gm"; }
     };
 
+    // "money <copper>": the bot has exactly this much money.
+    class CommandSetupMoney : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "money"; }
+    };
+
     class CommandSetupGiveItem : public TestCommand
     {
     public:

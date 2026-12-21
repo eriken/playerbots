@@ -223,6 +223,17 @@ TestResult CommandSetupSafeSpot::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandSetupMoney::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    if (params.empty() || params.find_first_not_of("0123456789") != std::string::npos)
+    {
+        message = "money: give an amount in copper";
+        return TestResult::IMPOSSIBLE;
+    }
+    bot->SetMoney(std::stoul(params));
+    return TestResult::PASS;
+}
+
 TestResult CommandSetupGM::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
     if (params == "on")
