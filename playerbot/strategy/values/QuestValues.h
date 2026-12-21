@@ -218,6 +218,8 @@ namespace ai
         // Event quests done by using their start item at an object, such as Body and Heart at a Moonkin Stone:
         // quest -> the objects (spell focus) where the item works.
         static const std::map<uint32, std::set<uint32>>& FocusEventQuests();
+        // A creature the bot still has to use an event quest's start item on (a Taming Rod on its beast): not to be killed.
+        static bool IsStartItemTarget(Player* bot, uint32 entry);
         // An event quest of the bot's that this creature's gossip completes, or 0.
         static uint32 NeededGossipEventQuest(Player* bot, uint32 creatureEntry);
         virtual bool Calculate() override;

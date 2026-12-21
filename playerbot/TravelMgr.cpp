@@ -403,6 +403,11 @@ bool QuestObjectiveTravelDestination::IsActive(Player* bot, const PlayerTravelIn
     if (!skipKillableCheck)
         skipKillableCheck = ai->CanSpellClick(bot, GetEntry()) || IsGossipEvent();
 
+    // A creature to use a quest's start item on (a Taming Rod on its beast) is no attack target, so it is never
+    // among the possible targets below: near one, the destination went inactive and the bot turned away.
+    if (!skipKillableCheck && GetEntry() > 0)
+        skipKillableCheck = NeedQuestObjectiveValue::IsStartItemTarget(bot, GetEntry());
+
     std::vector<std::string> qualifier = { std::to_string(GetQuestTemplate()->GetQuestId()), std::to_string(GetObjective()) };
 
     if (!AI_VALUE2(bool, "group or", "following party,need quest objective::" + Qualified::MultiQualify(qualifier, ","))) //Noone needs the quest objective.

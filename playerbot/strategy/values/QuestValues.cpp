@@ -1390,6 +1390,26 @@ bool NeedQuestObjectiveValue::Calculate()
 	return needItems || needCreatures || needEvent;
 }
 
+bool NeedQuestObjectiveValue::IsStartItemTarget(Player* bot, uint32 entry)
+{
+	for (auto& [questId, questStatus] : bot->getQuestStatusMap())
+	{
+		if (questStatus.m_status != QUEST_STATUS_INCOMPLETE || questStatus.m_explored)
+			continue;
+
+		Quest const* quest = sObjectMgr.GetQuestTemplate(questId);
+		if (!quest || !quest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) || !quest->GetSrcItemId() || !bot->HasItemCount(quest->GetSrcItemId(), 1))
+			continue;
+
+		ItemRequiredTargetMapBounds bounds = sObjectMgr.GetItemRequiredTargetMapBounds(quest->GetSrcItemId());
+		for (ItemRequiredTargetMap::const_iterator itr = bounds.first; itr != bounds.second; ++itr)
+			if (itr->second.m_uiTargetEntry == entry)
+				return true;
+	}
+
+	return false;
+}
+
 bool CanUseItemOn::Calculate()
 {
 	uint32 itemId = getMultiQualifierInt(getQualifier(), 0, ",");

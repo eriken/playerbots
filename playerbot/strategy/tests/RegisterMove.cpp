@@ -351,6 +351,19 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The troll and orc hunter's third Taming the Beast: an Armored Scorpid, with the Taming Rod for it. Level 16, as the
+    // world hunter Ohjosh was when it still had not done it (2026-12-21), near the scorpids in Durotar.
+    RegisterTest("quest_event_taming_the_beast_6082", {
+        needAlive,
+        "monitor quest complete 6082 => pass \"The hunter tamed the scorpid after <time elapsed>\"",
+        "monitor time > 300 => fail \"The hunter did not tame a scorpid, it is at <current position>\"",
+        "require bot is level=16 class=hunter race=troll",
+        "release pet",
+        "accept quest 6082",
+        "teleport 1;419;-4242;27;0",
+        "observe"
+    });
+
     // A hunter with Tame Beast and no pet, as after its class quests, tames a beast it sees: a Dire Mottled Boar
     // 25 yards off, below its level. Before 2026-12-21 bots only ever had the pet the factory handed them.
     RegisterTest("hunter_tames_a_pet", {

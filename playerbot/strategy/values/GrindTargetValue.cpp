@@ -6,6 +6,7 @@
 #include "playerbot/ServerFacade.h"
 #include "AttackersValue.h"
 #include "PossibleAttackTargetsValue.h"
+#include "QuestValues.h"
 #include "playerbot/strategy/actions/ChooseTargetActions.h"
 #include "playerbot/strategy/values/FreeMoveValues.h"
 #include "Tools/Formulas.h"
@@ -216,6 +217,15 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
         {
             if (ai->HasStrategy("debug grind", BotState::BOT_STATE_NON_COMBAT))
                 ai->TellPlayer(GetMaster(), chat->formatWorldobject(unit) + " ignored (ignore critters).");
+            continue;
+        }
+
+        // The beast a Taming Rod is for counts as needed for the quest, which brought the bot here: the rod is used
+        // on it (when it is not fighting), so it is not one to kill. Before 2026-12-21 hunters killed their scorpid.
+        if (unit->GetEntry() && NeedQuestObjectiveValue::IsStartItemTarget(bot, unit->GetEntry()))
+        {
+            if (ai->HasStrategy("debug grind", BotState::BOT_STATE_NON_COMBAT))
+                ai->TellPlayer(GetMaster(), chat->formatWorldobject(unit) + " ignored (a quest item is to be used on it).");
             continue;
         }
 
