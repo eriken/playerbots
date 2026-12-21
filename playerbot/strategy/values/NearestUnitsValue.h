@@ -59,6 +59,46 @@ namespace ai
         bool AcceptUnit(Unit* unit) override;
     };
 
+    // The beast a hunter without a pet should tame: in sight, tameable, out of combat, at most the hunter's
+    // level and no more than 7 below it (a pet levels up, but a much lower one is no help); the highest
+    // level, then the nearest.
+    class TameableBeastValue : public UnitCalculatedValue
+    {
+    public:
+        TameableBeastValue(PlayerbotAI* ai) : UnitCalculatedValue(ai, "tameable beast", 2) {}
+
+        virtual ObjectGuid Calculate() override
+        {
+            if (bot->getClass() != CLASS_HUNTER)
+                return ObjectGuid();
+
+            float const range = sPlayerbotAIConfig.sightDistance;
+            uint32 const level = bot->GetLevel(), lowest = level > 8 ? level - 7 : 1;
+            std::list<Unit*> units;
+            MaNGOS::AnyUnitInObjectRangeCheck check(bot, range);
+            MaNGOS::UnitListSearcher<MaNGOS::AnyUnitInObjectRangeCheck> searcher(units, check);
+            Cell::VisitAllObjects(bot, searcher, range);
+
+            Unit* best = nullptr;
+            for (Unit* unit : units)
+            {
+                if (unit->GetTypeId() != TYPEID_UNIT || unit->IsInCombat() || unit->GetOwnerGuid() || unit->HasCharmer())
+                    continue;
+                Creature* creature = static_cast<Creature*>(unit);
+                if (creature->IsPet() || !creature->GetCreatureInfo()->isTameable())
+                    continue;
+                if (creature->GetLevel() > level || creature->GetLevel() < lowest)
+                    continue;
+                if (!bot->IsWithinLOSInMap(creature))
+                    continue;
+                if (!best || creature->GetLevel() > best->GetLevel() ||
+                    (creature->GetLevel() == best->GetLevel() && bot->GetDistance(creature) < bot->GetDistance(best)))
+                    best = creature;
+            }
+            return best ? best->GetObjectGuid() : ObjectGuid();
+        }
+    };
+
     class NearestStealthedSingleUnitValue : public UnitCalculatedValue
     {
     public:

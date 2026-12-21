@@ -1,6 +1,7 @@
 #pragma once
 
 #include "playerbot/strategy/triggers/GenericTriggers.h"
+#include "Entities/Pet.h"
 
 namespace ai
 {
@@ -331,13 +332,19 @@ namespace ai
             if (AI_VALUE2(bool, "mounted", "self target"))
             return false;
 
-            if (bot->GetPetGuid())
+            if (bot->GetPetGuid() || bot->HasCharm() || bot->IsInCombat())
             return false;
 
-            if (ai->CanCastSpell("call pet", bot, 0))
+            // Tame Beast cannot target the hunter, so ask about a beast. Before, the check was on the
+            // hunter itself and always failed: a hunter whose pet was not handed out never tamed one.
+            if (!bot->HasSpell(1515) || !bot->IsSpellReady(1515))
             return false;
 
-            return ai->CanCastSpell("tame beast", bot, 0);
+            if (!ai->GetUnit(AI_VALUE(ObjectGuid, "tameable beast")))
+            return false;
+
+            // Only with no pet at all: a dead one is revived and a dismissed one called, not replaced.
+            return Pet::TryLoadFromDB(bot) == SPELL_FAILED_NO_PET;
         }
     };
 

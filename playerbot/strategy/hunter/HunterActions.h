@@ -268,6 +268,7 @@ namespace ai
     {
     public:
         TameBeastAction(PlayerbotAI* ai) : CastSpellAction(ai, "tame beast") {}
+        virtual std::string GetTargetName() override { return "tameable beast"; }
     };
 
     class CastFlareAction : public CastSpellAction

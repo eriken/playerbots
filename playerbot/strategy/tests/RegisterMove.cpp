@@ -351,6 +351,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A hunter with Tame Beast and no pet, as after its class quests, tames a beast it sees: a Dire Mottled Boar
+    // 25 yards off, below its level. Before 2026-12-21 bots only ever had the pet the factory handed them.
+    RegisterTest("hunter_tames_a_pet", {
+        needAlive,
+        "monitor has pet => pass \"The hunter tamed a pet after <time elapsed>\"",
+        "monitor time > 120 => fail \"The hunter did not tame a pet, it is at <current position>\"",
+        "require bot is level=12 class=hunter race=troll",
+        "release pet keep spells",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "gm on",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 3099 dist=25 level=10",
+        "gm off",
+        "observe"
+    });
+
     // The druid's Great Bear Spirit: the event is a chain of gossip options on the spirit in Moonglade.
     RegisterTest("quest_event_great_bear_spirit_5930", {
         needAlive,

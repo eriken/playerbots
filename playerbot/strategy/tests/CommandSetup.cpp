@@ -992,6 +992,10 @@ TestResult CommandReleasePet::Execute(const std::string& params, Player* bot,
     for (uint32 id : saved)
         Pet::DeleteFromDB(id);
 
+    // "release pet keep spells": the hunter keeps Tame Beast and the other pet spells, as after its class quests
+    if (params.find("keep spells") != std::string::npos)
+        return TestResult::PASS;
+
     for (uint32 spell : { 1515u, 883u, 2641u, 982u, 6991u, 5149u })
         if (bot->HasSpell(spell))
             bot->removeSpell(spell);

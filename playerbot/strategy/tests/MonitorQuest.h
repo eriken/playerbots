@@ -72,6 +72,14 @@ namespace ai
         std::string GetName() const override { return "on map"; }
     };
 
+    // "has pet" => the bot has a living hunter pet out
+    class MonitorHasPet : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "has pet"; }
+    };
+
     // "has mount" => checks bot has a usable mount
     class MonitorHasMount : public TestMonitor
     {

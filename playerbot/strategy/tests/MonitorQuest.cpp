@@ -228,6 +228,17 @@ bool MonitorOnMap::IsConditionMet(const std::string& monitorStr, Player* bot, Te
 }
 
 // =====================================================
+// MonitorHasPet
+// Format: "has pet => pass/fail \"message\""
+// True when the bot has a living hunter pet out
+// =====================================================
+bool MonitorHasPet::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    Pet* pet = bot->GetPet();
+    return pet && pet->IsAlive() && pet->getPetType() == HUNTER_PET;
+}
+
+// =====================================================
 // MonitorHasMount
 // Format: "has mount => pass/fail \"message\""
 // True when bot knows a mount spell

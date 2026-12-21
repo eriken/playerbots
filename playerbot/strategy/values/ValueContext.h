@@ -141,6 +141,7 @@ namespace ai
             creators["nearest corpses"] = [](PlayerbotAI* ai) { return new NearestCorpsesValue(ai); };
             creators["nearest stealthed units"] = [](PlayerbotAI* ai) { return new NearestStealthedUnitsValue(ai); };
             creators["nearest stealthed unit"] = [](PlayerbotAI* ai) { return new NearestStealthedSingleUnitValue(ai); };
+            creators["tameable beast"] = [](PlayerbotAI* ai) { return new TameableBeastValue(ai); };
             creators["log level"] = [](PlayerbotAI* ai) { return new LogLevelValue(ai); };
             creators["friendly unit without aura"] = [](PlayerbotAI* ai) { return new FriendlyUnitWithoutAuraValue(ai); };
             creators["party member without aura"] = [](PlayerbotAI* ai) { return new PartyMemberWithoutAuraValue(ai); };
