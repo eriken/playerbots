@@ -1479,7 +1479,24 @@ TravelPath TravelNodeRoute::buildPath(std::vector<WorldPosition> pathToStart, st
             }
             else if (nodePath->getPathType() == TravelNodePathType::transport) //Move onto transport
             {
-                travelPath.addPath(nodePath->getPath(), PathNodeType::NODE_TRANSPORT, nodePath->getPathObject());
+                std::vector<WorldPosition> ridePath = nodePath->getPath();
+
+                // Only one direction of some rides is stored with points (the Deeprun Tram's Stormwind-Ironforge
+                // lines, 2026-12-21): the other gave the route no point with the car's entry, which only the teleport
+                // mode can do without. Ride the stored direction's points the other way round.
+                if (ridePath.size() < 2 && nodePath->getPathObject() && node->hasPathTo(prevNode))
+                {
+                    TravelNodePath* reversePath = node->getPathTo(prevNode);
+
+                    if (reversePath && reversePath->getPathType() == TravelNodePathType::transport && reversePath->getPathObject() == nodePath->getPathObject()
+                        && reversePath->getPath().size() >= 2)
+                    {
+                        ridePath = reversePath->getPath();
+                        std::reverse(ridePath.begin(), ridePath.end());
+                    }
+                }
+
+                travelPath.addPath(ridePath, PathNodeType::NODE_TRANSPORT, nodePath->getPathObject());
                 //travelPath.addPoint(*prevNode->getPosition(), PathNodeType::NODE_TRANSPORT, nodePath->getPathObject()); //Departure point
                 //travelPath.addPoint(*node->getPosition(), PathNodeType::NODE_TRANSPORT, nodePath->getPathObject());     //Arrival point        
             }
