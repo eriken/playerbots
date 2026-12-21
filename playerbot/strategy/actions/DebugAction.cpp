@@ -30,6 +30,8 @@
 #include <cctype>
 #include <iomanip>
 #include "SayAction.h"
+#include "playerbot/strategy/values/NearestUnitsValue.h"
+#include "Entities/Pet.h"
 #ifdef GenerateBotTests
 #include "playerbot/strategy/tests/TestRegistry.h"
 #endif
@@ -214,6 +216,44 @@ bool DebugAction::Execute(Event& event)
         return HandleHistory(event, requester, text);
     else if (text.find("stuck") == 0)
         return HandleStuck(event, requester, text);
+    else if (text.find("tame") == 0)
+    {
+        // Every beast in sight, and whether this hunter would tame it, or why not.
+        Unit* chosen = ai->GetUnit(AI_VALUE(ObjectGuid, "tameable beast"));
+        std::ostringstream out;
+        out << "tame: spell " << (bot->HasSpell(1515) ? (bot->IsSpellReady(1515) ? "ready" : "not ready") : "unknown")
+            << ", pet " << (bot->GetPetGuid() ? "out" : "none") << ", saved pet " << (Pet::TryLoadFromDB(bot) == SPELL_FAILED_NO_PET ? "none" : "yes")
+            << ", in combat " << (bot->IsInCombat() ? "yes" : "no") << " (" << bot->getAttackers().size() << " attackers)"
+            << ", chosen " << (chosen ? chosen->GetName() : "none");
+        ai->TellPlayer(requester, out.str());
+
+        float const range = sPlayerbotAIConfig.sightDistance;
+        uint32 const level = bot->GetLevel(), lowest = level > 8 ? level - 7 : 1;
+        std::list<Unit*> units;
+        MaNGOS::AnyUnitInObjectRangeCheck check(bot, range);
+        MaNGOS::UnitListSearcher<MaNGOS::AnyUnitInObjectRangeCheck> searcher(units, check);
+        Cell::VisitAllObjects(bot, searcher, range);
+        for (Unit* unit : units)
+        {
+            if (unit->GetTypeId() != TYPEID_UNIT)
+                continue;
+            Creature* creature = static_cast<Creature*>(unit);
+            if (creature->GetCreatureInfo()->CreatureType != CREATURE_TYPE_BEAST)
+                continue;
+            std::string why;
+            if (!creature->GetCreatureInfo()->isTameable()) why = "not tameable";
+            else if (creature->IsPet() || unit->GetOwnerGuid() || unit->HasCharmer()) why = "owned";
+            else if (creature->GetLevel() > level || creature->GetLevel() < lowest) why = "level";
+            else if (unit->IsInCombat() && !TameableBeastValue::FightsOnlyWith(unit, bot)) why = "fighting another";
+            else if (!bot->IsWithinLOSInMap(creature)) why = "out of sight";
+            else why = "tameable";
+            std::ostringstream line;
+            line << "  " << creature->GetName() << " " << creature->GetLevel() << " at " << std::fixed << std::setprecision(0)
+                 << bot->GetDistance(creature) << "y: " << why << (unit == chosen ? " (chosen)" : "");
+            ai->TellPlayer(requester, line.str());
+        }
+        return true;
+    }
     else if (text.find("combat") == 0)
         return HandleCombat(event, requester, text);
     else if (text.find("nodes") == 0)
