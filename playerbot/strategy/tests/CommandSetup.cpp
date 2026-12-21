@@ -5,6 +5,7 @@
 #include "Grids/GridNotifiers.h"
 #include "Grids/GridNotifiersImpl.h"
 #include "Grids/CellImpl.h"
+#include "Entities/Pet.h"
 #include "TestAction.h"
 #include "TestRegistry.h"
 #include "playerbot/ServerFacade.h"
@@ -971,6 +972,29 @@ TestResult CommandBreakWeapon::Execute(const std::string& params, Player* bot,
         message = "break weapon: this weapon doesn't wear out";
         return TestResult::IMPOSSIBLE;
     }
+
+    return TestResult::PASS;
+}
+
+TestResult CommandReleasePet::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    if (bot->GetPet())
+        bot->RemovePet(PET_SAVE_AS_DELETED);
+
+    std::vector<uint32> saved;
+    if (auto result = CharacterDatabase.PQuery("SELECT id FROM character_pet WHERE owner = '%u'", bot->GetGUIDLow()))
+    {
+        do
+            saved.push_back(result->Fetch()[0].GetUInt32());
+        while (result->NextRow());
+    }
+    for (uint32 id : saved)
+        Pet::DeleteFromDB(id);
+
+    for (uint32 spell : { 1515u, 883u, 2641u, 982u, 6991u, 5149u })
+        if (bot->HasSpell(spell))
+            bot->removeSpell(spell);
 
     return TestResult::PASS;
 }

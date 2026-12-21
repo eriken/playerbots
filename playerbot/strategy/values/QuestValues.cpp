@@ -647,6 +647,14 @@ namespace
 
 				entries.push_back(entry);
 			}
+
+			// An event quest done by using its start item on a creature (Taming the Beast): that creature.
+			if (quest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) && !questStatusData.m_explored)
+			{
+				ItemRequiredTargetMapBounds bounds = sObjectMgr.GetItemRequiredTargetMapBounds(itemId);
+				for (ItemRequiredTargetMap::const_iterator itr = bounds.first; itr != bounds.second; ++itr)
+					entries.push_back(itr->second.m_uiTargetEntry);
+			}
 		}
 
 		return entries;
@@ -824,6 +832,8 @@ namespace
 	}
 }
 
+bool IsTargetValidForItemUse(uint32 itemID, Unit* target);
+
 CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 {
 	ItemUse result;
@@ -925,6 +935,25 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 		}
 
 		bool picksUnit = targetType == TARGET_UNIT || targetType == TARGET_UNIT_ENEMY;
+
+		// An item made for one kind of creature, such as a Taming Rod: the nearest such creature in range.
+		ItemRequiredTargetMapBounds requiredTargets = sObjectMgr.GetItemRequiredTargetMapBounds(proto->ItemId);
+		if (picksUnit && requiredTargets.first != requiredTargets.second)
+		{
+			std::vector<int32> targetEntries;
+			for (ItemRequiredTargetMap::const_iterator itr = requiredTargets.first; itr != requiredTargets.second; ++itr)
+				if (std::find(neededEntries.begin(), neededEntries.end(), (int32)itr->second.m_uiTargetEntry) != neededEntries.end())
+					targetEntries.push_back(itr->second.m_uiTargetEntry);
+
+			Unit* unit = NearestNeededUnit(bot, targetEntries, std::min(radius, 30.f), usedTargets, now);
+
+			if (!unit || unit->IsInCombat() || !IsTargetValidForItemUse(proto->ItemId, unit))
+				continue;
+
+			result.item = item;
+			result.unit = unit;
+			return result;
+		}
 
 		if (!picksUnit && (IsHereUseTarget(targetType) || (spellInfo->Targets & TARGET_FLAG_DEST_LOCATION)))
 		{
@@ -1273,8 +1302,16 @@ bool NeedQuestObjectiveValue::Calculate()
 	if (reqCount && hasCount < reqCount)
         needCreatures = true;
 
-	// An event quest completed through a creature's gossip: talking to it is the first objective.
+	// An event quest done by using its start item on a creature, such as Taming the Beast: that creature is
+	// the second objective in the "entry quest relation" map, wanted until the event has happened.
 	bool needEvent = false;
+	if (objective == 1 && pQuest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) && !questStatus.m_explored)
+	{
+		const uint32 sourceItem = pQuest->GetSrcItemId();
+		ItemRequiredTargetMapBounds bounds = sObjectMgr.GetItemRequiredTargetMapBounds(sourceItem);
+		needEvent = sourceItem && bounds.first != bounds.second && bot->HasItemCount(sourceItem, 1);
+	}
+
 	if (objective == 0 && pQuest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) && !questStatus.m_explored &&
 		GossipEventQuests().count(questId))
 		needEvent = true;

@@ -334,6 +334,23 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Class quests that end in an event: here the hunter's first Taming the Beast. With a Dire Mottled Boar
+    // in sight the bot has to use the Taming Rod on it and stay alive until it is tamed.
+    RegisterTest("quest_event_taming_the_beast_6062", {
+        needAlive,
+        "monitor quest complete 6062 => pass \"The hunter tamed the boar after <time elapsed>\"",
+        "monitor time > 300 => fail \"The hunter did not tame a boar, it is at <current position>\"",
+        "require bot is level=10 class=hunter race=troll",
+        "release pet",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "accept quest 6062",
+        "gm on",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 3099 dist=25 level=10",
+        "gm off",
+        "observe"
+    });
+
     // The druid's Great Bear Spirit: the event is a chain of gossip options on the spirit in Moonglade.
     RegisterTest("quest_event_great_bear_spirit_5930", {
         needAlive,
