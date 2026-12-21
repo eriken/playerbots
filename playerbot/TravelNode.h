@@ -435,6 +435,7 @@ namespace ai
         void generatePaths(bool helpers = true);  //Call above methods.
 
         void generateAll();                       //Generate nodes, paths when needed. Map-offsets,transfers and node coverage is also calculated.
+        void repathWalkLinks();                   //Work out the walking path of every walk link again on the current move maps (AiPlayerbot.RepathTravelNodes).
         void calculateCoverage();
 
         void printMap();

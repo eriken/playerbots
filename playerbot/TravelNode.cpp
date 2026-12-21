@@ -3483,6 +3483,60 @@ void TravelNodeMap::generateAll()
     calculateCoverage();
 }
 
+void TravelNodeMap::repathWalkLinks()
+{
+    LoadMaps();
+
+    std::map<uint32, std::vector<TravelNode*>> nodesByMap;
+    for (auto& node : m_nodes)
+        nodesByMap[node->getMapId()].push_back(node);
+
+    std::atomic<uint32> redone(0), kept(0);
+    std::atomic<uint64> oldLength(0), newLength(0);
+
+    // One thread per map, as generateWalkPaths: a map's navmesh query is not shared between threads.
+    std::vector<std::future<void>> calculations;
+    for (auto& [mapId, nodes] : nodesByMap)
+    {
+        std::vector<TravelNode*>* mapNodes = &nodes;
+        uint32 map = mapId;
+        calculations.push_back(std::async([mapNodes, map, &redone, &kept, &oldLength, &newLength]
+        {
+            for (TravelNode* startNode : *mapNodes)
+            {
+                for (auto& [endNode, nodePath] : *startNode->getLinks())
+                {
+                    if (nodePath->getPathType() != TravelNodePathType::walk || endNode->getMapId() != map)
+                        continue;
+
+                    WorldPosition startPos = *startNode->getPosition();
+                    WorldPosition endPos = *endNode->getPosition();
+                    std::vector<WorldPosition> path = endPos.getPathFromPath({ startPos }, nullptr);
+                    if (path.size() < 2 || !endPos.isPathTo(path))
+                    {
+                        ++kept;
+                        continue;
+                    }
+
+                    oldLength += (uint64)nodePath->getDistance();
+                    nodePath->setPath(path);
+                    nodePath->setCalculated(false);
+                    nodePath->calculateCost();
+                    newLength += (uint64)nodePath->getDistance();
+                    ++redone;
+                }
+            }
+        }));
+    }
+
+    for (auto& calculation : calculations)
+        calculation.wait();
+
+    hasToSave = true;
+    sLog.outString(">> Worked out %u travel node paths again (%llu -> %llu yards); %u found no path and kept theirs.",
+        redone.load(), (unsigned long long)oldLength.load(), (unsigned long long)newLength.load(), kept.load());
+}
+
 void TravelNodeMap::calculateCoverage()
 {
     for (auto& node : m_nodes)

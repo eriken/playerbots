@@ -213,6 +213,11 @@ AiPlayerbot.EnableGreet = 1
 AiPlayerbot.RandomBotShowHelmet = 1
 AiPlayerbot.RandomBotShowCloak = 1
 
+# Work out the walking path of every link between travel nodes again on the current move maps, at the next start,
+# and save it. Do this after the move maps change (such as roads: extract.sh --redo roads mmaps), then set it back to 0.
+# Nodes and links stay as they are; a link that no longer finds a path keeps its old one. Takes a few minutes.
+AiPlayerbot.RepathTravelNodes = 0
+
 # Disable random levels for randombots
 # Every bots started on the specified level and level up by killing mobs.
 AiPlayerbot.DisableRandomLevels = 0

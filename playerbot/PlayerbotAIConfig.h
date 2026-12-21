@@ -244,6 +244,7 @@ public:
     bool randomBotShowHelmet;
     bool randomBotShowCloak;
     bool disableRandomLevels;
+    bool repathTravelNodes;
     bool instantRandomize;
     bool gearscorecheck;
     int32 levelCheck;

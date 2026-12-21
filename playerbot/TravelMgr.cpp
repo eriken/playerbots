@@ -1589,6 +1589,12 @@ void TravelMgr::LoadQuestTravelTable()
 
     sTravelNodeMap.generateAll();
 
+    if (sPlayerbotAIConfig.repathTravelNodes)
+    {
+        sLog.outString("Working out travel node paths again (AiPlayerbot.RepathTravelNodes).");
+        sTravelNodeMap.repathWalkLinks();
+    }
+
     sTravelNodeMap.printMap();
     sTravelNodeMap.printNodeStore();
     sTravelNodeMap.saveNodeStore();
