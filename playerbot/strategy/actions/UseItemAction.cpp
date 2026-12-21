@@ -1027,7 +1027,8 @@ bool UseAction::OpenItem(Player* requester, Item* item)
 
 bool UseQuestItemAction::isUseful()
 {
-    return !bot->IsInCombat() && !bot->IsTaxiFlying();
+    // In combat GetQuestItemUse offers only a Taming Rod on its beast while that beast fights the bot.
+    return !bot->IsTaxiFlying() && (!bot->IsInCombat() || CanUseItemOn::GetQuestItemUse(ai).item);
 }
 
 bool UseQuestItemAction::Execute(Event& event)
@@ -1073,6 +1074,13 @@ bool UseQuestItemAction::Execute(Event& event)
 
     if (!cast)
         return false;
+
+    // A Taming Rod tames its beast when the aura it leaves runs out: stop hitting it (the beast may have attacked first).
+    if (use.unit && sObjectMgr.GetItemRequiredTargetMapBounds(itemId).first != sObjectMgr.GetItemRequiredTargetMapBounds(itemId).second)
+    {
+        bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
+        bot->AttackStop();
+    }
 
     SetDuration(GetDuration() + 2000);
     return true;

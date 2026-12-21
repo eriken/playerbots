@@ -262,6 +262,15 @@ bool PossibleAttackTargetsValue::IsTapped(Unit* target, Player* player)
         if (ai && ai->HasAura("tame beast", target))
             return false;
 
+        // Nor a beast being tamed with a Taming Rod by this bot ("Tame Armored Scorpid" and the like): it is tamed when
+        // the aura runs out, and Ohjosh killed the scorpid before that (2026-12-21).
+        for (auto& holder : target->GetSpellAuraHolderMap())
+        {
+            SpellEntry const* spell = holder.second->GetSpellProto();
+            if (spell && holder.second->GetCasterGuid() == player->GetObjectGuid() && std::string(spell->SpellName[0]).rfind("Tame ", 0) == 0)
+                return false;
+        }
+
         const Creature* creature = dynamic_cast<Creature*>(target);
         if (creature)
         {

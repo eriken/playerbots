@@ -156,6 +156,9 @@ void WorldPacketHandlerStrategy::InitNonCombatTriggers(std::list<TriggerNode*> &
 void WorldPacketHandlerStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 {
     InitNonCombatTriggers(triggers);
+
+    // A Taming Rod on the beast it is for, which attacked first: before fighting it (2026-12-21).
+    triggers.push_back(new TriggerNode("quest item ready", NextAction::array(0, new NextAction("use quest item", ACTION_HIGH + 5), NULL)));
 }
 
 void WorldPacketHandlerStrategy::InitDeadTriggers(std::list<TriggerNode*>& triggers)

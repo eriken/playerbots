@@ -892,8 +892,12 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 
 	Player* bot = ai->GetBot();
 
-	if (!bot->IsInWorld() || bot->IsBeingTeleported() || bot->IsInCombat())
+	if (!bot->IsInWorld() || bot->IsBeingTeleported())
 		return result;
+
+	// In combat only a Taming Rod (an item made for one kind of creature) on its own beast while that beast fights the bot:
+	// an Armored Scorpid attacks first, and Ohjosh then killed every one of them instead of taming it (2026-12-21).
+	const bool inCombat = bot->IsInCombat();
 
 	std::list<Item*> questItems = GetQuestSourceItems(ai);
 
@@ -943,6 +947,12 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 		uint32 targetType = spellInfo->EffectImplicitTargetA[EFFECT_INDEX_0];
 		uint32 secondType = spellInfo->EffectImplicitTargetB[EFFECT_INDEX_0];
 
+		bool picksUnit = targetType == TARGET_UNIT || targetType == TARGET_UNIT_ENEMY;
+		ItemRequiredTargetMapBounds requiredTargets = sObjectMgr.GetItemRequiredTargetMapBounds(proto->ItemId);
+
+		if (inCombat && (!picksUnit || requiredTargets.first == requiredTargets.second))
+			continue;
+
 		if (targetType == TARGET_UNIT_SCRIPT_NEAR_CASTER)
 		{
 			std::vector<int32> scriptEntries = ScriptTargetEntries(ai, proto->ItemId, spellId, SPELL_TARGET_TYPE_CREATURE);
@@ -986,10 +996,7 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 			return result;
 		}
 
-		bool picksUnit = targetType == TARGET_UNIT || targetType == TARGET_UNIT_ENEMY;
-
 		// An item made for one kind of creature, such as a Taming Rod: the nearest such creature in range.
-		ItemRequiredTargetMapBounds requiredTargets = sObjectMgr.GetItemRequiredTargetMapBounds(proto->ItemId);
 		if (picksUnit && requiredTargets.first != requiredTargets.second)
 		{
 			std::vector<int32> targetEntries;
@@ -999,7 +1006,10 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 
 			Unit* unit = NearestNeededUnit(bot, targetEntries, std::min(radius, 30.f), usedTargets, now);
 
-			if (!unit || unit->IsInCombat() || !IsTargetValidForItemUse(proto->ItemId, unit))
+
+			// Not one that fights someone else; one that fights the bot is fine, also when the bot is not in combat yet.
+			if (!unit || (unit->IsInCombat() && unit->GetVictim() != bot) || (inCombat && unit->GetVictim() != bot)
+				|| !IsTargetValidForItemUse(proto->ItemId, unit))
 				continue;
 
 			result.item = item;
