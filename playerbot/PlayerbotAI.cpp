@@ -1855,6 +1855,11 @@ void PlayerbotAI::HandleTeleportAck()
 
     StopMoving();
 
+    // Teleported (home by hearthstone) with broken gear: choose the repairer again from where it lands. Iniand hearthed
+    // to the Sepulcher, with a repairer five yards away, and walked on toward the far one chosen before (2026-12-21).
+    if (!IsRealPlayer() && aiObjectContext->GetValue<bool>("unfit to fight")->Get())
+        sTravelMgr.SetNullTravelTarget(aiObjectContext->GetValue<TravelTarget*>("travel target")->Get());
+
 	if (bot->IsBeingTeleportedNear())
 	{
         if (!bot->GetMotionMaster()->empty())
