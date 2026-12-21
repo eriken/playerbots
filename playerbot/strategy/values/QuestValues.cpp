@@ -1122,7 +1122,7 @@ bool HasClassQuestWorkValue::Calculate()
 			continue;
 
 		Quest const* quest = sObjectMgr.GetQuestTemplate(questId);
-		if (!quest || !quest->GetRequiredClasses())
+		if (!quest || !quest->GetRequiredClasses() || (quest->GetRequiredClasses() & (quest->GetRequiredClasses() - 1)))
 			continue;
 
 		if (bot->CanRewardQuest(quest, false))
@@ -1133,7 +1133,28 @@ bool HasClassQuestWorkValue::Calculate()
 				return true;
 	}
 
-	return false;
+	// A class quest waiting at its giver counts too (2026-12-21): hunters left Training the Beast at the trainer, and
+	// with it Feed Pet and Revive Pet, while their pets went hungry.
+	return !AI_VALUE(std::vector<uint32>, "available class quests").empty();
+}
+
+std::vector<uint32> AvailableClassQuestsValue::Calculate()
+{
+	std::vector<uint32> quests;
+
+	for (auto const& [questId, quest] : sObjectMgr.GetQuestTemplates())
+	{
+		// Open to this class alone: Vile Familiars, open to five, is a starting quest in the Valley of Trials.
+		if (quest->GetRequiredClasses() != bot->getClassMask() || !quest->IsActive())
+			continue;
+
+		if (bot->GetQuestStatus(questId) != QUEST_STATUS_NONE || !bot->CanTakeQuest(quest.get(), false))
+			continue;
+
+		quests.push_back(questId);
+	}
+
+	return quests;
 }
 
 uint8 FreeQuestLogSlotValue::Calculate()

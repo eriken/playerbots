@@ -121,6 +121,14 @@ namespace ai
         virtual bool Calculate() override;
     };
 
+    //Class quests the bot could pick up now (Training the Beast at the hunter trainer): their givers come first too.
+    class AvailableClassQuestsValue : public CalculatedValue<std::vector<uint32>>
+    {
+    public:
+        AvailableClassQuestsValue(PlayerbotAI* ai) : CalculatedValue<std::vector<uint32>>(ai, "available class quests", 30) {}
+        virtual std::vector<uint32> Calculate() override;
+    };
+
     //Free quest log slots
     class FreeQuestLogSlotValue : public Uint8CalculatedValue
     {

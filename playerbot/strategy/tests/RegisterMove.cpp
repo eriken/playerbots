@@ -432,6 +432,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A class quest waiting at its giver comes first too: Training the Beast, which teaches Feed Pet, at Thotar in Razor
+    // Hill, for a hunter questing at the Crossroads (Kronurn left it there for hours).
+    RegisterTest("quest_class_first_pick_up_training_the_beast_6081", {
+        needAlive,
+        "monitor quest active 6081 => pass \"The hunter picked up Training the Beast after <time elapsed>\"",
+        "monitor time > 900 => fail \"The hunter did not pick up Training the Beast, it is at <current position>\"",
+        "require bot is level=16 class=hunter race=orc",
+        "release pet",
+        "accept quest 6062", "complete quest 6062", "reward quest 6062",
+        "accept quest 6083", "complete quest 6083", "reward quest 6083",
+        "accept quest 6082", "complete quest 6082", "reward quest 6082",
+        "nc -bg",
+        "teleport 1;-450;-2650;96;0",
+        "observe"
+    });
+
     // A lone bot does not go into a dungeon to hand in a dungeon quest. Searching for the Lost Satchel is handed in at
     // Maur Grimtotem's body in Ragefire Chasm; until 2026-12-21 the check was the wrong way round, and bots went in
     // alone and died.

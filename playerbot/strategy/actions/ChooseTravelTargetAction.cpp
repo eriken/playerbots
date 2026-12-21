@@ -1580,7 +1580,9 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
             // choice, so a quest giver nearby always came first and brought more ordinary quests.
             if (onlyClassQuest)
             {
-                const bool classQuest = questTemplate->GetRequiredClasses();
+                // Open to one class only: quests for several (Vile Familiars) are ordinary ones.
+                const uint32 classes = questTemplate->GetRequiredClasses();
+                const bool classQuest = classes && !(classes & (classes - 1));
                 if (classMode && !classQuest)
                     continue;
                 if (!classMode && classQuest)
@@ -1591,6 +1593,19 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
             }
 
             destinationFetches.push_back({ flag, questId, 1000 + (bot->GetLevel() * bot->GetLevel()) * 75 });
+        }
+
+        // Givers of class quests the player can pick up now count as class quests as well.
+        if (onlyClassQuest)
+        {
+            std::vector<uint32> available = PAI_VALUE(std::vector<uint32>, "available class quests");
+            if (!available.empty() && !classMode)
+            {
+                destinationFetches.clear();
+                classMode = true;
+            }
+            for (uint32 questId : available)
+                destinationFetches.push_back({ (uint32)TravelDestinationPurpose::QuestGiver, questId, 1000 + (bot->GetLevel() * bot->GetLevel()) * 75 });
         }
     }
 
