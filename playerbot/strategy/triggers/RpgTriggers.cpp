@@ -941,6 +941,18 @@ bool RpgGossipTalkTrigger::IsActive()
     return true;
 }
 
+bool RpgGossipQuestEventTrigger::IsActive()
+{
+    GuidPosition guidP(getGuidP());
+
+    if (!guidP.IsCreature() || !NeedQuestObjectiveValue::NeededGossipEventQuest(bot, guidP.GetEntry()))
+        return false;
+
+    Creature* creature = guidP.GetCreature(bot->GetInstanceId());
+
+    return creature && creature->isGossip();
+}
+
 bool RpgBankDepositTrigger::IsActive()
 {
     GuidPosition guidP(getGuidP());

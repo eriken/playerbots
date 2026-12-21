@@ -7,6 +7,7 @@
 
 #include "playerbot/strategy/values/SharedValueContext.h"
 #include "playerbot/strategy/values/TravelValues.h"
+#include "playerbot/strategy/values/QuestValues.h"
 #include "MotionGenerators/PathFinder.h"
 #include "TravelNode.h"
 #include "PlayerbotAI.h"
@@ -218,6 +219,12 @@ std::string QuestRelationTravelDestination::GetTitle() const {
     return out.str();
 }
 
+bool QuestObjectiveTravelDestination::IsGossipEvent() const
+{
+    auto quest = NeedQuestObjectiveValue::GossipEventQuests().find(GetQuestId());
+    return GetEntry() > 0 && quest != NeedQuestObjectiveValue::GossipEventQuests().end() && quest->second.count(GetEntry());
+}
+
 bool QuestObjectiveTravelDestination::IsPossible(const PlayerTravelInfo& info) const
 {
     if (!info.GetBoolValue2("has strategy", "rpg quest"))
@@ -273,6 +280,9 @@ bool QuestObjectiveTravelDestination::IsPossible(const PlayerTravelInfo& info) c
 #endif
 
         CreatureInfo const* cInfo = GetCreatureInfo();
+
+        if (IsGossipEvent()) //A creature to talk to, not to fight.
+            skipKillableCheck = true;
 
         if (cInfo->NpcFlags & UNIT_NPC_FLAG_VENDOR && GetQuestTemplate()->ReqItemId[GetObjective()])
         {
@@ -391,7 +401,7 @@ bool QuestObjectiveTravelDestination::IsActive(Player* bot, const PlayerTravelIn
     }
 
     if (!skipKillableCheck)
-        skipKillableCheck = ai->CanSpellClick(bot, GetEntry());
+        skipKillableCheck = ai->CanSpellClick(bot, GetEntry()) || IsGossipEvent();
 
     std::vector<std::string> qualifier = { std::to_string(GetQuestTemplate()->GetQuestId()), std::to_string(GetObjective()) };
 

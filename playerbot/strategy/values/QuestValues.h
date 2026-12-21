@@ -211,6 +211,12 @@ namespace ai
         static bool IsNeeded(PlayerbotAI* ai, uint32 questId, uint32 objective, int32 entry);
         static bool HasIncompleteObjective(PlayerbotAI* ai);
         static bool HasQuestWork(PlayerbotAI* ai); //An objective to work on or a finished quest to hand in.
+        // Event quests completed through a creature's gossip, such as Great Bear Spirit: quest -> those creatures.
+        static const std::map<uint32, std::set<uint32>>& GossipEventQuests();
+        // The option in the open gossip menu that leads to the event of this quest, or -1.
+        static int32 GossipOptionToEvent(Player* bot, uint32 questId);
+        // An event quest of the bot's that this creature's gossip completes, or 0.
+        static uint32 NeededGossipEventQuest(Player* bot, uint32 creatureEntry);
         virtual bool Calculate() override;
     };
 

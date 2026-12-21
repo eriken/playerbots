@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "GossipHelloAction.h"
+#include "playerbot/strategy/values/QuestValues.h"
 
 #include "playerbot/ServerFacade.h"
 #include "AI/ScriptDevAI/ScriptDevAIMgr.h"
@@ -53,7 +54,20 @@ bool GossipHelloAction::Execute(Event& event)
             }
         }
 
-        ProcessGossip(requester, guid, -1);
+        // Talking to this creature is a step of one of our quests (Great Bear Spirit): follow its options there.
+        if (uint32 questId = pCreature ? NeedQuestObjectiveValue::NeededGossipEventQuest(bot, pCreature->GetEntry()) : 0)
+        {
+            for (uint32 step = 0; step < 6 && NeedQuestObjectiveValue::NeededGossipEventQuest(bot, pCreature->GetEntry()); ++step)
+            {
+                int32 option = NeedQuestObjectiveValue::GossipOptionToEvent(bot, questId);
+                if (option < 0)
+                    break;
+
+                ProcessGossip(nullptr, guid, option, true);
+            }
+        }
+        else
+            ProcessGossip(requester, guid, -1);
     }
 	else if (text.empty())
 	{
@@ -127,11 +141,11 @@ void GossipHelloAction::TellGossipMenus(Player* requester)
     }
 }
 
-bool GossipHelloAction::ProcessGossip(Player* requester, ObjectGuid creatureGuid, int menuToSelect)
+bool GossipHelloAction::ProcessGossip(Player* requester, ObjectGuid creatureGuid, int menuToSelect, bool silent)
 {
     GossipMenu& menu = bot->GetPlayerMenu()->GetGossipMenu();
 
-    bool noFeedback = (menuToSelect == -1);
+    bool noFeedback = silent || (menuToSelect == -1);
 
     int actualMenuToSelect = menuToSelect;
 

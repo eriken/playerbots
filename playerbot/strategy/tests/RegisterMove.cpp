@@ -334,6 +334,18 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The druid's Great Bear Spirit: the event is a chain of gossip options on the spirit in Moonglade.
+    RegisterTest("quest_event_great_bear_spirit_5930", {
+        needAlive,
+        "monitor quest complete 5930 => pass \"The druid talked to the spirit after <time elapsed>\"",
+        "monitor time > 180 => fail \"The druid did not finish talking to the spirit, it is at <current position>\"",
+        "require bot is level=10 class=druid race=tauren",
+        "nc -bg",
+        "accept quest 5930",
+        "teleport 1;8048;-2290;498;0",
+        "observe"
+    });
+
     // From here the core finds a way around the other side of the hill, a hundred yards back.
     // An orc, as the hearthstone of a tauren leads straight to the destination.
     RegisterTest("movement_no_detour_durotar", {

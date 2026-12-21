@@ -265,6 +265,14 @@ namespace ai
         virtual bool IsActive() override;
     };
 
+    // Talking to this creature completes a step of one of the bot's quests, such as Great Bear Spirit.
+    class RpgGossipQuestEventTrigger : public RpgTrigger
+    {
+    public:
+        RpgGossipQuestEventTrigger(PlayerbotAI* ai, std::string name = "rpg gossip quest event") : RpgTrigger(ai, name) {}
+        virtual bool IsActive() override;
+    };
+
     class RandomJumpTrigger : public Trigger
     {
     public:

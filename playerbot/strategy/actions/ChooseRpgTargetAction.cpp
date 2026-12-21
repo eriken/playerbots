@@ -1,5 +1,6 @@
 
 #include "playerbot/playerbot.h"
+#include "playerbot/strategy/values/QuestValues.h"
 #include "ChooseRpgTargetAction.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/strategy/values/PossibleRpgTargetsValue.h"
@@ -218,7 +219,8 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
             int32 qEntry = guidP.IsGameObject() ? -(int32)guidP.GetEntry() : (int32)guidP.GetEntry();
             travelHasQuest = AI_VALUE2(bool, "can accept quest npc", qEntry)
                 || AI_VALUE2(bool, "can accept quest low level npc", qEntry)
-                || AI_VALUE2(bool, "can turn in quest npc", qEntry);
+                || AI_VALUE2(bool, "can turn in quest npc", qEntry)
+                || (guidP.IsCreature() && NeedQuestObjectiveValue::NeededGossipEventQuest(bot, guidP.GetEntry()));
         }
 
         //A bot that came to this vendor for something, like a reagent for a quest, goes there before it looks around.

@@ -11,8 +11,119 @@
 #include "Grids/GridNotifiers.h"
 #include "Grids/GridNotifiersImpl.h"
 #include "Grids/CellImpl.h"
+#include "DBScripts/ScriptMgr.h"
 
 using namespace ai;
+
+namespace
+{
+	// Gossip scripts that give quest event credit: script id -> quest.
+	std::map<uint32, uint32> GossipCreditScripts()
+	{
+		std::map<uint32, uint32> scripts;
+		std::shared_ptr<ScriptMapMapName> scriptMaps = sScriptMgr.GetScriptMap(SCRIPT_TYPE_GOSSIP);
+		if (!scriptMaps)
+			return scripts;
+
+		for (auto& [scriptId, steps] : scriptMaps->second)
+			for (auto& [delay, step] : steps)
+				if (step && step->command == SCRIPT_COMMAND_QUEST_EXPLORED)
+					scripts[scriptId] = step->questExplored.questId;
+
+		return scripts;
+	}
+
+	bool GossipMenuLeadsTo(uint32 menuId, uint32 questId, const std::map<uint32, uint32>& scripts, uint32 depth)
+	{
+		if (!menuId || depth > 6)
+			return false;
+
+		GossipMenuItemsMapBounds bounds = sObjectMgr.GetGossipMenuItemsMapBounds(menuId);
+		for (auto itr = bounds.first; itr != bounds.second; ++itr)
+		{
+			auto script = scripts.find(itr->second.action_script_id);
+			if (script != scripts.end() && script->second == questId)
+				return true;
+
+			if (itr->second.action_menu_id > 0 && (uint32)itr->second.action_menu_id != menuId &&
+				GossipMenuLeadsTo(itr->second.action_menu_id, questId, scripts, depth + 1))
+				return true;
+		}
+
+		return false;
+	}
+}
+
+const std::map<uint32, std::set<uint32>>& NeedQuestObjectiveValue::GossipEventQuests()
+{
+	static const std::map<uint32, std::set<uint32>> quests = []()
+	{
+		std::map<uint32, std::set<uint32>> found;
+		const std::map<uint32, uint32> scripts = GossipCreditScripts();
+		std::set<uint32> questIds;
+		for (auto& [scriptId, questId] : scripts)
+		{
+			Quest const* quest = sObjectMgr.GetQuestTemplate(questId);
+			if (quest && quest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT))
+				questIds.insert(questId);
+		}
+
+		for (uint32 entry = 0; entry < sCreatureStorage.GetMaxEntry(); ++entry)
+		{
+			CreatureInfo const* info = sCreatureStorage.LookupEntry<CreatureInfo>(entry);
+			if (!info || !info->GossipMenuId)
+				continue;
+
+			for (uint32 questId : questIds)
+				if (GossipMenuLeadsTo(info->GossipMenuId, questId, scripts, 0))
+					found[questId].insert(entry);
+		}
+
+		return found;
+	}();
+
+	return quests;
+}
+
+int32 NeedQuestObjectiveValue::GossipOptionToEvent(Player* bot, uint32 questId)
+{
+	if (!bot->GetPlayerMenu())
+		return -1;
+
+	static const std::map<uint32, uint32> scripts = GossipCreditScripts();
+	GossipMenu& menu = bot->GetPlayerMenu()->GetGossipMenu();
+
+	for (uint32 i = 0; i < menu.MenuItemCount(); ++i)
+	{
+		GossipMenuItemData const* data = menu.GetItemData(i);
+		if (!data)
+			continue;
+
+		auto script = scripts.find(data->m_gAction_script);
+		if (script != scripts.end() && script->second == questId)
+			return i;
+
+		if (data->m_gAction_menu > 0 && GossipMenuLeadsTo(data->m_gAction_menu, questId, scripts, 0))
+			return i;
+	}
+
+	return -1;
+}
+
+uint32 NeedQuestObjectiveValue::NeededGossipEventQuest(Player* bot, uint32 creatureEntry)
+{
+	for (auto& [questId, creatures] : GossipEventQuests())
+	{
+		if (!creatures.count(creatureEntry) || bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
+			continue;
+
+		QuestStatusMap::const_iterator status = bot->getQuestStatusMap().find(questId);
+		if (status != bot->getQuestStatusMap().end() && !status->second.m_explored)
+			return questId;
+	}
+
+	return 0;
+}
 
 
 //What kind of a relation does this entry have with this quest.
@@ -90,6 +201,11 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 					rMap[itr->second.m_uiTargetEntry][questId] |= (uint8)TravelDestinationPurpose::QuestObjective2;
 		}
 	}
+
+	//Event quests completed through a creature's gossip: talking to that creature is the first objective.
+	for (auto& [questId, creatures] : NeedQuestObjectiveValue::GossipEventQuests())
+		for (uint32 entry : creatures)
+			rMap[entry][questId] |= (uint8)TravelDestinationPurpose::QuestObjective1;
 
 	//Hard coded:
 #ifdef MANGOSBOT_TWO
@@ -1157,7 +1273,13 @@ bool NeedQuestObjectiveValue::Calculate()
 	if (reqCount && hasCount < reqCount)
         needCreatures = true;
 
-	return needItems || needCreatures;
+	// An event quest completed through a creature's gossip: talking to it is the first objective.
+	bool needEvent = false;
+	if (objective == 0 && pQuest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) && !questStatus.m_explored &&
+		GossipEventQuests().count(questId))
+		needEvent = true;
+
+	return needItems || needCreatures || needEvent;
 }
 
 bool CanUseItemOn::Calculate()
