@@ -139,6 +139,7 @@ namespace ai
 		virtual std::string GetShortName() const { return ""; };
 	protected:
 		void SetExpireFast() { expireDelay = 60000; } //1 minute
+		void SetExpireShort() { expireDelay = 120000; } //2 minutes
 		void SetCooldownShort() { cooldownDelay = 1000; } //1 second
 		void SetCooldownLong() { cooldownDelay = 300000; } //5 minutes
 		virtual std::vector<std::string> GetTravelConditions() const { return {}; }
@@ -330,7 +331,8 @@ namespace ai
 	{
 	public:
 		GatherTravelDestination() : EntryTravelDestination(TravelDestinationPurpose::GatherFishing, 0) {}
-		GatherTravelDestination(TravelDestinationPurpose purpose, uint32 /*id*/, int32 entry) : EntryTravelDestination(purpose, entry) {}
+		// Fishing stops after 2 minutes instead of 5: enough to keep the skill up, not an afternoon at the pond.
+		GatherTravelDestination(TravelDestinationPurpose purpose, uint32 /*id*/, int32 entry) : EntryTravelDestination(purpose, entry) { if (purpose == TravelDestinationPurpose::GatherFishing) SetExpireShort(); }
 
 		virtual bool IsPossible(const PlayerTravelInfo& info) const override;
 		virtual bool IsActive(Player* bot, const PlayerTravelInfo& info) const override;
