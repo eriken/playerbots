@@ -56,6 +56,14 @@ namespace ai
         std::string GetName() const override { return "npc dead"; }
     };
 
+    // "wears <id>" => the item is worn, bags and quivers included
+    class MonitorWears : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "wears"; }
+    };
+
     // "has item <id>" => checks bot has at least one of item
     class MonitorHasItem : public TestMonitor
     {

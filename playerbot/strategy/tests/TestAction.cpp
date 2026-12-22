@@ -159,6 +159,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorQuestActive>());
     monitors.push_back(std::make_unique<MonitorQuestObjective>());
     monitors.push_back(std::make_unique<MonitorHasItem>());
+    monitors.push_back(std::make_unique<MonitorWears>());
     monitors.push_back(std::make_unique<MonitorOnMap>());
     monitors.push_back(std::make_unique<MonitorHasMount>());
     monitors.push_back(std::make_unique<MonitorHasPet>());

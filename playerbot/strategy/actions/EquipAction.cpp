@@ -294,6 +294,14 @@ void EquipAction::EquipItem(PlayerbotAI* ai, Player* requester, Item* item, bool
         {
             Bag* pBag = (Bag*)&item;
             uint8 newBagSlot = GetSmallestBagSlot(bot);
+
+            // Only one quiver can be worn, so a better one takes its place.
+            if (item->GetProto()->Class == ITEM_CLASS_QUIVER)
+                for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
+                    if (Item* worn = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, bag))
+                        if (worn->GetProto()->Class == ITEM_CLASS_QUIVER)
+                            newBagSlot = bag;
+
             if (newBagSlot > 0)
             {
                 uint16 src = ((bagIndex << 8) | slot);
@@ -402,7 +410,8 @@ bool EquipUpgradesAction::Execute(Event& event)
             const ItemPrototype* itemProto = itemQualifier.GetProto();
             if (itemProto && (itemProto->Class == ItemClass::ITEM_CLASS_WEAPON || 
                               itemProto->Class == ItemClass::ITEM_CLASS_ARMOR ||
-                              itemProto->Class == ItemClass::ITEM_CLASS_CONTAINER))
+                              itemProto->Class == ItemClass::ITEM_CLASS_CONTAINER ||
+                              itemProto->Class == ItemClass::ITEM_CLASS_QUIVER))
             {
                 valid = true;
             }

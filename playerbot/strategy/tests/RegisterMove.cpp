@@ -956,6 +956,27 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A better quiver goes in the place of the one it wears: only one can be worn.
+    RegisterTest("hunter_changes_quiver", {
+        needAlive,
+        "monitor wears 11362 => pass \"The hunter put the better quiver on after <time elapsed>\"",
+        "monitor time > 60 => fail \"The hunter still wears its old quiver\"",
+        "require bot is level=14 class=hunter race=orc",
+        "take ranged",
+        "learn 264",
+        "equip 2507",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "teleport 1;172;-4700;19;0",
+        "do action equip upgrades",
+        "wait 12", // What an item is good for is remembered for ten seconds.
+        "equip 2101",
+        "do action equip upgrades",
+        "wait 12",
+        "give 11362",
+        "do action equip upgrades",
+        "observe"
+    });
+
     // To a trader in the open, 45 yards off: it stops on this side of him, within reach, and doesn't run past.
     RegisterNamedLocation("Flakk", GuidPosition(ObjectGuid(HIGHGUID_UNIT, 3168u, 6381u), WorldPosition(1, 328.7f, -4763.8f, 12.6f)));
     RegisterTest("travel_stops_ahead_of_npc", {

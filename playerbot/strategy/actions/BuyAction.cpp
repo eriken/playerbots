@@ -157,6 +157,10 @@ bool BuyAction::Execute(Event& event)
                     if (usage == ItemUsage::ITEM_USAGE_USE && ItemUsageValue::CurrentStacks(ai, proto) >= 1)
                         break;
 
+                    // One quiver that it couldn't put on is enough: hunters had bought more than twenty (2026-12-22).
+                    if (proto->Class == ITEM_CLASS_QUIVER && ItemUsageValue::CurrentStacks(ai, proto) >= 1)
+                        break;
+
                     // Stop buying reagents/recipes once we have 1 stack
                     if (usage == ItemUsage::ITEM_USAGE_SKILL && ItemUsageValue::CurrentStacks(ai, proto) >= 1)
                         break;

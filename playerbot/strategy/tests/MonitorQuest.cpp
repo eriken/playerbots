@@ -204,6 +204,17 @@ bool MonitorQuestObjective::IsConditionMet(const std::string& monitorStr, Player
 // Format: "has item <itemId> => pass/fail \"message\""
 // True when bot has at least 1 of the item, or with "has item <itemId> < <count>" fewer than that many
 // =====================================================
+bool MonitorWears::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    uint32 const itemId = ExtractLeadingId(monitorStr);
+    for (uint8 slot = EQUIPMENT_SLOT_START; slot < INVENTORY_SLOT_BAG_END; ++slot)
+        if (Item const* item = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+            if (item->GetEntry() == itemId)
+                return true;
+
+    return false;
+}
+
 bool MonitorHasItem::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     uint32 itemId = ExtractLeadingId(monitorStr);
