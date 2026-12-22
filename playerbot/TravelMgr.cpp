@@ -2923,20 +2923,13 @@ void TravelMgr::GetPartitionsLock(bool getLock)
     sTravelMgr.getDestinationVar.notify_one();
 }
 
-bool TravelMgr::IsLocationLevelValid(const WorldPosition& position, const PlayerTravelInfo& info, bool service)
+uint32 TravelMgr::EffectiveLevel(const PlayerTravelInfo& info, bool service)
 {
-    bool canFightElite = info.GetBoolValue("can fight elite");
-    uint32 botLevel = info.GetLevel();
-
-    if (position.getMapId() == 530 && info.GetLevel() < 58) //Outland
-        return false;
-
-    if (position.getMapId() == 571 && info.GetLevel() < 68) //Northrend
-        return false;
+    int32 botLevel = info.GetLevel();
 
     if (info.GetBoolValue("can fight boss"))
         botLevel += 5;
-    else if (canFightElite)
+    else if (info.GetBoolValue("can fight elite"))
         botLevel += 2;
     // A bot that can't fight its equal counts as a few levels lower, and one more for each death. Not for a service:
     // the town around a repairer is no fight, and Iniand (level 17, gear broken, many deaths) counted as level 6, passed
@@ -2946,8 +2939,19 @@ bool TravelMgr::IsLocationLevelValid(const WorldPosition& position, const Player
         botLevel -= (2 + info.GetUint32Value("death count"));
     }
 
-    if (botLevel < 6)
-        botLevel = 6;
+    return std::max(botLevel, 6);
+}
+
+bool TravelMgr::IsLocationLevelValid(const WorldPosition& position, const PlayerTravelInfo& info, bool service)
+{
+    bool canFightElite = info.GetBoolValue("can fight elite");
+    const uint32 botLevel = EffectiveLevel(info, service);
+
+    if (position.getMapId() == 530 && info.GetLevel() < 58) //Outland
+        return false;
+
+    if (position.getMapId() == 571 && info.GetLevel() < 68) //Northrend
+        return false;
 
     uint32 areaLevel = position.getAreaLevel();
 
@@ -3068,16 +3072,18 @@ PartitionedTravelList TravelMgr::GetPartitions(const WorldPosition& center, cons
         MANGOS_ASSERT(!points.empty());
         std::shuffle(points.begin(), points.end(), std::default_random_engine(seed));
 
-        // A class quest goes where its class goes, such as a druid to Moonglade, whatever the zone's level.
+        // A bot up to a class quest's own level goes where it leads, whatever the zone is rated: the druid's Moonkin Stone
+        // (quest level 10) is in Southern Barrens (22). The zone check would hold up 48 class quests like that, and at the
+        // quest's level none of them has creatures around that are too much for the bot (2026-12-22).
         QuestTravelDestination* questDest = dynamic_cast<QuestTravelDestination*>(dest);
         Quest const* destQuest = questDest ? sObjectMgr.GetQuestTemplate(questDest->GetQuestId()) : nullptr;
         const uint32 classes = destQuest ? destQuest->GetRequiredClasses() : 0;
-        const bool classQuest = classes && !(classes & (classes - 1));
+        const bool upToClassQuest = classes && !(classes & (classes - 1)) && (int32)EffectiveLevel(info) >= (int32)destQuest->GetQuestLevel();
 
         for (auto it = points.rbegin(); it != points.rend(); ++it)
         {
             WorldPosition* position = *it;
-            if (!classQuest && !IsLocationLevelValid(*position, info, dynamic_cast<RpgTravelDestination*>(dest) != nullptr))
+            if (!upToClassQuest && !IsLocationLevelValid(*position, info, dynamic_cast<RpgTravelDestination*>(dest) != nullptr))
                 continue;
 
             if (dynamic_cast<RpgTravelDestination*>(dest) && !IsServiceReachable(*position, info))

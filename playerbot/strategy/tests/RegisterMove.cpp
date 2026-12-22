@@ -661,6 +661,29 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Class quests and the zone check, on the rogue's The Shattered Hand (level 13): Tazan is in a part of the Barrens rated
+    // 16. A rogue of 13 is up to the quest and goes there, one of 12 has to wait.
+    RegisterTest("quest_class_zone_up_to_quest_1963", {
+        needAlive,
+        "monitor distance to 1;-1361.8;-3629.8;91.8;0 < 60 => pass \"The rogue went to Tazan after <time elapsed>\"",
+        "monitor time > 300 => fail \"The rogue did not go to Tazan, it is at <current position>\"",
+        "require bot is level=13 class=rogue race=orc",
+        "accept quest 1963",
+        "teleport 1;-450;-2650;96;0",
+        "observe"
+    });
+
+    RegisterTest("quest_class_zone_below_quest_1963", {
+        needAlive,
+        "monitor distance to 1;-1361.8;-3629.8;91.8;0 < 60 => fail \"The rogue went to Tazan below the quest's level, after <time elapsed>\"",
+        "monitor time > 300 => pass \"The rogue left Tazan alone\"",
+        "require bot is level=12 class=rogue race=orc",
+        "nc -grind",
+        "accept quest 1963",
+        "teleport 1;-450;-2650;96;0",
+        "observe"
+    });
+
     // The druid's Body and Heart (Horde): use the Lunardust at the Moonkin Stone, kill the Lunaclaw it brings,
     // then talk to the Lunaclaw Spirit. Starts by the stone, clear of the Thunderheads (level 20) to the south.
     RegisterTest("quest_event_body_and_heart_6002", {

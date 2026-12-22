@@ -484,6 +484,9 @@ namespace ai
 		DestinationList GetDestinations(const PlayerTravelInfo& info, uint32 purposeFlag = (uint32)TravelDestinationPurpose::None, const std::vector<int32>& entries = {}, bool onlyPossible = true, float maxDistance = 10000.0f) const;
 		void GetPartitionsLock(bool getLock = true);
 		// service: a repairer, vendor or the like, judged by the bot's own level (see the definition).
+		// The level a bot counts as: higher if it can take on elites or bosses, lower (and one more per death) if it can't
+		// fight its equal, which does not matter for a service (repairer, vendor).
+		static uint32 EffectiveLevel(const PlayerTravelInfo& info, bool service = false);
 		static bool IsLocationLevelValid(const WorldPosition& position, const PlayerTravelInfo& info, bool service = false);
 		//Whether a bot can get to a npc here and live: not in a battleground, nor next to strong npcs of the other faction.
 		static bool IsServiceReachable(const WorldPosition& position, const PlayerTravelInfo& info);
