@@ -1041,7 +1041,7 @@ void TestRegistry::RegisterMoveTests()
         "learn 1856",
         "take ranged",
         "take ammo",
-        "money 3000",
+        "money 50000",
         "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
         "teleport 1;-455;-2650;96;0",
         "wait 35",
