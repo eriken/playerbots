@@ -56,7 +56,8 @@ namespace
 bool SoloPull::Allowed(PlayerbotAI* ai)
 {
     Player* bot = ai->GetBot();
-    return !bot->GetGroup() && !ai->HasActivePlayerMaster() && !bot->InBattleGround() && !bot->GetMap()->IsDungeon() && !bot->IsInCombat() &&
+    // Not whether it is in combat: a warrior is from Bloodrage alone.
+    return !bot->GetGroup() && !ai->HasActivePlayerMaster() && !bot->InBattleGround() && !bot->GetMap()->IsDungeon() && bot->getAttackers().empty() &&
         !bot->IsInWater() && ai->HasStrategy("solo pull", BotState::BOT_STATE_COMBAT) && ai->HasStrategy("solo pull", BotState::BOT_STATE_NON_COMBAT);
 }
 

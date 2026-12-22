@@ -177,7 +177,7 @@ PullRisk PullRisk::Assess(PlayerbotAI* ai, Unit* target, std::list<Creature*> co
 void FightWatch::Begin(PlayerbotAI* ai, Unit* prey, PullRisk const* pulled, std::string const& note)
 {
     Player* bot = ai->GetBot();
-    if (!sPlayerbotAIConfig.hasLog("fights.csv") || !prey || !prey->IsCreature() || bot->IsInCombat() || bot->GetMap()->IsDungeon())
+    if (!sPlayerbotAIConfig.hasLog("fights.csv") || !prey || !prey->IsCreature() || !bot->getAttackers().empty() || bot->GetMap()->IsDungeon())
         return;
 
     // The same fight, still on its way there.

@@ -13,8 +13,9 @@ namespace ai
         float many = 0.0f;     // chance of more than one
         float weight = 0.0f;   // expected, with one of the bot's level as 1, lower ones less and elites more
 
-        // How much farther off a target may as well be, for a bot alone.
-        float Detour() const { return 60.0f * many; }
+        // How much farther off a target may as well be, for a bot alone. With one extra 5 to 7% of fights killed the bot, without
+        // any 0.4%.
+        float Detour() const { return 25.0f * one + 60.0f * many; }
         // Of fights that brought three extras or more, nearly half killed the bot, one of level 17 by gnolls of level 11
         // (2026-12-22).
         bool TooMany() const { return weight >= 2.0f; }

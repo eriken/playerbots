@@ -1036,7 +1036,7 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("grind_prefers_lone_mob", {
         needAlive,
         "monitor mob 36 is dead => pass \"The bot took the mob by itself first, after <time elapsed>\"",
-        "monitor mob 480 is dead => fail \"The bot went for the group first\"",
+        "monitor mob any 480 is dead => fail \"The bot went for the group first\"",
         "monitor time > 120 => fail \"The bot killed nothing, it is at <current position>\"",
         "require bot is level=14 class=warrior race=orc",
         "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
@@ -1047,6 +1047,8 @@ void TestRegistry::RegisterMoveTests()
         "spawn mob 480 dist=32 toward camp_side level=12 still xp",
         "spawn mob 36 dist=45 toward lone_side level=12 still xp",
         "wait 12", // New spawns don't attack at first.
+        "co -solo pull", // It can draw one out of the group as well.
+        "nc -solo pull",
         "nc +grind",
         "observe"
     });
@@ -1059,7 +1061,7 @@ void TestRegistry::RegisterMoveTests()
         RegisterTest(bow ? "pull_with_bow" : "pull_without_bow", {
             needAlive,
             "monitor mob 36 is dead => pass \"The bot drew the mob out and killed it alone after <time elapsed>\"",
-            "monitor mob 480 is dead => pass \"The bot drew the mob out and killed it alone after <time elapsed>\"",
+            "monitor mob any 480 is dead => pass \"The bot drew the mob out and killed it alone after <time elapsed>\"",
             "monitor value uint8 my attacker count > 1 => fail \"The others came along, at <current position>\"",
             "monitor time > 120 => fail \"The bot killed nothing, it is at <current position>\"",
             "require bot is level=14 class=warrior race=orc",

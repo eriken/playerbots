@@ -299,7 +299,7 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
         if (mindCompany && unit->GetVictim() != bot)
         {
             PullRisk risk = PullRisk::Assess(ai, unit, around);
-            if (risk.many > 0.15f && mayPull)
+            if (risk.one > 0.3f && mayPull)
                 if (SoloPull::Plan plan = SoloPull::Make(ai, unit, around, risk))
                     risk = plan.risk;
             if (risk.TooMany())
