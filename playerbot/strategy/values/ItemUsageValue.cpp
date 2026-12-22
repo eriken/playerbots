@@ -291,6 +291,15 @@ ItemUsage ItemUsageValue::Calculate()
         }
     }
 
+    if (proto->ItemId == FLASH_POWDER && WantsFlashPowder(bot))
+    {
+        const uint32 count = bot->GetItemCount(FLASH_POWDER);
+        if (count < 10)
+            return ItemUsage::ITEM_USAGE_AMMO;
+        if (count <= 40)
+            return ItemUsage::ITEM_USAGE_KEEP;
+    }
+
     if (proto->Class == ITEM_CLASS_REAGENT && SpellsUsingItem(proto->ItemId, bot).size())
     {
         float stacks = CurrentStacks(ai, proto);

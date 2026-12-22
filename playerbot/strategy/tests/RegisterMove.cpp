@@ -1031,6 +1031,41 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A rogue with Vanish and no Flash Powder, at the Crossroads where Hula'mahi sells it: it stocks up. Until 2026-12-22
+    // bots needed none.
+    RegisterTest("rogue_goes_for_flash_powder", {
+        needAlive,
+        "monitor has item 5140 > 9 => pass \"The rogue stocked up on Flash Powder after <time elapsed>\"",
+        "monitor time > 300 => fail \"The rogue has no stock of Flash Powder, it is at <current position>\"",
+        "require bot is level=22 class=rogue race=orc",
+        "learn 1856",
+        "take ranged",
+        "take ammo",
+        "money 3000",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;-455;-2650;96;0",
+        "wait 35",
+        "nc +travel,+rpg",
+        "observe"
+    });
+
+    // Without powder it can't vanish; with one it can, and that one is used up.
+    RegisterTest("rogue_vanish_uses_powder", {
+        needAlive,
+        "require bot is level=22 class=rogue race=orc",
+        "learn 1856",
+        "nc -bg,-travel,-rpg,-wander",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 95 dist=2 level=20 aggro",
+        "wait 2",
+        "do refused action vanish",
+        "give 5140",
+        "monitor has item 5140 < 1 => pass \"The rogue vanished and used up its powder after <time elapsed>\"",
+        "monitor time > 30 => fail \"The rogue still has its powder\"",
+        "do soon action vanish",
+        "observe"
+    });
+
     // The refill came within a second or so: none in a minute, and the hunter fights on in melee, here without a pet.
     RegisterTest("hunter_without_arrows_fights_on", {
         needAlive,

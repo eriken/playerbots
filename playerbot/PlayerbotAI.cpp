@@ -6427,12 +6427,21 @@ bool PlayerbotAI::IsHerb(const GameObject* go)
     return false;
 }
 
+bool PlayerbotAI::PaysReagents(SpellEntry const* spell)
+{
+    for (uint32 i = 0; i < MAX_SPELL_REAGENTS; ++i)
+        if (spell->Reagent[i] == ItemUsageValue::FLASH_POWDER)
+            return true;
+
+    return false;
+}
+
 bool PlayerbotAI::HasSpellItems(uint32 spellId, const Item* castItem) const
 {
     const SpellEntry* spellEntry = sSpellTemplate.LookupEntry<SpellEntry>(spellId);
     if (spellEntry)
     {
-        if (HasCheat(BotCheatMask::item))
+        if (HasCheat(BotCheatMask::item) && !PaysReagents(spellEntry))
         {
             return true;
         }

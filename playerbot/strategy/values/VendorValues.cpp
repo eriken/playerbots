@@ -93,6 +93,20 @@ std::vector<int32> RangedVendorsValue::Calculate()
 
 std::vector<int32> AmmoVendorsValue::Calculate()
 {
+    std::vector<int32> entries = ForWeapon();
+
+    ItemPrototype const* powder = sObjectMgr.GetItemPrototype(ItemUsageValue::FLASH_POWDER);
+    if (powder && ItemUsageValue::WantsFlashPowder(bot) && bot->GetItemCount(powder->ItemId) < 5 &&
+        AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo) >= powder->BuyPrice * 10)
+        for (int32 vendor : GAI_VALUE2(std::list<int32>, "item vendor list", powder->ItemId))
+            if (std::find(entries.begin(), entries.end(), vendor) == entries.end())
+                entries.push_back(vendor);
+
+    return entries;
+}
+
+std::vector<int32> AmmoVendorsValue::ForWeapon()
+{
     std::vector<int32> entries;
     const bool hunter = bot->getClass() == CLASS_HUNTER;
     if (!hunter && bot->getClass() != CLASS_ROGUE && bot->getClass() != CLASS_WARRIOR)

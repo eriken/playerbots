@@ -609,6 +609,8 @@ public:
     std::vector<Aura*> GetAuras(Unit* player, bool allAuras = true, bool positive = false);
 
     bool HasSpellItems(uint32 spellId, const Item* castItem) const;
+    // Spells whose reagents a bot buys and uses up like a player, item cheat or not: Vanish.
+    static bool PaysReagents(SpellEntry const* spell);
     void DurabilityLoss(Item* item, double percent);
 
     virtual bool CanCastSpell(std::string name, Unit* target, uint8 effectMask, Item* itemTarget = nullptr, bool ignoreRange = false, bool ignoreInCombat = false, bool ignoreMount = false, SpellCastResult* checkResult = nullptr);

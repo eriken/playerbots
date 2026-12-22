@@ -5064,11 +5064,10 @@ void PlayerbotFactory::InitReagents()
             items = { 17028, 17029 };
         break;
     case CLASS_ROGUE:
+        // No Flash Powder: that they buy (2026-12-22).
         regCount = 1;
-        if (bot->GetLevel() > 21)
-            items = { 5140 };
         if (bot->GetLevel() > 33)
-            items = { 5140, 5530 };
+            items = { 5530 };
         break;
     }
 
