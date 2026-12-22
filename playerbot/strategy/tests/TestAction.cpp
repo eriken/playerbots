@@ -74,6 +74,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandSickness>());
     commands.push_back(std::make_unique<CommandWound>());
     commands.push_back(std::make_unique<CommandTakePotions>());
+    commands.push_back(std::make_unique<CommandTakeRanged>());
     commands.push_back(std::make_unique<CommandUnlearn>());
     commands.push_back(std::make_unique<CommandSetupMail>());
     commands.push_back(std::make_unique<CommandFollowFocus>());

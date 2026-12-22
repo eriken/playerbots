@@ -1094,6 +1094,14 @@ TestResult CommandUnlearn::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandTakeRanged::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    if (bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_RANGED))
+        bot->DestroyItem(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_RANGED, true);
+    return TestResult::PASS;
+}
+
 TestResult CommandTakePotions::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

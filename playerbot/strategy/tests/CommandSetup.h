@@ -197,6 +197,15 @@ namespace ai
         std::string GetName() const override { return "unlearn"; }
     };
 
+    // take ranged: whatever is in the ranged slot goes.
+    class CommandTakeRanged : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "take ranged"; }
+    };
+
     // take potions: every potion, healthstone and the like in the bags; new test bots come with some.
     class CommandTakePotions : public TestCommand
     {

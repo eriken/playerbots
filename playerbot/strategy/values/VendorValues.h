@@ -47,6 +47,14 @@ namespace ai
 #endif 
     };
 
+    // The vendors who sell a bow, gun or crossbow that a rogue or warrior without one can use and pay for.
+    class RangedVendorsValue : public CalculatedValue<std::vector<int32>>
+    {
+    public:
+        RangedVendorsValue(PlayerbotAI* ai) : CalculatedValue<std::vector<int32>>(ai, "ranged vendors", 30) {}
+        virtual std::vector<int32> Calculate() override;
+    };
+
     class VendorHasUsefulItemValue : public BoolCalculatedValue, public Qualified
     {
     public:

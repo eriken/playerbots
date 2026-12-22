@@ -908,6 +908,27 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // With the skill for bows and no weapon, in the middle of Orgrimmar: to a vendor who sells one, and wear it.
+    RegisterTest("rpg_rogue_buys_a_bow", {
+        needAlive,
+        "require bot is level=15 class=rogue race=orc",
+        "take ranged",
+        "learn 264",
+        "unlearn 266",
+        "unlearn 5011",
+        "monitor has item 2507 > 0 => pass \"The rogue bought a Laminated Recurve Bow after <time elapsed>\"",
+        "monitor has item 11303 > 0 => pass \"The rogue bought a Fine Shortbow after <time elapsed>\"",
+        "monitor has item 11304 > 0 => pass \"The rogue bought a Fine Longbow after <time elapsed>\"",
+        "monitor has item 2511 > 0 => pass \"The rogue bought a Hunter's Boomstick after <time elapsed>\"",
+        "monitor time > 400 => fail \"The rogue bought no bow, it is at <current position>\"",
+        "money 9000",
+        "nc -bg,-travel",
+        "teleport 1;1684;-4455;20;4.7",
+        "wait 35", // What it can pay for is looked up every 30 seconds.
+        "nc +travel",
+        "observe"
+    });
+
     // With money and no potion, next to the auctioneers of Orgrimmar: it has to buy some and fetch them from the mailbox.
     RegisterTest("rpg_buys_potions_at_auction", {
         needAlive,

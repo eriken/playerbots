@@ -713,7 +713,8 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
     //No item equiped
     if (!oldItem)
     {
-        if (shouldEquip)
+        // A plain bow, gun or crossbow has no stats a rogue or warrior cares for, but pulls as well as any (2026-12-22).
+        if (shouldEquip || (shootsOnly && slot == EQUIPMENT_SLOT_RANGED))
             return ItemUsage::ITEM_USAGE_EQUIP;
         else
             return ItemUsage::ITEM_USAGE_BAD_EQUIP;

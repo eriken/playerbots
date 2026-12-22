@@ -1,6 +1,7 @@
 #include "VendorValues.h"
 #include "ItemUsageValue.h"
 #include "BudgetValues.h"
+#include "TrainerValues.h"
 #include "playerbot/PlayerbotAI.h"
 #include "SharedValueContext.h"
 #include "Entities/Pet.h"
@@ -54,6 +55,38 @@ std::list<int32> ItemVendorListValue::Calculate()
 
     for (auto itr = range.first; itr != range.second; ++itr)
         entries.push_back(itr->second);
+
+    return entries;
+}
+
+std::vector<int32> RangedVendorsValue::Calculate()
+{
+    std::vector<int32> entries;
+    if (!IsMeleeShooter(bot))
+        return entries;
+
+    Item const* worn = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_RANGED);
+    if (worn && worn->GetProto()->SubClass != ITEM_SUBCLASS_WEAPON_THROWN)
+        return entries;
+
+    std::set<uint32> kinds;
+    if (bot->HasSpell(264))
+        kinds.insert(ITEM_SUBCLASS_WEAPON_BOW);
+    if (bot->HasSpell(266))
+        kinds.insert(ITEM_SUBCLASS_WEAPON_GUN);
+    if (bot->HasSpell(5011))
+        kinds.insert(ITEM_SUBCLASS_WEAPON_CROSSBOW);
+    if (kinds.empty())
+        return entries;
+
+    const uint32 money = AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::gear);
+    for (auto& [itemId, vendor] : *GAI_VALUE(VendorMap*, "vendor map"))
+    {
+        ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId);
+        if (proto && proto->Class == ITEM_CLASS_WEAPON && kinds.count(proto->SubClass) && proto->BuyPrice <= money &&
+            bot->CanUseItem(proto) == EQUIP_ERR_OK && std::find(entries.begin(), entries.end(), vendor) == entries.end())
+            entries.push_back(vendor);
+    }
 
     return entries;
 }

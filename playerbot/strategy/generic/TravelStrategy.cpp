@@ -84,6 +84,8 @@ void TravelStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
         {"val::should travel named::trainer class","request named travel target::trainer class", 6.89f},      // See isAllowed   25%
         // A rogue or warrior without the skill for any bow, gun or crossbow, when a weapon master is near (2026-12-22).
         {"val::should travel named::trainer ranged","request named travel target::trainer ranged", 6.885f},  //100%
+        // And with the skill but no weapon, to a vendor nearby who sells one.
+        {"val::should travel named::ranged vendor","request named travel target::ranged vendor", 6.884f},    //100%
         //{"val::should travel named::trainer pet","request named travel target::trainer pet", 6.88f},        // 25%
         // Class quests (a druid's Bear Form, a hunter's pet) before errands such as fishing, gathering or grinding.
         {"val::and::{has strategy::rpg quest,has class quest work}","request quest travel target", 6.88f},    //100%
