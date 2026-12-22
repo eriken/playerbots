@@ -713,6 +713,23 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A rogue with throwing knives in hand and a common bow in its bags: it has to put the bow on and part with every knife.
+    RegisterTest("scenario_rogue_prefers_bow_to_throwing_knives", {
+        needAlive,
+        "monitor has item 2947 < 1 => pass \"The rogue took the bow and threw the knives out after <time elapsed>\"",
+        "monitor time > 30 => fail \"The rogue held on to its throwing knives\"",
+        "require bot is level=14 class=rogue race=orc",
+        "learn 264",
+        "equip 2947",
+        "give 2507",
+        "give 2947 fill",
+        "nc -bg,-travel,-rpg,-wander",
+        "teleport 1;172;-4700;19;0",
+        "wait 5",
+        "do action smart destroy item",
+        "observe"
+    });
+
     // The same for a feral druid, who fights as a bear and has to talk to the spirit afterwards.
     RegisterTest("quest_event_body_and_heart_as_bear_6002", {
         needAlive,

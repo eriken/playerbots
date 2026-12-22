@@ -381,7 +381,13 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
         {
             // Thrown weapons are worn, not set as ammo. Judged by the ammo slot, every stack was an upgrade: rogues bought one
             // at each vendor and never threw any out, 18 stacks each, and their bags had no room for loot (2026-12-22).
-            if (proto->Class == ITEM_CLASS_WEAPON && pItem->GetProto()->SubClass == ITEM_SUBCLASS_WEAPON_THROWN)
+            // Rogues don't want any, not even of the kind they still wear.
+            if (proto->Class == ITEM_CLASS_WEAPON && bot->getClass() == CLASS_ROGUE)
+            {
+                if (!proto->SellPrice)
+                    return ItemUsage::ITEM_USAGE_NONE;
+            }
+            else if (proto->Class == ITEM_CLASS_WEAPON && pItem->GetProto()->SubClass == ITEM_SUBCLASS_WEAPON_THROWN)
             {
                 if (proto->ItemLevel > pItem->GetProto()->ItemLevel)
                     return ItemUsage::ITEM_USAGE_EQUIP;
@@ -589,6 +595,11 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
     if (itemProto->InventoryType == INVTYPE_NON_EQUIP)
         return ItemUsage::ITEM_USAGE_NONE;
 
+    // Rogues shoot with a bow, gun or crossbow: throwing weapons are hardly ever worth the slot, let alone the bag space.
+    const bool isRogue = bot->getClass() == CLASS_ROGUE;
+    if (isRogue && itemProto->Class == ITEM_CLASS_WEAPON && itemProto->SubClass == ITEM_SUBCLASS_WEAPON_THROWN)
+        return ItemUsage::ITEM_USAGE_NONE;
+
     uint16 dest;
 
     std::list<Item*> items = AI_VALUE2(std::list<Item*>, "inventory items", chat->formatItem(itemQualifier));
@@ -703,6 +714,10 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
     }
 
     const ItemPrototype* oldItemProto = oldItem->GetProto();
+
+    // What the slot takes besides is a bow, gun or crossbow, and any of those will do.
+    if (isRogue && oldItemProto->Class == ITEM_CLASS_WEAPON && oldItemProto->SubClass == ITEM_SUBCLASS_WEAPON_THROWN)
+        return ItemUsage::ITEM_USAGE_EQUIP;
 
     if(MustEquipForQuest(itemProto, bot) && !MustEquipForQuest(oldItemProto, bot))
         return ItemUsage::ITEM_USAGE_EQUIP;

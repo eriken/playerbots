@@ -4763,7 +4763,7 @@ void PlayerbotFactory::InitAmmo()
         subClass = ITEM_SUBCLASS_ARROW;
         break;
     case ITEM_SUBCLASS_WEAPON_THROWN:
-        if (bot->getClass() != CLASS_HUNTER)
+        if (bot->getClass() == CLASS_WARRIOR) // Rogues are to get a bow, gun or crossbow instead.
         {
             // Worn, so never found in the ammo slot below.
             if (bot->GetItemCount(pItem->GetEntry()) >= pItem->GetProto()->GetMaxStackSize() / 2)
