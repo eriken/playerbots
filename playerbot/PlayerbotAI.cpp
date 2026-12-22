@@ -1232,33 +1232,15 @@ void PlayerbotAI::OnDeath()
                 else
                     out << "\"none\",0,100,";
 
-                std::list<ObjectGuid> targets = AI_VALUE_LAZY(std::list<ObjectGuid>, "all targets");
-
+                // Who else was on the bot when it died, kept by the core: by now they have all left, so asking for
+                // them here always gave none (until 2026-12-22).
                 out << "\"";
-
-                uint32 adds = 0;
-
-                for (auto target : targets)
+                for (std::string other : bot->GetLastDeath().others)
                 {
-                    if (!target.IsCreature())
-                        continue;
-
-                    Unit* unit = GetUnit(target);
-                    if (!unit)
-                        continue;
-
-                    if (unit->GetVictim() != bot)
-                        continue;
-
-                    if (unit == ctarget)
-                        continue;
-
-                    out << unit->GetName() << "(" << unit->GetLevel() << ")";
-
-                    adds++;
+                    std::replace(other.begin(), other.end(), '"', '\'');
+                    out << other;
                 }
-
-                out << "\"," << std::to_string(adds);
+                out << "\"," << bot->GetLastDeath().others.size();
 
                 // Where, and what the bot was out to do (our addition, 2026-12-21): deaths are a measure of how well
                 // the bots get on, and these say which zones and which errands cost lives.
