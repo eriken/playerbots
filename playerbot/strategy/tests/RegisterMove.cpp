@@ -799,6 +799,32 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Down the ramp to the rogue trainers under Darnassus' Cenarion Enclave, and back up. The navigation mesh was cut on the
+    // ramp, so no route led to the trainers: Kittleblezz, a world bot, gave up on the way on 2026-12-22. Tile 27,13
+    // has its own step height for this in mangos-classic's contrib/extractor_scripts/config.json. Without it bots going
+    // down end up on the floor above the trainer; the way up worked before too.
+    RegisterTest("movement_darnassus_down_to_rogue_trainer", {
+        needAlive,
+        "monitor distance to 1;10083.7;2546.9;1295.1;0 < 10 => pass \"The bot got to the rogue trainer after <time elapsed>\"",
+        "monitor time > 240 => fail \"The bot did not get to the rogue trainer, it is at <current position>\"",
+        "require bot is level=15 class=rogue race=gnome",
+        "nc -rpg,-grind,-wander",
+        "teleport 1;9999.1;2327.9;1331.3;0",
+        "set destination 1;10083.7;2546.9;1295.1;0",
+        "observe"
+    });
+
+    RegisterTest("movement_darnassus_up_from_rogue_trainer", {
+        needAlive,
+        "monitor distance to 1;9999.1;2327.9;1331.3;0 < 10 => pass \"The bot got up to the city after <time elapsed>\"",
+        "monitor time > 240 => fail \"The bot did not get up to the city, it is at <current position>\"",
+        "require bot is level=15 class=rogue race=gnome",
+        "nc -rpg,-grind,-wander",
+        "teleport 1;10083.7;2546.9;1295.1;0",
+        "set destination 1;9999.1;2327.9;1331.3;0",
+        "observe"
+    });
+
     //Special movement: transport rides (boats/zeppelins/elevators/trams). One test per ride edge:
     //teleport to one dock, send the bot to the other side, it must wait/board/ride/disembark.
     GenerateTransportTests(100);
