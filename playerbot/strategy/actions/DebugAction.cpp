@@ -234,6 +234,19 @@ bool DebugAction::Execute(Event& event)
 
         std::ostringstream out;
         out << "give " << itemId << ": ";
+        // One already in the bags is put on rather than given again.
+        Item* have = nullptr;
+        for (Item* item : ai->InventoryParseItems(ObjectMgr::GetItemPrototype(itemId) ? ChatHelper::formatItem(ObjectMgr::GetItemPrototype(itemId)) : "", IterateItemsMask::ITERATE_ITEMS_IN_BAGS))
+            have = item;
+
+        if (have && slot >= 0 && slot < EQUIPMENT_SLOT_END)
+        {
+            bot->SwapItem(have->GetPos(), (INVENTORY_SLOT_BAG_0 << 8) | slot);
+            out << "had it in the bags" << (bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot) == have ? ", put on" : ", but could not be put on");
+            ai->TellPlayer(requester, out.str());
+            return true;
+        }
+
         ItemPosCountVec dest;
         if (!ObjectMgr::GetItemPrototype(itemId) || (property && !sItemRandomPropertiesStore.LookupEntry(property)) || slot >= EQUIPMENT_SLOT_END)
             out << "no such item, property or slot";
