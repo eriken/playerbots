@@ -69,6 +69,10 @@ bool CanGetMailValue::Calculate() {
     if (!ai->HasStrategy("rpg vendor", BotState::BOT_STATE_NON_COMBAT))
         return false;
 
+    // Even with full bags: it takes just the potions then. With this left out bots stood at the mailbox for hours.
+    if (AI_VALUE(bool, "potions in mail"))
+        return true;
+
     if (AI_VALUE(bool, "should sell"))
         return false;
 
@@ -105,20 +109,47 @@ bool LeaveForPotionsValue::Calculate()
     return false;
 }
 
+bool PotionsInMailValue::IsPotionMail(Mail const* mail, Player const* bot)
+{
+    for (auto& item : mail->items)
+    {
+        ItemPrototype const* proto = sObjectMgr.GetItemPrototype(item.item_template);
+        if (proto && ItemUsageValue::IsPotion(proto) && ItemUsageValue::IsPotionForLevel(proto, bot->GetLevel()))
+            return true;
+    }
+
+    return false;
+}
+
+uint32 PotionsInMailValue::FreeSlots(Player const* bot)
+{
+    uint32 free = 0;
+    for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+        if (!bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+            ++free;
+
+    for (uint8 slot = INVENTORY_SLOT_BAG_START; slot < INVENTORY_SLOT_BAG_END; ++slot)
+        if (Bag const* bag = (Bag const*)bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+            if (bag->GetProto()->Class == ITEM_CLASS_CONTAINER && bag->GetProto()->SubClass == ITEM_SUBCLASS_CONTAINER)
+                free += bag->GetFreeSlots();
+
+    return free;
+}
+
 bool PotionsInMailValue::Calculate()
 {
+    // Without room for them the bot has to sell first. TakeMailProcessor wants two slots.
+    if (FreeSlots(bot) < 2)
+        return false;
+
     time_t const now = time(nullptr);
     for (PlayerMails::iterator itr = bot->GetMailBegin(); itr != bot->GetMailEnd(); ++itr)
     {
         if ((*itr)->state == MAIL_STATE_DELETED || now < (*itr)->deliver_time)
             continue;
 
-        for (auto& item : (*itr)->items)
-        {
-            ItemPrototype const* proto = sObjectMgr.GetItemPrototype(item.item_template);
-            if (proto && ItemUsageValue::IsPotion(proto) && ItemUsageValue::IsPotionForLevel(proto, bot->GetLevel()))
-                return true;
-        }
+        if (IsPotionMail(*itr, bot))
+            return true;
     }
 
     return false;

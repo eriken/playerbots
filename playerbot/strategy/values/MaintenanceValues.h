@@ -160,6 +160,9 @@ namespace ai
     public:
         PotionsInMailValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "potions in mail", 5) {}
         virtual bool Calculate() override;
+    
+        static bool IsPotionMail(Mail const* mail, Player const* bot);
+        static uint32 FreeSlots(Player const* bot);
     };
 
     // Buying potions and fetching them are one errand: with some in the mail the bot gives up any other trip for the mailbox.
