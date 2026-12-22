@@ -216,6 +216,42 @@ bool DebugAction::Execute(Event& event)
         return HandleHistory(event, requester, text);
     else if (text.find("stuck") == 0)
         return HandleStuck(event, requester, text);
+    else if (text.find("give ") == 0)
+    {
+        // give <item> [<random property>] [<equipment slot>]: puts the item in the bot's bags, or on, such as "give 2632 584 15"
+        // for a Curved Dagger of the Monkey in the main hand. For the console and game masters.
+        if (!isMod)
+            return false;
+
+        uint32 itemId = 0;
+        int32 property = 0, slot = -1;
+        std::istringstream in(text.substr(5));
+        in >> itemId;
+        if (!(in >> property))
+            property = 0;
+        else if (!(in >> slot))
+            slot = -1;
+
+        std::ostringstream out;
+        out << "give " << itemId << ": ";
+        ItemPosCountVec dest;
+        if (!ObjectMgr::GetItemPrototype(itemId) || (property && !sItemRandomPropertiesStore.LookupEntry(property)) || slot >= EQUIPMENT_SLOT_END)
+            out << "no such item, property or slot";
+        else if (bot->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, itemId, 1) != EQUIP_ERR_OK)
+            out << "no room in the bags";
+        else if (Item* item = bot->StoreNewItem(dest, itemId, true, property))
+        {
+            out << "stored";
+            if (slot >= 0)
+            {
+                bot->SwapItem(item->GetPos(), (INVENTORY_SLOT_BAG_0 << 8) | slot);
+                Item* worn = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
+                out << (worn == item ? ", put on" : ", but could not be put on");
+            }
+        }
+        ai->TellPlayer(requester, out.str());
+        return true;
+    }
     else if (text.find("tame") == 0)
     {
         // Every beast in sight, and whether this hunter would tame it, or why not.
