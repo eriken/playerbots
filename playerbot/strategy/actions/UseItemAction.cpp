@@ -202,6 +202,9 @@ bool RequiresItemToUse(const ItemPrototype* itemProto, PlayerbotAI* ai, Player* 
     if (itemsRequired.find(itemProto->ItemId) != itemsRequired.end())
         return true;
 
+    if (ItemUsageValue::IsPotionToOwn(itemProto))
+        return true;
+
     // If item must be equipped
     if (itemProto->InventoryType != INVTYPE_NON_EQUIP)
         return true;
@@ -1242,6 +1245,49 @@ bool UseItemIdAction::Execute(Event& event)
     }
 }
 
+// The potion in the bags that suits what the bot is short of: the smallest that makes up for all of it, or else the biggest.
+uint32 UsePotionAction::GetItemId()
+{
+    const uint32 missing = effect == SPELL_EFFECT_HEAL ? bot->GetMaxHealth() - bot->GetHealth() : bot->GetMaxPower(POWER_MANA) - bot->GetPower(POWER_MANA);
+
+    uint32 best = 0, bestAmount = 0;
+    for (Item* item : AI_VALUE2(std::list<Item*>, "inventory items", getName()))
+    {
+        ItemPrototype const* proto = item->GetProto();
+        if (bot->CanUseItem(proto) != EQUIP_ERR_OK)
+            continue;
+
+        const uint32 amount = GetAmount(proto);
+        const bool better = bestAmount < missing ? amount > bestAmount : (amount >= missing && amount < bestAmount);
+        if (!best || better)
+        {
+            best = proto->ItemId;
+            bestAmount = amount;
+        }
+    }
+
+    return best;
+}
+
+uint32 UsePotionAction::GetAmount(ItemPrototype const* proto) const
+{
+    for (auto const& itemSpell : proto->Spells)
+        if (SpellEntry const* spell = itemSpell.SpellId ? sServerFacade.LookupSpellInfo(itemSpell.SpellId) : nullptr)
+            for (int i = 0; i < MAX_EFFECT_INDEX; ++i)
+                if (spell->Effect[i] == (uint32)effect)
+                    return std::max(0, spell->CalculateSimpleValue(SpellEffectIndex(i))) + spell->EffectDieSides[i] / 2;
+
+    return 0;
+}
+
+// One common enemy left, about to die, and the bot better off than it: keep the potion.
+bool UsePotionAction::IsFightAsGoodAsWon()
+{
+    Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
+    return target && target->IsCreature() && !static_cast<Creature*>(target)->IsElite() && AI_VALUE(uint8, "my attacker count") <= 1 &&
+        target->GetHealthPercent() < 10.0f && target->GetHealthPercent() < bot->GetHealthPercent();
+}
+
 bool UseItemIdAction::isPossible()
 {
     uint32 itemId = GetItemId();
@@ -1257,7 +1303,7 @@ bool UseItemIdAction::isPossible()
     if (HasItemCooldown(itemId))
         return false;
 
-        if (!ai->HasCheat(BotCheatMask::item) && !bot->HasItemCount(itemId, 1))
+    if ((!ai->HasCheat(BotCheatMask::item) || ItemUsageValue::IsPotionToOwn(proto)) && !bot->HasItemCount(itemId, 1))
         return false;
 
 
@@ -1299,7 +1345,13 @@ bool UseItemIdAction::isUseful()
         return false;
     }
 
-    const ItemPrototype* proto = sObjectMgr.GetItemPrototype(GetItemId());
+    // With nothing to use this is impossible, not useless: only then does the engine go on to the alternative, such as from
+    // a healthstone to a healing potion.
+    const uint32 itemId = GetItemId();
+    if (!itemId)
+        return true;
+
+    const ItemPrototype* proto = sObjectMgr.GetItemPrototype(itemId);
     if (proto)
     {
         std::set<uint32>& skipSpells = AI_VALUE(std::set<uint32>&, "skip spells list");

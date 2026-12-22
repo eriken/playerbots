@@ -101,18 +101,9 @@ namespace ai
     public:
         UsePotionAction(PlayerbotAI* ai, std::string name, SpellEffects effect) : UseItemIdAction(ai, name), effect(effect) {}
 
-        bool isUseful() override { return UseItemIdAction::isUseful() && AI_VALUE2(bool, "combat", "self target"); }
+        bool isUseful() override { return UseItemIdAction::isUseful() && AI_VALUE2(bool, "combat", "self target") && !IsFightAsGoodAsWon(); }
 
-        virtual uint32 GetItemId() override
-        {
-            std::list<Item*> items = AI_VALUE2(std::list<Item*>, "inventory items", getName());
-            if (items.empty())
-            {
-                return sRandomItemMgr.GetRandomPotion(bot->GetLevel(), effect);
-            }
-
-            return items.front()->GetProto()->ItemId;
-        }
+        virtual uint32 GetItemId() override;
 
         bool Execute(Event& event) override
         {
@@ -163,6 +154,9 @@ namespace ai
         }
 
     private:
+        uint32 GetAmount(ItemPrototype const* proto) const;
+        bool IsFightAsGoodAsWon();
+
         SpellEffects effect;
     };
 
@@ -202,41 +196,7 @@ namespace ai
         {
             std::list<Item*> items = AI_VALUE2(std::list<Item*>, "inventory items", getName());
             if (items.empty())
-            {
-                const uint32 level = bot->GetLevel();
-                if(level < 12)
-                {
-                    return 5512;
-                }
-                else if(level >= 12 && level < 24)
-                {
-                    return 5511;
-                }
-                else if(level >= 24 && level < 36)
-                {
-                    return 5509;
-                }
-                else if(level >= 36 && level < 48)
-                {
-                    return 5510;
-                }
-                else if(level >= 48 && level < 61)
-                {
-                    return 9421;
-                }
-                else if(level >= 61 && level < 63)
-                {
-                    return 22103;
-                }
-                else if(level >= 63 && level < 71)
-                {
-                    return 36889;
-                }
-                else
-                {
-                    return 36892;
-                }
-            }
+                return 0;
 
             return items.front()->GetProto()->ItemId;
         }
@@ -600,9 +560,10 @@ namespace ai
     public:
         UseDarkRuneAction(PlayerbotAI* ai) : UseItemIdAction(ai, "dark rune") {}
 
-        virtual bool isUseful() override
+        // Impossible rather than useless, so that the engine goes on to the mana potion.
+        virtual bool isPossible() override
         {
-            if(!UseItemIdAction::isUseful())
+            if(!UseItemIdAction::isPossible())
                 return false;
 
 #ifndef MANGOSBOT_ZERO

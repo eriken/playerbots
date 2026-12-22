@@ -381,6 +381,20 @@ TestResult CommandSetupDo::Execute(const std::string& params, Player* bot,
         return TestResult::IMPOSSIBLE;
     }
 
+    // "do refused action <name>" passes if the bot can't do it now.
+    if (params.find("refused action ") == 0)
+    {
+        if (!ai->DoSpecificAction(params.substr(15), Event(), true))
+            return TestResult::PASS;
+
+        message = "Action should not have worked: " + params.substr(15);
+        return TestResult::FAIL;
+    }
+
+    // "do soon action <name>" keeps trying, for a bot that may be in the middle of a spell.
+    if (params.find("soon action ") == 0)
+        return ai->DoSpecificAction(params.substr(12), Event(), true) ? TestResult::PASS : TestResult::PENDING;
+
     // "do action <name>" runs an action that has no chat command.
     if (params.find("action ") == 0)
     {

@@ -846,6 +846,68 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A mage of level 21 has 600 to 850 health: at 65% a Healing Potion (280 to 360) makes up for what is missing, a Lesser
+    // one doesn't, and a Greater one is more than it takes. One of each, so what is gone tells which it drank.
+    RegisterTest("scenario_potion_fits_the_gap", {
+        needAlive,
+        "monitor has item 1710 < 1 => fail \"The bot drank the Greater Healing Potion\"",
+        "monitor has item 858 < 1 => fail \"The bot drank the Lesser Healing Potion\"",
+        "monitor has item 929 < 1 => pass \"The bot drank the Healing Potion after <time elapsed>\"",
+        "monitor time > 20 => fail \"The bot drank nothing\"",
+        "require bot is level=21 class=mage race=undead",
+        "take potions",
+        "give 858",
+        "give 1710",
+        "give 929",
+        "nc -bg,-travel,-rpg,-wander",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 95 dist=2 level=21 aggro",
+        "wait 2",
+        "wound 65",
+        "do soon action healing potion",
+        "observe"
+    });
+
+    // In a fight with a potion of either kind it drinks one, and hurt again right after it can't drink the other: they share a
+    // cooldown of two minutes.
+    RegisterTest("scenario_potion_cooldown", {
+        needAlive,
+        "monitor has item 929 < 1 => fail \"The bot drank a second potion after <time elapsed>\"",
+        "monitor time > 25 => pass \"The bot drank one potion and kept to the cooldown\"",
+        "require bot is level=30 class=warrior race=orc",
+        "take potions",
+        "give 1710",
+        "give 929",
+        "nc -bg,-travel,-rpg,-wander",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 95 dist=2 level=22 aggro",
+        "wait 2",
+        "wound 50",
+        "do soon action healing potion",
+        "wound 50",
+        "do refused action healing potion",
+        "wait 5",
+        "do refused action healing potion",
+        "observe"
+    });
+
+    // Badly hurt in a fight with an empty bag there is nothing to drink; given a potion, it drinks that at once.
+    RegisterTest("scenario_drinks_only_its_own_potion", {
+        needAlive,
+        "require bot is level=30 class=warrior race=orc",
+        "take potions",
+        "nc -bg,-travel,-rpg,-wander",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 95 dist=2 level=22 aggro",
+        "wait 2",
+        "wound 15",
+        "do refused action healing potion",
+        "give 929",
+        "monitor has item 929 < 1 => pass \"The bot drank its own potion after <time elapsed>\"",
+        "monitor time > 40 => fail \"The bot did not drink the potion it was given\"",
+        "observe"
+    });
+
     // With money and no potion, next to the auctioneers of Orgrimmar: it has to buy some and fetch them from the mailbox.
     RegisterTest("rpg_buys_potions_at_auction", {
         needAlive,
