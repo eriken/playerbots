@@ -906,6 +906,7 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
 
     ctx.focusMobEntry = entryId;
     ctx.focusMobGuid = spawned->GetObjectGuid();
+    ctx.spawnedMobs.push_back(spawned->GetObjectGuid());
     ctx.focusMobPassive = true;
 
     // "xp": worth a bot's while, like one that lives there. Spawned ones otherwise give nothing, and bots pass them by.

@@ -45,6 +45,7 @@ namespace ai
         bool tankTargetLogged = false;
         uint32 focusMobEntry;                   
         ObjectGuid focusMobGuid;                
+        std::vector<ObjectGuid> spawnedMobs; // by "spawn mob", gone when the test ends
         bool focusMobKilled;                    
         bool focusMobPassive;                   
         std::vector<ObjectGuid> spawnedBots;    

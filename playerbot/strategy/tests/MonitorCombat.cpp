@@ -51,7 +51,24 @@ bool MonitorCombatMob::IsConditionMet(const std::string& monitorStr, Player* bot
         return false;
 
     std::string entryStr = monitorStr.substr(0, entryEnd);
+
+    // "any": one of them will do.
+    const size_t anyPos = entryStr.find("any ");
+    if (anyPos != std::string::npos)
+        entryStr = entryStr.substr(anyPos + 4);
     uint32 entryId = atoi(entryStr.c_str());
+
+    // Of a kind the test placed itself only those count, not another test's or their corpses.
+    uint32 own = 0, ownDead = 0;
+    for (ObjectGuid guid : ctx.spawnedMobs)
+        if (Creature* mob = guid.GetEntry() == entryId ? bot->GetMap()->GetCreature(guid) : nullptr)
+        {
+            ++own;
+            if (!mob->IsAlive())
+                ++ownDead;
+        }
+    if (own)
+        return anyPos != std::string::npos ? ownDead > 0 : ownDead == own;
 
     // Fast path: if focus mob tracking confirmed this entry dead
     if (ctx.focusMobKilled && ctx.focusMobEntry == entryId)

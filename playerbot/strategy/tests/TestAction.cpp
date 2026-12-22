@@ -1,4 +1,5 @@
 #include "playerbot/playerbot.h"
+#include "Entities/TemporarySpawn.h"
 #include "TestAction.h"
 #include "TestRegistry.h"
 #include "playerbot/PlayerbotAIConfig.h"
@@ -568,6 +569,19 @@ void TestAction::SetResult(TestResult newResult, const std::string& msg)
 
     ctx.result = newResult;
     ctx.resultMessage = msg;
+
+    // Left behind, they joined in the next test on the same spot.
+    if (bot->IsInWorld())
+        for (ObjectGuid guid : ctx.spawnedMobs)
+            if (Creature* mob = bot->GetMap()->GetCreature(guid))
+            {
+                // A summoned creature that is only despawned comes back to life after its respawn time.
+                if (mob->IsTemporarySummon())
+                    static_cast<TemporarySpawn*>(mob)->UnSummon();
+                else
+                    mob->ForcedDespawn();
+            }
+    ctx.spawnedMobs.clear();
 
     if (ctx.spawnRequest)
     {
