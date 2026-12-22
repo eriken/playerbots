@@ -1124,10 +1124,12 @@ bool WorldPosition::setAtWaterSurface()
     if (!isInWater() && !isUnderWater())
         return false;
 
-    float waterLevel = getWaterLevel();
+    float ground = 0.0f;
+    float waterLevel = getTerrain()->GetWaterLevel(coord_x, coord_y, coord_z, &ground);
     if (waterLevel > -100000.0f)
     {
-        coord_z = waterLevel + 0.5f;
+        // Where the feet of a swimmer are; in shallow water, on the ground
+        coord_z = std::max(waterLevel - 1.6f, ground);
         return true;
     }
     return false;

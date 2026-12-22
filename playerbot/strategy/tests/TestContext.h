@@ -35,6 +35,7 @@ namespace ai
         uint32 monitorTime;
         uint32 waitTime;                        
         uint32 undergroundCount;
+        uint32 notSwimmingSince = 0;   // ms, since when the bot has been in deep water without swimming
 
         // Consecutive ticks the "can not reach nodes" monitor saw no pathable node. Right after
         // a teleport the target grid/mmaps may not be loaded yet, so the monitor only fails after

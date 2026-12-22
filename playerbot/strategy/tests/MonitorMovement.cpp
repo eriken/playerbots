@@ -295,6 +295,29 @@ bool MonitorMovementUnderground::IsConditionMet(const std::string& monitorStr, P
     return ctx.undergroundCount > 10;
 }
 
+bool MonitorMovementNotSwimming::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    if (!bot->IsInWorld())
+        return false;
+
+    const float z = bot->GetPositionZ();
+    GridMapLiquidData liquid;
+    const bool deep = bot->GetTerrain()->getLiquidStatus(bot->GetPositionX(), bot->GetPositionY(), z, MAP_LIQUID_TYPE_WATER | MAP_LIQUID_TYPE_OCEAN, &liquid) != LIQUID_MAP_NO_WATER &&
+        liquid.level - liquid.depth_level > 5.0f && z < liquid.level + 5.0f;
+
+    if (!deep || (bot->IsSwimming() && z < liquid.level - 1.0f && z > liquid.depth_level + 1.5f))
+    {
+        ctx.notSwimmingSince = 0;
+        return false;
+    }
+
+    const uint32 now = WorldTimer::getMSTime();
+    if (!ctx.notSwimmingSince)
+        ctx.notSwimmingSince = now;
+
+    return WorldTimer::getMSTimeDiff(ctx.notSwimmingSince, now) > 10 * IN_MILLISECONDS;
+}
+
 bool MonitorMovementCanNotReachNodes::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     if (!bot->IsInWorld())

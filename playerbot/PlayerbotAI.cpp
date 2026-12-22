@@ -9275,6 +9275,11 @@ void PlayerbotAI::StopMoving()
     
     bot->InterruptMoving(true);
 
+#ifdef MANGOSBOT_ZERO
+    // The flags were just cleared, and a bot that stops in deep water still swims
+    bot->UpdateBotSwimming();
+#endif
+
     Position pos = bot->GetPosition();
 
     bool airborne = bot->IsFlying() || bot->IsFreeFlying() || IsJumping() || bot->IsFalling() ||

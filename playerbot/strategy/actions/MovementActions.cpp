@@ -2924,7 +2924,7 @@ bool MovementAction::MoveTo(uint32 mapId, float x, float y, float z, bool idle, 
 
     if (movePosition.getMapId() == endPosition.getMapId() && movePosition.isUnderWater() && !endPosition.isUnderWater()) //Try to swim on the surface.
     {
-        movePosition.setZ(movePosition.getHeight(true));
+        movePosition.setAtWaterSurface();
 
         if (ai->HasStrategy("debug move", BotState::BOT_STATE_NON_COMBAT))
             ai->TellPlayerNoFacing(GetMaster(), "Setting movePosition to water surface.");
@@ -3260,6 +3260,9 @@ bool MovementAction::Follow(Unit* target, float distance)
 
 void MovementAction::UpdateMovementState()
 {
+#ifdef MANGOSBOT_ZERO
+    bot->UpdateBotSwimming();
+#else
     if (bot->IsInWater() || sServerFacade.IsUnderwater(bot))
     {
 		bot->m_movementInfo.AddMovementFlag(MOVEFLAG_SWIMMING);
@@ -3271,7 +3274,6 @@ void MovementAction::UpdateMovementState()
         bot->UpdateSpeed(MOVE_SWIM, true);
     }
 
-#ifndef MANGOSBOT_ZERO
     if (bot->IsFlying())
         bot->UpdateSpeed(MOVE_FLIGHT, true);
 #endif

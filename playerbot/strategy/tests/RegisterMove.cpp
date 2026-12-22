@@ -765,6 +765,28 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Out of the middle of the Loch, from the surface and from the bottom fifty yards down. Bots walked on the water or
+    // on the bottom, and no client was told that they swim (2026-12-22).
+    for (auto const& [name, from] : std::vector<std::pair<std::string, std::string>>{
+        { "movement_swims_on_surface", "0;-5220;-3320;299;1.5" },
+        { "movement_swims_up_from_bottom", "0;-5220;-3320;248;1.5" } })
+    {
+        RegisterTest(name, {
+            "gm visible off",
+            "monitor bot dead => abort \"Bot died test interupted\"",
+            "monitor not swimming => fail \"The bot did not swim, it is at <current position>\"",
+            "monitor straight distance to 0;-5218;-3112;301.2;0 < 15 => pass \"The bot swam ashore after <time elapsed>\"",
+            "monitor time > 150 => fail \"The bot did not get ashore, it is at <current position>\"",
+            "require bot is level=60 race=human",
+            "nc -bg,-rpg,-grind,-wander,-travel",
+            "teleport " + from,
+            "wait 1",
+            "set destination 0;-5218;-3112;301.2;0",
+            "observe",
+            "gm visible on"
+        });
+    }
+
     // The covered bridge on the road to Brill, both ways. Natharo turned back on it and walked through the gully underneath,
     // among its undead (2026-12-22). The deck is at 34, the bottom of the gully at 25.
     for (auto const& [name, from, to] : std::vector<std::tuple<std::string, std::string, std::string>>{

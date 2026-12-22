@@ -53,6 +53,14 @@ namespace ai
         std::string GetName() const override { return "not on map"; }
     };
 
+    // In deep water for ten seconds while walking on it, or on the bottom, or without the clients knowing that it swims.
+    class MonitorMovementNotSwimming : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "not swimming"; }
+    };
+
     class MonitorMovementUnderground : public TestMonitor
     {
     private:
