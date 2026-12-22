@@ -381,6 +381,16 @@ TestResult CommandSetupDo::Execute(const std::string& params, Player* bot,
         return TestResult::IMPOSSIBLE;
     }
 
+    // "do action <name>" runs an action that has no chat command.
+    if (params.find("action ") == 0)
+    {
+        if (ai->DoSpecificAction(params.substr(7), Event(), true))
+            return TestResult::PASS;
+
+        message = "Action failed: " + params.substr(7);
+        return TestResult::IMPOSSIBLE;
+    }
+
     ai->HandleCommand(ChatMsg::CHAT_MSG_WHISPER, params, *bot);
     return TestResult::PASS;
 }

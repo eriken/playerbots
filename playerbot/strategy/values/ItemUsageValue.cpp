@@ -379,6 +379,28 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
         Item* const pItem = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_RANGED);
         if (pItem)
         {
+            // Thrown weapons are worn, not set as ammo. Judged by the ammo slot, every stack was an upgrade: rogues bought one
+            // at each vendor and never threw any out, 18 stacks each, and their bags had no room for loot (2026-12-22).
+            if (proto->Class == ITEM_CLASS_WEAPON && pItem->GetProto()->SubClass == ITEM_SUBCLASS_WEAPON_THROWN)
+            {
+                if (proto->ItemLevel > pItem->GetProto()->ItemLevel)
+                    return ItemUsage::ITEM_USAGE_EQUIP;
+
+                // One spare stack of what it wears, unless its stack refills by itself.
+                if (proto->ItemId == pItem->GetEntry() && !ai->HasCheat(BotCheatMask::item))
+                {
+                    const uint32 spare = bot->GetItemCount(proto->ItemId) - pItem->GetCount();
+                    if (!spare)
+                        return ItemUsage::ITEM_USAGE_AMMO;
+                    if (spare <= proto->GetMaxStackSize())
+                        return ItemUsage::ITEM_USAGE_KEEP;
+                }
+
+                // Vendors don't buy most of them, and no one else would either: not something to carry to the auction house.
+                if (!proto->SellPrice)
+                    return ItemUsage::ITEM_USAGE_NONE;
+            }
+
             uint32 ammoClass = ITEM_CLASS_PROJECTILE;
             uint32 subClass = 0;
 
@@ -390,10 +412,6 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
                 case ITEM_SUBCLASS_WEAPON_BOW:
                 case ITEM_SUBCLASS_WEAPON_CROSSBOW:
                     subClass = ITEM_SUBCLASS_ARROW;
-                    break;
-                case ITEM_SUBCLASS_WEAPON_THROWN:
-                    ammoClass = ITEM_CLASS_WEAPON;
-                    subClass = ITEM_SUBCLASS_WEAPON_THROWN;
                     break;
             }
 

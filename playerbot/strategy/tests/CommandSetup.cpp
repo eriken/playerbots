@@ -293,6 +293,26 @@ TestResult CommandSetupGiveItem::Execute(const std::string& params, Player* bot,
     }  
     
     uint32 itemId = atoi(param.c_str());
+
+    // "give <item> fill": a full stack in every free bag slot.
+    if (ItemPrototype const* proto = param.find(" fill") != std::string::npos ? sObjectMgr.GetItemPrototype(itemId) : nullptr)
+    {
+        uint32 stacks = 0;
+        for (; stacks < 200; ++stacks)
+        {
+            ItemPosCountVec dest;
+            if (bot->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, itemId, proto->GetMaxStackSize()) != EQUIP_ERR_OK)
+                break;
+            bot->StoreNewItem(dest, itemId, true);
+        }
+
+        if (stacks)
+            return TestResult::PASS;
+
+        message = "No room for item: " + param;
+        return TestResult::IMPOSSIBLE;
+    }
+
     if (itemId > 0)
     {
 

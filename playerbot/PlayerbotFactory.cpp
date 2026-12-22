@@ -4765,6 +4765,9 @@ void PlayerbotFactory::InitAmmo()
     case ITEM_SUBCLASS_WEAPON_THROWN:
         if (bot->getClass() != CLASS_HUNTER)
         {
+            // Worn, so never found in the ammo slot below.
+            if (bot->GetItemCount(pItem->GetEntry()) >= pItem->GetProto()->GetMaxStackSize() / 2)
+                return;
             subClass = ITEM_SUBCLASS_THROWN;
             break;
         }

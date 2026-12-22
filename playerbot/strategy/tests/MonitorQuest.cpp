@@ -202,7 +202,7 @@ bool MonitorQuestObjective::IsConditionMet(const std::string& monitorStr, Player
 // =====================================================
 // MonitorHasItem
 // Format: "has item <itemId> => pass/fail \"message\""
-// True when bot has at least 1 of the item
+// True when bot has at least 1 of the item, or with "has item <itemId> < <count>" fewer than that many
 // =====================================================
 bool MonitorHasItem::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
@@ -210,7 +210,12 @@ bool MonitorHasItem::IsConditionMet(const std::string& monitorStr, Player* bot, 
     if (!itemId)
         return false;
 
-    return bot->GetItemCount(itemId, true) > 0;
+    const uint32 count = bot->GetItemCount(itemId, true);
+    const size_t less = monitorStr.find('<');
+    if (less != std::string::npos && less < monitorStr.find("=>"))
+        return count < (uint32)atoi(monitorStr.c_str() + less + 1);
+
+    return count > 0;
 }
 
 // =====================================================

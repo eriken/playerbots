@@ -697,6 +697,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A rogue's bags full of the throwing knives it wears: it has to throw the spare ones out, not keep them as upgrades.
+    // Asks for the clean-up itself, which a bot otherwise does at random, every 100 seconds or so.
+    RegisterTest("scenario_rogue_drops_spare_throwing_knives", {
+        needAlive,
+        "monitor has item 2947 < 401 => pass \"The rogue threw the spare knives out after <time elapsed>\"",
+        "monitor time > 30 => fail \"The rogue kept its bags full of throwing knives\"",
+        "require bot is level=14 class=rogue race=orc",
+        "equip 2947",
+        "give 2947 fill",
+        "nc -bg,-travel,-rpg,-wander",
+        "teleport 1;172;-4700;19;0",
+        "wait 5",
+        "do action smart destroy item",
+        "observe"
+    });
+
     // The same for a feral druid, who fights as a bear and has to talk to the spirit afterwards.
     RegisterTest("quest_event_body_and_heart_as_bear_6002", {
         needAlive,
