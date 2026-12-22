@@ -724,6 +724,20 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A bot keeps the destination it is given. For up to two seconds it could still think it had none, and then choose a trip
+    // of its own (a vendor, the spirit healer) or wait a minute instead (2026-12-22). Chance decides, so run it several times.
+    RegisterTest("movement_keeps_set_destination", {
+        gmInvisible,
+        needAlive,
+        "monitor straight distance to 0;-6255;279;385.4;0 < 8 => pass \"The bot got there after <time elapsed>\"",
+        "monitor time > 45 => fail \"The bot did not go where it was sent, it is at <current position>\"",
+        "require bot is level=1 race=gnome",
+        "teleport coldridge",
+        "set destination 0;-6255;279;385.4;0",
+        "observe",
+        gmVisible
+    });
+
     // The covered bridge on the road to Brill, both ways. Natharo turned back on it and walked through the gully underneath,
     // among its undead (2026-12-22). The deck is at 34, the bottom of the gully at 25.
     for (auto const& [name, from, to] : std::vector<std::tuple<std::string, std::string, std::string>>{

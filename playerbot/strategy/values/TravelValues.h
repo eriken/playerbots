@@ -138,6 +138,11 @@ namespace ai
     public:
         TravelTargetActiveValue(PlayerbotAI* ai, std::string name = "travel target active", int checkInterval = 5) : BoolCalculatedValue(ai, name, checkInterval) {};
 
+        // Never from the cache: a bot that had just been given a destination could think for two more seconds that it had none,
+        // and chose a trip of its own instead, or gave up travelling for a minute (2026-12-22).
+        virtual bool Get() override { return Calculate(); }
+        virtual bool LazyGet() override { return Calculate(); }
+
         virtual bool Calculate() override;
     };
 
