@@ -929,6 +929,21 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // To a trader in the open, 45 yards off: it stops on this side of him, within reach, and doesn't run past.
+    RegisterNamedLocation("Flakk", GuidPosition(ObjectGuid(HIGHGUID_UNIT, 3168u, 6381u), WorldPosition(1, 328.7f, -4763.8f, 12.6f)));
+    RegisterTest("travel_stops_ahead_of_npc", {
+        needAlive,
+        "monitor stopped ahead of 328.7 -4763.8 from 290 -4738 => pass \"The bot stopped in front of the trader after <time elapsed>\"",
+        "monitor stopped past 328.7 -4763.8 from 290 -4738 => fail \"The bot stopped past the trader, at <current position>\"",
+        "monitor time > 60 => fail \"The bot did not reach the trader, it is at <current position>\"",
+        "require bot is level=12 class=warrior race=orc",
+        "nc -bg,-rpg,-grind,-wander",
+        "teleport 1;290;-4738;11;0",
+        "wait 3",
+        "set destination Flakk nonforced",
+        "observe"
+    });
+
     // With money and no potion, next to the auctioneers of Orgrimmar: it has to buy some and fetch them from the mailbox.
     RegisterTest("rpg_buys_potions_at_auction", {
         needAlive,

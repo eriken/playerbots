@@ -32,6 +32,8 @@ namespace ai
 
         static bool WanderOnDeck(PlayerbotAI* ai, GenericTransport* transport);
     protected:
+        // Where on its own way to someone the bot can stop and talk: the first point within reach and in sight.
+        bool FindTalkPoint(const WorldPosition& target, WorldPosition& point);
         bool ChaseTo(WorldObject *obj, float distance = 0.0f, float angle = 0.0f);
         bool MoveNear(uint32 mapId, float x, float y, float z, float distance = sPlayerbotAIConfig.contactDistance);
         bool FlyDirect(const WorldPosition &startPosition,  const WorldPosition &endPosition , WorldPosition& movePosition, TravelPath movePath);

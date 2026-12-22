@@ -247,6 +247,23 @@ bool MonitorHasPet::IsConditionMet(const std::string& monitorStr, Player* bot, T
 // MonitorHasAura
 // Format: "has aura <spellId> => pass/fail \"message\""
 // =====================================================
+bool MonitorStopped::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    float x, y, fromX, fromY;
+    const size_t ahead = monitorStr.find("ahead of ");
+    const size_t past = monitorStr.find("past ");
+    const size_t start = ahead != std::string::npos ? ahead + 9 : past != std::string::npos ? past + 5 : std::string::npos;
+    if (start == std::string::npos || sscanf(monitorStr.c_str() + start, "%f %f from %f %f", &x, &y, &fromX, &fromY) != 4)
+        return false;
+
+    const float botX = bot->GetPositionX() - x, botY = bot->GetPositionY() - y;
+    if (bot->IsMoving() || std::hypot(botX, botY) > INTERACTION_DISTANCE + 1.0f)
+        return false;
+
+    const bool onNearSide = botX * (fromX - x) + botY * (fromY - y) > 0;
+    return onNearSide == (ahead != std::string::npos);
+}
+
 bool MonitorKnows::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     uint32 spellId = ExtractLeadingId(monitorStr);

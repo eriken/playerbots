@@ -96,6 +96,15 @@ namespace ai
         std::string GetName() const override { return "pet fed"; }
     };
 
+    // "stopped ahead of <x> <y> from <x> <y>" => standing within reach of the first point, on the side of the second.
+    // "stopped past <x> <y> from <x> <y>" => the same on the far side.
+    class MonitorStopped : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "stopped"; }
+    };
+
     // "knows <spellId>" => the bot has learned the spell
     class MonitorKnows : public TestMonitor
     {

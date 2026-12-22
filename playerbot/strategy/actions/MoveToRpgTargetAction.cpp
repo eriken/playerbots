@@ -154,14 +154,24 @@ bool MoveToRpgTargetAction::Execute(Event& event)
     else
         angle = 2 * M_PI * urand(0, 100) / 100.0; //A circle around the target.
 
-    x += cos(angle) * INTERACTION_DISTANCE * distance;
-    y += sin(angle) * INTERACTION_DISTANCE * distance;
+    WorldPosition talkPoint;
+    if (!(unit && unit->IsMoving()) && FindTalkPoint(WorldPosition(wo), talkPoint))
+    {
+        x = talkPoint.getX();
+        y = talkPoint.getY();
+        z = talkPoint.getZ();
+    }
+    else
+    {
+        x += cos(angle) * INTERACTION_DISTANCE * distance;
+        y += sin(angle) * INTERACTION_DISTANCE * distance;
+    }
 
     WorldPosition movePos(mapId, x, y, z);
     
     if (movePos.distance(bot) < sPlayerbotAIConfig.sightDistance)
     {
-        if (!movePos.ClosestCorrectPoint(5.0f, 5.0f, bot->GetInstanceId()) || abs(movePos.getZ()- z) > 10.0f)
+        if (!movePos.ClosestCorrectPoint(5.0f, 5.0f, bot->GetInstanceId()) || abs(movePos.getZ()- wo->GetPositionZ()) > 10.0f)
         {
             ai->TellDebug(GetMaster(), "Can not path to desired location around " + chat->formatWorldobject(guidP.GetWorldObject(bot->GetInstanceId())) + " trying again later.", "debug move");
 

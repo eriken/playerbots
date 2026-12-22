@@ -154,8 +154,23 @@ bool MoveToTravelTargetAction::Execute(Event& event)
         float angle = 2 * M_PI * urand(0, 100) / 100.0;
         float mod = urand(50, 100) / 100.0;
 
-        x += cos(angle) * maxDistance * mod;
-        y += sin(angle) * maxDistance * mod;
+        // Someone to talk to: stop in front of them, not at any point around them, which was past them half the time.
+        const uint32 noTalk = (uint32)TravelDestinationPurpose::QuestAllObjective | (uint32)TravelDestinationPurpose::Grind |
+            (uint32)TravelDestinationPurpose::Boss | (uint32)TravelDestinationPurpose::Explore | (uint32)TravelDestinationPurpose::GatherSkinning |
+            (uint32)TravelDestinationPurpose::GatherMining | (uint32)TravelDestinationPurpose::GatherHerbalism | (uint32)TravelDestinationPurpose::GatherFishing;
+
+        WorldPosition talkPoint;
+        if (target->GetDestination()->GetEntry() && !((uint32)target->GetDestination()->GetPurpose() & noTalk) && FindTalkPoint(location, talkPoint))
+        {
+            x = talkPoint.getX();
+            y = talkPoint.getY();
+            z = talkPoint.getZ();
+        }
+        else
+        {
+            x += cos(angle) * maxDistance * mod;
+            y += sin(angle) * maxDistance * mod;
+        }
 
         if (ai->HasStrategy("debug move", BotState::BOT_STATE_NON_COMBAT))
         {

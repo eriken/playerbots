@@ -2214,6 +2214,62 @@ bool MovementAction::MoveTo2(const WorldPosition& endPos, bool idle, bool react,
     return true;
 }
 
+bool MovementAction::FindTalkPoint(const WorldPosition& target, WorldPosition& point)
+{
+    if (bot->GetMapId() != target.getMapId() || bot->GetTransport())
+        return false;
+
+    const std::vector<WorldPosition> path = WorldPosition(bot).getPathTo(target, bot);
+    if (path.size() < 2 || path.back().distance(target) > INTERACTION_DISTANCE)
+        return false;
+
+    auto inSight = [&](float x, float y, float z)
+    {
+        return bot->GetMap()->IsInLineOfSight(target.getX(), target.getY(), target.getZ() + 2.0f, x, y, z + 2.0f, true);
+    };
+
+    // Each bot keeps its own distance and side, so that they don't all stand on one spot, and it doesn't change on the way.
+    const uint32 number = bot->GetGUIDLow();
+    const float reach = 2.5f + (number % 16) * 0.1f;
+    const float side = (int32(number / 16 % 9) - 4) * M_PI_F / 36;
+
+    point = path.back();
+    bool found = false;
+    for (size_t i = 1; i < path.size() && !found; ++i)
+    {
+        const WorldPosition& from = path[i - 1];
+        const WorldPosition& to = path[i];
+        const uint32 steps = std::max(1u, uint32(from.distance(to) * 2));
+        for (uint32 step = 0; step <= steps && !found; ++step)
+        {
+            const float part = float(step) / steps;
+            const float x = from.getX() + (to.getX() - from.getX()) * part;
+            const float y = from.getY() + (to.getY() - from.getY()) * part;
+            const float z = from.getZ() + (to.getZ() - from.getZ()) * part;
+            const WorldPosition here(target.getMapId(), x, y, z);
+            if (here.distance(target) <= reach && inSight(x, y, z))
+            {
+                point = here;
+                found = true;
+            }
+        }
+    }
+
+    if (!found) // Someone behind a counter: as near as the way goes.
+        return true;
+
+    const float angle = std::atan2(point.getY() - target.getY(), point.getX() - target.getX()) + side;
+    const float distance = std::hypot(point.getX() - target.getX(), point.getY() - target.getY());
+    float x = target.getX() + std::cos(angle) * distance;
+    float y = target.getY() + std::sin(angle) * distance;
+    float z = point.getZ();
+    bot->UpdateAllowedPositionZ(x, y, z);
+    if (std::abs(z - point.getZ()) < 1.0f && inSight(x, y, z))
+        point = WorldPosition(target.getMapId(), x, y, z);
+
+    return true;
+}
+
 bool MovementAction::MoveTo(uint32 mapId, float x, float y, float z, bool idle, bool react, bool noPath, bool ignoreEnemyTargets)
 {
     if (IsRiding(ai))

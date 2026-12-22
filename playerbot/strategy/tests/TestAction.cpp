@@ -165,6 +165,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorHasAura>());
     monitors.push_back(std::make_unique<MonitorPetFed>());
     monitors.push_back(std::make_unique<MonitorKnows>());
+    monitors.push_back(std::make_unique<MonitorStopped>());
     monitors.push_back(std::make_unique<MonitorSpawnOnMap>());
     monitors.push_back(std::make_unique<MonitorSpawnAlive>());
     monitors.push_back(std::make_unique<MonitorSpawnResurrected>());
