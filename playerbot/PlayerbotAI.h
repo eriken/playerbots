@@ -14,6 +14,7 @@
 #include <functional>
 #include "strategy/IterateItemsMask.h"
 #include "RandomPlayerbotMgr.h"
+#include "strategy/values/PullRiskValue.h"
 
 class Player;
 class PlayerbotMgr;
@@ -661,6 +662,7 @@ public:
     std::vector<Bag*> GetEquippedQuivers();
     std::vector<Item*> GetInventoryAndEquippedItems();
     std::vector<Item*> GetInventoryItems();
+    ai::FightWatch& GetFightWatch() { return fightWatch; }
     uint32 GetInventoryItemsCountWithId(uint32 itemId);
     bool HasItemInInventory(uint32 itemId);
     bool HasNotFullStacksInBagsForLootItems(LootItemList &questLootItemList);
@@ -818,6 +820,7 @@ private:
     bool CountProgressKill(ObjectGuid guid);
 
 protected:
+    ai::FightWatch fightWatch;
 	Player* bot;
 	Player* master;
 	uint32 accountId;
