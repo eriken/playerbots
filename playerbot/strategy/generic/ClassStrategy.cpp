@@ -57,6 +57,11 @@ void ClassStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
         "very often",
         NextAction::array(0, new NextAction("check mount state", ACTION_IDLE), new NextAction("check values", ACTION_IDLE), NULL)));
 
+    // Above all travel, fights and errands.
+    triggers.push_back(new TriggerNode(
+        "val::should wait out sickness",
+        NextAction::array(0, new NextAction("wait out sickness", ACTION_MOVE + 9), NULL)));
+
     // Broken gear: home by hearthstone to repair, rather than walk among enemies to the nearest repairer.
     triggers.push_back(new TriggerNode(
         "val::should hearth to repair",

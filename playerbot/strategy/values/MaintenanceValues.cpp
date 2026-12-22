@@ -109,6 +109,12 @@ bool ShouldGetMailValue::Calculate() {
 
     return false;
 }
+bool ShouldWaitOutSicknessValue::Calculate()
+{
+    return bot->IsAlive() && !bot->IsInCombat() && !bot->InBattleGround() && !ai->HasActivePlayerMaster()
+        && ai->HasAura(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS, bot);
+}
+
 bool ShouldHearthToRepairValue::Calculate()
 {
     if (bot->IsInCombat() || !bot->IsAlive() || !AI_VALUE(bool, "unfit to fight"))

@@ -4126,6 +4126,29 @@ bool FleeAction::Execute(Event& event)
     return Flee(ai->GetUnit(AI_VALUE(ObjectGuid, "current target")));
 }
 
+bool WaitOutSicknessAction::Execute(Event& event)
+{
+    // Standing still is the point here, so it must not count as being stuck.
+    RESET_AI_VALUE(WorldPosition, "current position");
+    RESET_AI_VALUE(uint32, "progress");
+
+    // Further off than this it was not a fight that led it away: it waits where it is.
+    const float maxDistance = 200.0f;
+    WorldSafeLocsEntry const* grave = bot->GetMap()->GetGraveyardManager().GetClosestGraveYard(
+        bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(), bot->GetMapId(), bot->GetTeam());
+    if (grave && grave->map_id == bot->GetMapId())
+    {
+        const float distance = bot->GetDistance(grave->x, grave->y, grave->z);
+        if (distance > INTERACTION_DISTANCE * 3 && distance < maxDistance && MoveTo(grave->map_id, grave->x, grave->y, grave->z))
+            return true;
+    }
+
+    if (bot->IsMoving())
+        ai->StopMoving();
+
+    return true;
+}
+
 bool RunToRepairAction::Execute(Event& event)
 {
     if (bot->IsMoving() && !bot->GetVictim())

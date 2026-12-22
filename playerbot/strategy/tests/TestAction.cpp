@@ -71,6 +71,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandReleasePet>());
     commands.push_back(std::make_unique<CommandLearn>());
     commands.push_back(std::make_unique<CommandTalents>());
+    commands.push_back(std::make_unique<CommandSickness>());
     commands.push_back(std::make_unique<CommandSetupMail>());
     commands.push_back(std::make_unique<CommandFollowFocus>());
     commands.push_back(std::make_unique<CommandKillFocus>());

@@ -313,6 +313,33 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Sick from the spirit healer of Lakeshire: the bot has to stay with it, and to move on once it is well again.
+    // It starts thirty yards off, as if a fight had led it away.
+    RegisterNamedLocation("Lakeshire graveyard", GuidPosition(ObjectGuid(), WorldPosition(0, -9403.25f, -2037.69f, 58.37f)));
+    RegisterTest("scenario_resurrection_sickness_waits", {
+        gmInvisible,
+        needAlive,
+        "monitor distance to Lakeshire graveyard > 60 => fail \"The bot went off while still sick, after <time elapsed>\"",
+        "monitor time > 120 => pass \"The bot stayed, it is at <current position>\"",
+        "require bot is level=20 class=warrior faction=alliance",
+        "teleport 0;-9375;-2030;60;0",
+        "sickness",
+        "observe",
+        gmVisible
+    });
+
+    RegisterTest("scenario_resurrection_sickness_over", {
+        gmInvisible,
+        needAlive,
+        "monitor distance to Lakeshire graveyard > 60 => pass \"The bot moved on after <time elapsed>\"",
+        "monitor time > 240 => fail \"The bot never moved on, it is at <current position>\"",
+        "require bot is level=20 class=warrior faction=alliance",
+        "teleport 0;-9375;-2030;60;0",
+        "sickness 30",
+        "observe",
+        gmVisible
+    });
+
     // A seller of Coarse Thread stands thirty yards away. The quest lacks nothing else.
     RegisterNamedLocation("Abigail Shiel", GuidPosition(ObjectGuid(HIGHGUID_UNIT, 2118u, 28471u), WorldPosition(0, 2259.73f, 275.57f, 34.86f)));
     RegisterTest("scenario_buy_quest_item_with_mail_waiting", {

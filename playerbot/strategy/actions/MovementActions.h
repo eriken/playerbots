@@ -110,6 +110,14 @@ namespace ai
         float distance;
     };
 
+    // Stays by the spirit healer until the resurrection sickness is over. Back to it, if a fight led the bot away.
+    class WaitOutSicknessAction : public MovementAction
+    {
+    public:
+        WaitOutSicknessAction(PlayerbotAI* ai) : MovementAction(ai, "wait out sickness") {}
+        virtual bool Execute(Event& event) override;
+    };
+
     // Breaks off a fight the bot is unfit for, and runs on towards the repairer it was going to.
     class RunToRepairAction : public MovementAction
     {

@@ -71,6 +71,15 @@ namespace ai
         virtual bool Calculate() override;
     };
 
+    // Brought back by a spirit healer, with a quarter of its strength left for up to ten minutes: wait for it to pass.
+    // Bots walked off at once and died to creatures well below them, which began the sickness again (2026-12-22).
+    class ShouldWaitOutSicknessValue : public BoolCalculatedValue
+    {
+    public:
+        ShouldWaitOutSicknessValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "should wait out sickness", 2) {}
+        virtual bool Calculate() override;
+    };
+
     // Unfit to fight, out of combat, with the hearthstone ready and home far away: go home to repair. Iniand (level 17)
     // walked to the nearest repairer with broken gear, inside Moonbrook among Defias, and died 73 times (2026-12-21).
     class ShouldHearthToRepairValue : public BoolCalculatedValue

@@ -170,6 +170,15 @@ namespace ai
         std::string GetName() const override { return "learn"; }
     };
 
+    // sickness [<seconds>]: resurrection sickness, as from a spirit healer. Ten minutes of it unless told otherwise.
+    class CommandSickness : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "sickness"; }
+    };
+
     // talents <tab>: puts the talent points into the first row of that tab (0-2), and picks the strategies again.
     class CommandTalents : public TestCommand
     {

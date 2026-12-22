@@ -1054,6 +1054,25 @@ TestResult CommandLearn::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandSickness::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    bot->CastSpell(bot, SPELL_ID_PASSIVE_RESURRECTION_SICKNESS, TRIGGERED_OLD_TRIGGERED);
+    SpellAuraHolder* sickness = bot->GetSpellAuraHolder(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS);
+    if (!sickness)
+    {
+        message = "sickness: the bot didn't get it";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    if (int const seconds = std::atoi(params.c_str()))
+    {
+        sickness->SetAuraDuration(seconds * IN_MILLISECONDS);
+        sickness->UpdateAuraDuration();
+    }
+    return TestResult::PASS;
+}
+
 TestResult CommandTalents::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
