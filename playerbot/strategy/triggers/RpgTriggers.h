@@ -200,6 +200,14 @@ namespace ai
         virtual bool IsActive() override;
     };
 
+    // The object to use a quest's item on is near, but not near enough.
+    class QuestItemObjectNearTrigger : public Trigger
+    {
+    public:
+        QuestItemObjectNearTrigger(PlayerbotAI* ai, std::string name = "quest item object near") : Trigger(ai, name, 2) {}
+        virtual bool IsActive() override;
+    };
+
     class RpgAIChatTrigger : public RpgTrigger
     {
     public:

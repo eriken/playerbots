@@ -126,6 +126,65 @@ const std::map<uint32, std::set<uint32>>& NeedQuestObjectiveValue::FocusEventQue
 	return quests;
 }
 
+const std::map<uint32, std::map<uint32, NeedQuestObjectiveValue::FetchedItem>>& NeedQuestObjectiveValue::FetchQuests()
+{
+	static const std::map<uint32, std::map<uint32, FetchedItem>> quests = []()
+	{
+		std::map<uint32, std::map<uint32, FetchedItem>> found;
+		for (auto& [questId, questPtr] : sObjectMgr.GetQuestTemplates())
+		{
+			Quest const* quest = questPtr.get();
+			if (quest->ReqCreatureOrGOId[3] || quest->ReqItemId[3])
+				continue;
+
+			for (uint32 objective = 0; objective < 3; objective++)
+			{
+				const uint32 itemId = quest->ReqSourceId[objective];
+				if (!itemId || itemId == quest->GetSrcItemId() || !quest->ReqCreatureOrGOId[objective] || !quest->ReqSpell[objective])
+					continue;
+
+				std::list<int32> sources = GAI_VALUE2(std::list<int32>, "item drop list", itemId);
+				if (!sources.empty())
+					found[questId][objective] = { itemId, std::set<int32>(sources.begin(), sources.end()) };
+			}
+		}
+
+		return found;
+	}();
+
+	return quests;
+}
+
+NeedQuestObjectiveValue::FetchedItem const* NeedQuestObjectiveValue::ItemToFetch(Player* bot, uint32 questId, uint32 objective)
+{
+	auto quest = FetchQuests().find(questId);
+	if (quest == FetchQuests().end())
+		return nullptr;
+
+	auto item = quest->second.find(objective);
+	if (item == quest->second.end() || bot->HasItemCount(item->second.itemId, 1))
+		return nullptr;
+
+	Quest const* questTemplate = sObjectMgr.GetQuestTemplate(questId);
+	auto status = bot->getQuestStatusMap().find(questId);
+	if (status == bot->getQuestStatusMap().end() || status->second.m_status != QUEST_STATUS_INCOMPLETE ||
+		status->second.m_creatureOrGOcount[objective] >= questTemplate->ReqCreatureOrGOCount[objective])
+		return nullptr;
+
+	return &item->second;
+}
+
+bool NeedQuestObjectiveValue::IsFetchedItem(uint32 questId, uint32 itemId)
+{
+	auto quest = FetchQuests().find(questId);
+	if (quest != FetchQuests().end())
+		for (auto& [objective, item] : quest->second)
+			if (item.itemId == itemId)
+				return true;
+
+	return false;
+}
+
 int32 NeedQuestObjectiveValue::GossipOptionToEvent(Player* bot, uint32 questId)
 {
 	if (!bot->GetPlayerMenu())
@@ -252,6 +311,12 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 	for (auto& [questId, objects] : NeedQuestObjectiveValue::FocusEventQuests())
 		for (uint32 entry : objects)
 			rMap[-(int32)entry][questId] |= (uint8)TravelDestinationPurpose::QuestObjective3;
+
+	//Items to fetch before they can be used at another objective: what drops them is the fourth objective.
+	for (auto& [questId, objectives] : NeedQuestObjectiveValue::FetchQuests())
+		for (auto& [objective, item] : objectives)
+			for (int32 entry : item.sources)
+				rMap[entry][questId] |= (uint8)TravelDestinationPurpose::QuestObjective4;
 
 	//Hard coded:
 #ifdef MANGOSBOT_TWO
@@ -513,6 +578,14 @@ std::list<GuidPosition> ActiveQuestObjectivesValue::Calculate()
 					continue;
 			}
 
+			// Not yet to where a fetched item is used, nor any longer to what drops it.
+			if (NeedQuestObjectiveValue::ItemToFetch(bot, questId, objective))
+				continue;
+
+			if (objective == 3 && NeedQuestObjectiveValue::FetchQuests().count(questId) &&
+				!AI_VALUE2(bool, "need quest objective", std::to_string(questId) + "," + std::to_string(objective)))
+				continue;
+
 			auto q = questMap.find(questId);
 
 			if (q == questMap.end())
@@ -554,6 +627,16 @@ bool NeedQuestObjectiveValue::IsNeeded(PlayerbotAI* ai, uint32 questId, uint32 o
 	if (questStatus.m_status != QUEST_STATUS_INCOMPLETE)
 		return false;
 
+	// What drops an item to fetch, until the bot has it. The place to use it only after that.
+	if (objective == 3)
+		for (uint32 other = 0; other < 3; other++)
+			if (FetchedItem const* item = ItemToFetch(ai->GetBot(), questId, other))
+				if (item->sources.count(entry))
+					return true;
+
+	if (ItemToFetch(ai->GetBot(), questId, objective))
+		return false;
+
 	int32 reqEntry = quest->ReqCreatureOrGOId[objective];
 	uint32 reqCount = quest->ReqCreatureOrGOCount[objective];
 
@@ -584,7 +667,7 @@ bool CanUseItemOn::IsQuestItemForEntry(PlayerbotAI* ai, uint32 itemId, int32 ent
 		if (!quest || !quest->IsActive() || questStatusData.m_status != QUEST_STATUS_INCOMPLETE)
 			continue;
 
-		if (quest->GetSrcItemId() != itemId)
+		if (quest->GetSrcItemId() != itemId && !NeedQuestObjectiveValue::IsFetchedItem(questId, itemId))
 			continue;
 
 		for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; objective++)
@@ -607,20 +690,29 @@ std::list<Item*> CanUseItemOn::GetQuestSourceItems(PlayerbotAI* ai)
 
 		Quest const* quest = sObjectMgr.GetQuestTemplate(questId);
 
-		if (!quest || !quest->IsActive() || !quest->GetSrcItemId())
+		if (!quest || !quest->IsActive())
 			continue;
 
-		if (!itemIds.insert(quest->GetSrcItemId()).second)
-			continue;
+		std::vector<uint32> questItems = { quest->GetSrcItemId() };
+		auto fetched = NeedQuestObjectiveValue::FetchQuests().find(questId);
+		if (fetched != NeedQuestObjectiveValue::FetchQuests().end())
+			for (auto& [objective, fetchedItem] : fetched->second)
+				questItems.push_back(fetchedItem.itemId);
 
-		Item* item = ai->GetBot()->GetItemByEntry(quest->GetSrcItemId());
+		for (uint32 itemId : questItems)
+		{
+			if (!itemId || !itemIds.insert(itemId).second)
+				continue;
 
-		// Not one with no charges left (a used-up Taming Rod): the quest log cleanup drops its quest.
-		if (item && item->GetProto()->Spells[0].SpellCharges > 0 && item->GetSpellCharges(0) == 0)
-			continue;
+			Item* item = ai->GetBot()->GetItemByEntry(itemId);
 
-		if (item && ai->GetBot()->CanUseItem(item->GetProto()) == EQUIP_ERR_OK)
-			sourceItems.push_back(item);
+			// Not one with no charges left (a used-up Taming Rod): the quest log cleanup drops its quest.
+			if (item && item->GetProto()->Spells[0].SpellCharges > 0 && item->GetSpellCharges(0) == 0)
+				continue;
+
+			if (item && ai->GetBot()->CanUseItem(item->GetProto()) == EQUIP_ERR_OK)
+				sourceItems.push_back(item);
+		}
 	}
 
 	return sourceItems;
@@ -682,7 +774,7 @@ namespace
 			if (!quest || !quest->IsActive() || questStatusData.m_status != QUEST_STATUS_INCOMPLETE)
 				continue;
 
-			if (quest->GetSrcItemId() != itemId)
+			if (quest->GetSrcItemId() != itemId && !NeedQuestObjectiveValue::IsFetchedItem(questId, itemId))
 				continue;
 
 			for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; objective++)
@@ -985,15 +1077,21 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 			for (int32 entry : ScriptTargetEntries(ai, proto->ItemId, spellId, SPELL_TARGET_TYPE_GAMEOBJECT))
 				objectEntries.push_back(entry);
 
-			GameObject* object = NearestNeededGameObject(bot, objectEntries, radius);
+			// Also one a short walk away: a bot sent to Marla's Grave stopped short of the 5 yards the item reaches.
+			GameObject* object = NearestNeededGameObject(bot, objectEntries, std::max(radius, 30.f));
 
 			if (!object)
 				continue;
 
+			result.tooFar = bot->GetDistance(object) > radius;
+
 			auto used = usedTargets.find(object->GetObjectGuid());
 
 			if (used != usedTargets.end() && used->second > now)
+			{
+				result.tooFar = false;
 				continue;
+			}
 
 			result.item = item;
 			result.gameObject = object;
@@ -1423,8 +1521,13 @@ bool NeedQuestObjectiveValue::Calculate()
 	reqCount = pQuest->ReqCreatureOrGOCount[objective];
 	hasCount = questStatus.m_creatureOrGOcount[objective];
 
-	if (reqCount && hasCount < reqCount)
+	if (reqCount && hasCount < reqCount && !ItemToFetch(bot, questId, objective))
         needCreatures = true;
+
+	if (objective == 3)
+		for (uint32 other = 0; other < 3; other++)
+			if (ItemToFetch(bot, questId, other))
+				needCreatures = true;
 
 	// An event quest done by using its start item on a creature, such as Taming the Beast: that creature is
 	// the second objective in the "entry quest relation" map, wanted until the event has happened.

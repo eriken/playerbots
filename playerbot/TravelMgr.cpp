@@ -416,6 +416,11 @@ bool QuestObjectiveTravelDestination::IsActive(Player* bot, const PlayerTravelIn
     if (!AI_VALUE2(bool, "group or", "following party,need quest objective::" + Qualified::MultiQualify(qualifier, ","))) //Noone needs the quest objective.
         return false;
 
+    // Of several items to fetch, only what drops one that is still missing.
+    if (GetObjective() == 3 && NeedQuestObjectiveValue::FetchQuests().count(GetQuestId()) && !bot->GetGroup() &&
+        !NeedQuestObjectiveValue::IsNeeded(ai, GetQuestId(), GetObjective(), GetEntry()))
+        return false;
+
     WorldPosition botPos(bot);
 
     if (!skipKillableCheck && GetEntry() > 0 && !IsOut(botPos))

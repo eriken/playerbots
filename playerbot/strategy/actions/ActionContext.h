@@ -370,6 +370,7 @@ namespace ai
 
             creators["use id"] = [](PlayerbotAI* ai) { return new UseItemIdAction(ai); };
             creators["use quest item"] = [](PlayerbotAI* ai) { return new UseQuestItemAction(ai); };
+            creators["reach quest item object"] = [](PlayerbotAI* ai) { return new ReachQuestItemObjectAction(ai); };
             creators["move to"] = [](PlayerbotAI* ai) { return new MoveToAction(ai); };
 
             // Dungeon Actions

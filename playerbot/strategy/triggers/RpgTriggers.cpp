@@ -621,7 +621,13 @@ bool RpgQuestUseTrigger::IsActive()
 
 bool QuestItemReadyTrigger::IsActive()
 {
-    return CanUseItemOn::GetQuestItemUse(ai).item != nullptr;
+    CanUseItemOn::ItemUse use = CanUseItemOn::GetQuestItemUse(ai);
+    return use.item && !use.tooFar;
+}
+
+bool QuestItemObjectNearTrigger::IsActive()
+{
+    return !bot->IsTaxiFlying() && CanUseItemOn::GetQuestItemUse(ai).tooFar;
 }
 
 bool RpgAIChatTrigger::IsActive()

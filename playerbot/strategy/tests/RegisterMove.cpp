@@ -724,6 +724,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Marla's Last Wish: kill Samuel Fipps for his remains, then bury them at Marla's Grave. Starts at the grave, where
+    // Natharo went over and over without the remains and gained no level in 21 hours (2026-12-22).
+    // Samuel Fipps comes back only every five minutes and other bots want him too, so the test brings its own.
+    RegisterTest("quest_fetch_item_first_6395", {
+        needAlive,
+        "monitor quest complete 6395 => pass \"The remains were buried after <time elapsed>\"",
+        "monitor time > 600 => fail \"The remains weren't buried, the bot is at <current position>\"",
+        "require bot is level=8 class=mage race=undead",
+        "nc -bg",
+        "accept quest 6395",
+        "teleport 0;1983;1380;63.5;0",
+        "spawn mob 1919 dist=5",
+        "teleport 0;1870;1622;95;0",
+        "observe"
+    });
+
     // A rogue's bags full of the throwing knives it wears: it has to throw the spare ones out, not keep them as upgrades.
     // Asks for the clean-up itself, which a bot otherwise does at random, every 100 seconds or so.
     RegisterTest("scenario_rogue_drops_spare_throwing_knives", {

@@ -7,6 +7,7 @@
 #include "MountValues.h"
 #include "BudgetValues.h"
 #include "GuildValues.h"
+#include "QuestValues.h"
 
 #include "playerbot/RandomItemMgr.h"
 #include "playerbot/ServerFacade.h"
@@ -948,6 +949,9 @@ bool ItemUsageValue::IsNeededForQuest(Player* player, uint32 itemId, bool ignore
         QuestStatusData& qData = player->getQuestStatusMap()[quest->GetQuestId()];
         if (qData.m_status != QUEST_STATUS_INCOMPLETE)
             continue;
+
+        if (NeedQuestObjectiveValue::IsFetchedItem(entry, itemId) && (ignoreInventory || !player->HasItemCount(itemId, 1)))
+            return true;
 
         for (int i = 0; i < 4; i++)
         {

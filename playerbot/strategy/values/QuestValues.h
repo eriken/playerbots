@@ -234,6 +234,18 @@ namespace ai
         // Event quests done by using their start item at an object, such as Body and Heart at a Moonkin Stone:
         // quest -> the objects (spell focus) where the item works.
         static const std::map<uint32, std::set<uint32>>& FocusEventQuests();
+        // An objective to use an item at that has to be fetched first: Samuel's Remains, from Samuel Fipps, for Marla's Grave.
+        struct FetchedItem
+        {
+            uint32 itemId = 0;
+            std::set<int32> sources; // What drops it. Travelled to as the fourth objective, which these quests leave free.
+        };
+        // Quest -> objective -> the item to fetch for it.
+        static const std::map<uint32, std::map<uint32, FetchedItem>>& FetchQuests();
+        // The item this objective still waits for, or nullptr.
+        static FetchedItem const* ItemToFetch(Player* bot, uint32 questId, uint32 objective);
+        // Whether the item is one of those, for this quest.
+        static bool IsFetchedItem(uint32 questId, uint32 itemId);
         // A creature the bot still has to use an event quest's start item on (a Taming Rod on its beast): not to be killed.
         static bool IsStartItemTarget(Player* bot, uint32 entry);
         // An event quest of the bot's that this creature's gossip completes, or 0.
@@ -250,6 +262,7 @@ namespace ai
             Item* item = nullptr;
             Unit* unit = nullptr;
             GameObject* gameObject = nullptr;
+            bool tooFar = false; // The object is near, but the bot has to walk up to it before the item reaches it.
         };
 
         CanUseItemOn(PlayerbotAI* ai) : BoolCalculatedValue(ai, "can use item on"), Qualified() {}

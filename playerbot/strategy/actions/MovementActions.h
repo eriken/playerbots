@@ -110,6 +110,18 @@ namespace ai
         float distance;
     };
 
+    // Walks up to the object a quest's item is to be used on.
+    class ReachQuestItemObjectAction : public MovementAction
+    {
+    public:
+        ReachQuestItemObjectAction(PlayerbotAI* ai) : MovementAction(ai, "reach quest item object") {}
+        virtual bool Execute(Event& event) override;
+
+    private:
+        ObjectGuid object;
+        time_t since = 0;
+    };
+
     // Stays by the spirit healer until the resurrection sickness is over. Back to it, if a fight led the bot away.
     class WaitOutSicknessAction : public MovementAction
     {

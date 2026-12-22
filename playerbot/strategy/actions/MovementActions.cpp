@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "MovementActions.h"
+#include "playerbot/strategy/values/QuestValues.h"
 #include "MotionGenerators/MotionMaster.h"
 #include "MotionGenerators/MovementGenerator.h"
 #include "playerbot/FleeManager.h"
@@ -4124,6 +4125,31 @@ bool MovementAction::GeneratePathAvoidingHazards(std::vector<WorldPosition>& mov
 bool FleeAction::Execute(Event& event)
 {
     return Flee(ai->GetUnit(AI_VALUE(ObjectGuid, "current target")));
+}
+
+bool ReachQuestItemObjectAction::Execute(Event& event)
+{
+    CanUseItemOn::ItemUse use = CanUseItemOn::GetQuestItemUse(ai);
+    if (!use.gameObject || !use.tooFar)
+        return false;
+
+    const time_t now = time(nullptr);
+    if (object != use.gameObject->GetObjectGuid() || now - since > 120)
+    {
+        object = use.gameObject->GetObjectGuid();
+        since = now;
+    }
+
+    // It can't be walked up to from here: leave it alone for a while.
+    if (now - since > 40)
+    {
+        std::map<ObjectGuid, time_t> usedTargets = context->GetValue<std::map<ObjectGuid, time_t>>("quest item used targets")->Get();
+        usedTargets[object] = now + 120;
+        context->GetValue<std::map<ObjectGuid, time_t>>("quest item used targets")->Set(usedTargets);
+        return false;
+    }
+
+    return MoveNear(use.gameObject, 1.0f);
 }
 
 bool WaitOutSicknessAction::Execute(Event& event)
