@@ -1552,7 +1552,13 @@ TravelPath MovementAction::ResolveMovePath(const WorldPosition& startPosition, c
     {
         std::vector<WorldPosition> path = startPosition.getPathTo(endPosition, bot); //Navemesh pathfinding only.
 
-        outMovePath.addPath(path);
+        // Without a route we get only the start back. A bot that followed that "arrived" on the spot, over and over.
+        if (path.size() > 1)
+            outMovePath.addPath(path);
+        else if (bot->IsInWater() && endPosition.isInWater() && startPosition.IsInLineOfSight(endPosition, 0.5f, UnitPhaseMask(bot)))
+            outMovePath.addPoint(endPosition); // The mesh has holes in lakes, but a swimmer needs no ground.
+        else
+            return outMovePath;
     }
 
     if (!lastMove.lastPath.empty() && !outMovePath.empty() && lastMove.lastPath.getBack().distance(endPosition) <= outMovePath.getBack().distance(endPosition))
@@ -4326,14 +4332,24 @@ bool MoveToLootAction::Execute(Event& event)
         ai->TellPlayerNoFacing(GetMaster(), out);
     }
 
+    bool move;
     if (sServerFacade.IsWithinLOSInMap(bot, wo))
     {
-        bool move = MoveNear(wo, sPlayerbotAIConfig.contactDistance);
-        WaitForReach(bot->GetDistance(wo));
-        return move;
+        move = MoveNear(wo, sPlayerbotAIConfig.contactDistance);
+        if (move)
+            WaitForReach(bot->GetDistance(wo));
+    }
+    else
+        move = MoveTo(WorldPosition(wo));
+
+    // No way there: leave it, or the bot goes on trying and does nothing else.
+    if (!move && ai->CanMove() && bot->GetDistance(wo) > INTERACTION_DISTANCE && WorldPosition(bot).getPathTo(WorldPosition(wo), bot).size() < 2)
+    {
+        AI_VALUE(LootObjectStack*, "available loot")->GiveUp(loot.guid);
+        SET_AI_VALUE(LootObject, "loot target", LootObject());
     }
 
-    return MoveTo(WorldPosition(wo));
+    return move;
 }
 
 bool MoveOutOfEnemyContactAction::Execute(Event& event)

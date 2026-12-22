@@ -53,6 +53,7 @@ namespace ai
     public:
         bool Add(ObjectGuid guid);
         void Remove(ObjectGuid guid);
+        void GiveUp(ObjectGuid guid); // Out of reach: not added again for five minutes
         void Clear();
         bool CanLoot(float maxDistance);
         LootObject GetLoot(float maxDistance = 0);
@@ -63,6 +64,7 @@ namespace ai
     private:
         Player* bot;
         LootTargetList availableLoot;
+        std::map<ObjectGuid, time_t> outOfReach;
     };
 
 };

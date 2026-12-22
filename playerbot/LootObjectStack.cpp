@@ -336,6 +336,15 @@ bool LootObject::IsLootPossible(Player* bot)
 
 bool LootObjectStack::Add(ObjectGuid guid)
 {
+    auto const given = outOfReach.find(guid);
+    if (given != outOfReach.end())
+    {
+        if (given->second > time(0))
+            return false;
+
+        outOfReach.erase(given);
+    }
+
     if (!availableLoot.insert(guid).second)
         return false;
 
@@ -354,6 +363,16 @@ void LootObjectStack::Remove(ObjectGuid guid)
     LootTargetList::iterator i = availableLoot.find(guid);
     if (i != availableLoot.end())
         availableLoot.erase(i);
+}
+
+void LootObjectStack::GiveUp(ObjectGuid guid)
+{
+    time_t const now = time(0);
+    for (auto i = outOfReach.begin(); i != outOfReach.end();)
+        i = i->second <= now ? outOfReach.erase(i) : std::next(i);
+
+    outOfReach[guid] = now + 5 * MINUTE;
+    Remove(guid);
 }
 
 void LootObjectStack::Clear()
