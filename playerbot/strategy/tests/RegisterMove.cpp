@@ -724,6 +724,31 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The covered bridge on the road to Brill, both ways. Natharo turned back on it and walked through the gully underneath,
+    // among its undead (2026-12-22). The deck is at 34, the bottom of the gully at 25.
+    for (auto const& [name, from, to] : std::vector<std::tuple<std::string, std::string, std::string>>{
+        { "movement_bridge_to_brill", "0;2195.8;1063.7;30;4.7", "0;2278;296;35.5;0" },
+        { "movement_bridge_from_brill", "0;2259;533;34.5;1.8", "0;2195.8;1063.7;30;0" },  // not from the town, whose trainers it would visit
+        // Planning anew at the bridge's southern end, as after a fight: that is where a bot turned round.
+        { "movement_bridge_end_from_brill", "0;2233.1;610.9;34.2;2.2", "0;2195.8;1063.7;30;0" },
+        { "movement_bridge_end_to_brill", "0;2243.7;596.4;34.2;5.4", "0;2278;296;35.5;0" } })
+    {
+        RegisterTest(name, {
+            "gm visible off",
+            "monitor bot dead => abort \"Bot died test interupted\"",
+            "monitor straight distance to 0;2215.5;635.2;25.4;0 < 7 => fail \"The bot went under the bridge after <time elapsed>\"",
+            "monitor straight distance to " + to + " < 25 => pass \"The bot got across after <time elapsed>\"",
+            "monitor time > 240 => fail \"The bot did not get across, it is at <current position>\"",
+            "require bot is level=60 race=undead",
+            "nc -bg,-rpg,-grind,-wander,-travel",   // no trips of its own; "set destination" lets it travel to that one place
+            "teleport " + from,
+            "wait 3",
+            "set destination " + to,
+            "observe",
+            "gm visible on"
+        });
+    }
+
     // Marla's Last Wish: kill Samuel Fipps for his remains, then bury them at Marla's Grave. Starts at the grave, where
     // Natharo went over and over without the remains and gained no level in 21 hours (2026-12-22).
     // Samuel Fipps comes back only every five minutes and other bots want him too, so the test brings its own.

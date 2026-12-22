@@ -1710,7 +1710,7 @@ TravelNode* TravelNodeMap::getNode(WorldPosition pos, std::vector<WorldPosition>
     return NULL;
 }
 
-TravelNodeRoute TravelNodeMap::getRoute(TravelNode* start, TravelNode* goal, Unit* unit)
+TravelNodeRoute TravelNodeMap::getRoute(TravelNode* start, TravelNode* goal, Unit* unit, float* cost)
 {
     float unitSpeed = unit ? unit->GetSpeed(MOVE_RUN) : 7.0f;
 
@@ -1870,6 +1870,9 @@ TravelNodeRoute TravelNodeMap::getRoute(TravelNode* start, TravelNode* goal, Uni
 
         if (currentNode->dataNode == goal)
         {
+            if (cost)
+                *cost = currentNode->m_g;
+
             TravelNodeStub* parent = currentNode->parent;
 
             std::vector<TravelNode*> path;
@@ -1961,10 +1964,33 @@ TravelNodeRoute TravelNodeMap::getRoute(WorldPosition startPos, WorldPosition en
 
     std::vector<TravelNode*> badStartNodes, badEndNodes;
 
+    float const unitSpeed = unit ? unit->GetSpeed(MOVE_RUN) : 7.0f;
+
     //Cycle over the combinations of these 5 nodes.
     for (auto& endNode : endNodes)
     {
         endPath.clear();
+
+        // The start node that makes the whole trip shortest goes first, not the nearest one: that can lie behind the bot.
+        // South of Brill's bridge the nearest is across the gully, and a bot on its way to Brill turned back into it.
+        if (!transportEntry && startNodes.size() > 1)
+        {
+            std::unordered_map<TravelNode*, float> tripTime;
+            for (auto& startNode : startNodes)
+            {
+                float time = startNode->getPosition()->distance(startPos) / unitSpeed;
+                if (startNode != endNode)
+                {
+                    float routeTime = 0.0f;
+                    TravelNodeRoute route = getRoute(startNode, endNode, unit, &routeTime);
+                    time = route.isEmpty() ? FLT_MAX : time + routeTime;
+                    route.cleanTempNodes();
+                }
+                tripTime[startNode] = time;
+            }
+            std::stable_sort(startNodes.begin(), startNodes.end(), [&tripTime](TravelNode* i, TravelNode* j) { return tripTime[i] < tripTime[j]; });
+        }
+
         for (auto& startNode : startNodes)
         {
             if (std::find(badStartNodes.begin(), badStartNodes.end(), startNode) != badStartNodes.end())

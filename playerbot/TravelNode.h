@@ -384,7 +384,8 @@ namespace ai
         TravelNode* getRandomNode(WorldPosition pos) { std::vector<TravelNode*> rNodes = getNodes(pos); if (rNodes.empty()) return nullptr; return  rNodes[urand(0, rNodes.size() - 1)]; }
 
         //Finds the best nodePath between two nodes
-        TravelNodeRoute getRoute(TravelNode* start, TravelNode* goal, Unit* unit = nullptr);
+        // cost: gets the seconds the route takes, with what the search charges for a hearthstone or teleport.
+        TravelNodeRoute getRoute(TravelNode* start, TravelNode* goal, Unit* unit = nullptr, float* cost = nullptr);
 
         //Find the best node between two positions
         TravelNodeRoute getRoute(WorldPosition startPos, WorldPosition endPos, std::vector<WorldPosition>& startPath, std::vector<WorldPosition>& endPath, Unit* unit = nullptr);
