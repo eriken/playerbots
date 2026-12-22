@@ -85,6 +85,13 @@ bool TrainerAction::Iterate(Player* requester, Creature* creature, TrainerSpellA
     for (auto& [id, lesson] : trainer_spells)
         if (!IsMeleeShooter(bot) || !IsThrownLesson(lesson.spell))
             lessons.emplace_back(id, &lesson);
+
+    // The oldest lessons first, and the cheapest of those: the money may not do for all.
+    std::stable_sort(lessons.begin(), lessons.end(), [](auto& a, auto& b)
+    {
+        return std::make_pair(a.second->reqLevel, a.second->spellCost) < std::make_pair(b.second->reqLevel, b.second->spellCost);
+    });
+
     if (IsMeleeShooter(bot))
         std::stable_partition(lessons.begin(), lessons.end(), [](auto& lesson) { return IsRangedLesson(lesson.second->spell); });
 

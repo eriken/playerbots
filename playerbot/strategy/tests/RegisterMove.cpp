@@ -975,6 +975,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // 40 silver, far too little for all the lessons of a rogue of level 16, but enough for the old ones like Dual Wield.
+    RegisterTest("rogue_goes_to_learn_dual_wield", {
+        needAlive,
+        "monitor knows 674 => pass \"The rogue learned Dual Wield after <time elapsed>\"",
+        "monitor time > 400 => fail \"The rogue did not learn Dual Wield, it is at <current position>\"",
+        "require bot is level=16 class=rogue race=orc",
+        "unlearn 674",
+        "learn 264",
+        "money 4000",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;172;-4700;19;0",
+        "wait 35",
+        "nc +travel,+rpg",
+        "observe"
+    });
+
     RegisterTest("rogue_goes_for_arrows", {
         needAlive,
         "monitor has item 2515 > 199 => pass \"The rogue bought a stack of Sharp Arrows after <time elapsed>\"",

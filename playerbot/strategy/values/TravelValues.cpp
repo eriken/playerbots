@@ -516,10 +516,20 @@ bool ShouldTravelNamedValue::Calculate()
         if (AI_VALUE2(uint32, "train cost", trainerType) == 0) //Has nothing to train
             return false;
 
-        if (!AI_VALUE2(bool, "has all money for", (uint32)budgetType))
+        if (AI_VALUE2(bool, "has all money for", (uint32)budgetType))
+            return true;
+
+        if (trainerType != TRAINER_TYPE_CLASS)
             return false;
 
-        return true;
+        // Every level adds lessons, so a poor bot may never have the money for all of them. The overdue ones are reason enough:
+        // on 2026-12-22 Lasho, a rogue of level 16 with 41 silver to spare, still lacked Dual Wield, which costs 3.
+        uint32 overdue = 0;
+        for (TrainerSpell const* lesson : AI_VALUE2(std::vector<TrainerSpell const*>, "trainable spells", trainerType))
+            if (lesson->reqLevel + 3 <= bot->GetLevel())
+                overdue += lesson->spellCost;
+
+        return overdue && overdue <= AI_VALUE2(uint32, "free money for", (uint32)budgetType);
     }
 
     return false;
