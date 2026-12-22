@@ -407,10 +407,12 @@ void TestAction::CheckMonitors()
 
     for (const auto& monitorStr : ctx.monitors)
     {
+        bool known = false;
         for (const auto& monitor : monitors)
         {
             if (monitor->Matches(monitorStr))
             {
+                known = true;
                 std::string message, params;
 
                 if (monitorStr.size() > monitor->GetNameSize())
@@ -423,6 +425,13 @@ void TestAction::CheckMonitors()
                     return;
                 }
             }
+        }
+
+        // It would never be met, so a test that should fail could pass.
+        if (!known)
+        {
+            SetResult(TestResult::ABORT, "Unknown monitor: " + monitorStr);
+            return;
         }
     }
 }
