@@ -449,15 +449,18 @@ bool AhBidAction::BuyPotions(Player* requester, AuctionHouseObject* auctionHouse
             if (!auction || !BidItem(requester, auction, auction->buyout, auctioneer, true, "to drink in a fight"))
                 break;
 
+            if (ItemPrototype const* proto = sObjectMgr.GetItemPrototype(auction->itemTemplate))
+                ItemUsageValue::LogPotions(bot, "bought", proto, auction->itemCount, auction->buyout);
+
             bought.insert(auction->Id);
             money -= auction->buyout;
-            have += auction->itemCount;
-        }
-    }
             spare -= std::min(spare, auction->buyout);
-
+            have += auction->itemCount;
             if (slots)
                 --slots;
+        }
+    }
+
     return !bought.empty();
 }
 

@@ -115,7 +115,13 @@ namespace ai
 #endif
             if (shouldUsePotion)
             {
-                return UseItemIdAction::Execute(event);
+                ItemPrototype const* proto = sObjectMgr.GetItemPrototype(GetItemId());
+                if (!UseItemIdAction::Execute(event))
+                    return false;
+
+                if (proto)
+                    ItemUsageValue::LogPotions(bot, "drunk", proto, 1, 0);
+                return true;
             }
             else
             {

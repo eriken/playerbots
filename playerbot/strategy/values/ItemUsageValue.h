@@ -152,6 +152,8 @@ namespace ai
         static uint32 PotionsWanted(Player* bot, bool mana) { return !bot->HasMana() ? (mana ? 0 : 25) : (mana ? 10 : 15); }
         // The auction with the best potions for the bot's level it has the money for, the cheapest of these; null without one.
         static AuctionEntry* FindPotionAuction(Player* bot, AuctionHouseObject* auctionHouse, bool mana, uint32 maxPrice, uint32 maxCount, std::set<uint32> const& except = {});
+        // A line in potions.csv: "bought" for so much copper, or "drunk".
+        static void LogPotions(Player* bot, char const* what, ItemPrototype const* proto, uint32 count, uint32 copper);
         static bool IsBandage(ItemPrototype const* proto);
         static bool IsAntiVenom(ItemPrototype const* proto);
 

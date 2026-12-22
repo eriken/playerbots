@@ -1418,6 +1418,17 @@ AuctionEntry* ItemUsageValue::FindPotionAuction(Player* bot, AuctionHouseObject*
     return best;
 }
 
+void ItemUsageValue::LogPotions(Player* bot, char const* what, ItemPrototype const* proto, uint32 count, uint32 copper)
+{
+    if (!sPlayerbotAIConfig.hasLog("potions.csv"))
+        return;
+
+    std::ostringstream out;
+    out << sPlayerbotAIConfig.GetTimestampStr() << "+00," << bot->GetName() << "," << uint32(bot->GetLevel()) << "," << what << ","
+        << proto->ItemId << ",\"" << proto->Name1 << "\"," << count << "," << copper << "," << bot->GetMoney();
+    sPlayerbotAIConfig.logRaw("potions.csv", out.str());
+}
+
 bool ItemUsageValue::IsManaPotion(ItemPrototype const* proto)
 {
     if (proto->Class == ItemClass::ITEM_CLASS_CONSUMABLE &&

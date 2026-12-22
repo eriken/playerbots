@@ -1660,6 +1660,7 @@ void TravelMgr::LoadQuestTravelTable()
     // Appended to, not started afresh at each boot (2026-12-21): deaths are a measure taken over a day.
     sPlayerbotAIConfig.openLog("deaths.csv", "a");
     sPlayerbotAIConfig.openLog("fights.csv", "a");
+    sPlayerbotAIConfig.openLog("potions.csv", "a");
     sPlayerbotAIConfig.openBootLog("player_paths.csv");
     if (sPlayerbotAIConfig.logArchiveOnBoot)
         sPlayerbotAIConfig.openBootLog("bot_states.csv");
