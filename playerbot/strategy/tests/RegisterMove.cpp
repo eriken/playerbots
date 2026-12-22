@@ -1066,6 +1066,27 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Losing against two, it vanishes by itself, gets away from them and comes back to health. Its potions are taken, so that
+    // only the escape saves it. The mobs are strong and would soon kill it.
+    RegisterTest("rogue_vanishes_and_recovers", {
+        needAlive,
+        "monitor mob any 480 is dead => fail \"The rogue fought on and won\"",
+        "monitor time > 100 => fail \"The rogue did not recover, it is at <current position>\"",
+        "require bot is level=22 class=rogue race=orc",
+        "learn 1856",
+        "take potions",
+        "give 5140",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;-6360;-3960;-58.5;0",
+        "wait 3",
+        "spawn mob 480 dist=3 level=20 aggro",
+        "spawn mob 480 dist=4 level=20 aggro",
+        "wait 3",
+        "wound 18",
+        "monitor value uint8 health::self target > 85 => pass \"The rogue got away and recovered after <time elapsed>, at <current position>\"",
+        "observe"
+    });
+
     // The refill came within a second or so: none in a minute, and the hunter fights on in melee, here without a pet.
     RegisterTest("hunter_without_arrows_fights_on", {
         needAlive,

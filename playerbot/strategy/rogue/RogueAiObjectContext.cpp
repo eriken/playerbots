@@ -8,6 +8,7 @@
 #include "CombatRogueStrategy.h"
 #include "AssassinationRogueStrategy.h"
 #include "SubtletyRogueStrategy.h"
+#include "VanishEscape.h"
 
 namespace ai
 {
@@ -24,6 +25,7 @@ namespace ai
                 creators["boost"] = [](PlayerbotAI* ai) { return new BoostPlaceholderStrategy(ai); };
                 creators["stealth"] = [](PlayerbotAI* ai) { return new StealthPlaceholderStrategy(ai); };
                 creators["stealthed"] = [](PlayerbotAI* ai) { return new RogueStealthedStrategy(ai); };
+                creators["vanish escape"] = [](PlayerbotAI* ai) { return new VanishEscapeStrategy(ai); };
                 creators["cc"] = [](PlayerbotAI* ai) { return new CcPlaceholderStrategy(ai); };
             }
         };
@@ -204,6 +206,7 @@ namespace ai
                 creators["sap"] = [](PlayerbotAI* ai) { return new SapTrigger(ai); };
                 creators["in stealth"] = [](PlayerbotAI* ai) { return new InStealthTrigger(ai); };
                 creators["no stealth"] = [](PlayerbotAI* ai) { return new NoStealthTrigger(ai); };
+                creators["vanish escape"] = [](PlayerbotAI* ai) { return new VanishEscapeTrigger(ai); };
                 creators["stealth"] = [](PlayerbotAI* ai) { return new StealthTrigger(ai); };
                 creators["sprint"] = [](PlayerbotAI* ai) { return new SprintTrigger(ai); };
                 creators["2 combo"] = [](PlayerbotAI* ai) { return new ComboPointsAvailableTrigger(ai, 2); };
@@ -249,6 +252,7 @@ namespace ai
                 creators["slice and dice"] = [](PlayerbotAI* ai) { return new CastSliceAndDiceAction(ai); };
                 creators["eviscerate"] = [](PlayerbotAI* ai) { return new CastEviscerateAction(ai); };
                 creators["vanish"] = [](PlayerbotAI* ai) { return new CastVanishAction(ai); };
+                creators["vanish escape"] = [](PlayerbotAI* ai) { return new VanishEscapeAction(ai); };
                 creators["evasion"] = [](PlayerbotAI* ai) { return new CastEvasionAction(ai); };
                 creators["kick"] = [](PlayerbotAI* ai) { return new CastKickAction(ai); };
                 creators["feint"] = [](PlayerbotAI* ai) { return new CastFeintAction(ai); };

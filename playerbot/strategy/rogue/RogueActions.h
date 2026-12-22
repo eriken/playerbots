@@ -169,6 +169,8 @@ namespace ai
                 }
 
                 bot->InterruptSpell(CURRENT_MELEE_SPELL);
+                if (VanishEscape::Allowed(ai))
+                    ai->GetVanishEscape().Begin(ai);
                 return true;
             }
             return false;

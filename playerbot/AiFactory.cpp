@@ -318,6 +318,8 @@ void AiFactory::AddDefaultCombatStrategies(Player* player, PlayerbotAI* const fa
     combatEngine->addStrategies("mount", NULL);
     combatEngine->addStrategy("avoid mobs");
     combatEngine->addStrategy("solo pull");
+    if (player->getClass() == CLASS_ROGUE)
+        combatEngine->addStrategy("vanish escape");
     combatEngine->addStrategy("dungeon");
     combatEngine->addStrategy("avoid specific creatures");
 
@@ -936,6 +938,8 @@ void AiFactory::AddDefaultNonCombatStrategies(Player* player, PlayerbotAI* const
     nonCombatEngine->addStrategies("wbuff", NULL);
     nonCombatEngine->addStrategy("avoid mobs");
     nonCombatEngine->addStrategy("solo pull");
+    if (player->getClass() == CLASS_ROGUE)
+        nonCombatEngine->addStrategy("vanish escape");
     nonCombatEngine->addStrategy("dungeon");
 
     if(sPlayerbotAIConfig.llmEnabled == 2)
@@ -1386,6 +1390,7 @@ void AiFactory::AddDefaultReactionStrategies(Player* player, PlayerbotAI* const 
 
         case CLASS_ROGUE:
         {
+            reactionEngine->addStrategy("vanish escape");
             if (tab == 0)
             {
                 reactionEngine->addStrategy("assassination");
