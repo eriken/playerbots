@@ -668,8 +668,12 @@ namespace ai
             if (sServerFacade.IsInCombat(bot))
                 return false;
 
-            if (!bot->HasMana())
+            // By the mana the bot has, not the power it is using: a druid who fought as a bear came out low on mana, waited
+            // to recover and never drank (2026-12-22). No one drinks in animal form.
+            if (!bot->GetMaxPower(POWER_MANA))
                 return false;
+
+            ai->RemoveShapeshift();
 
             if (ai->HasCheat(BotCheatMask::item))
             {

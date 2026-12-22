@@ -674,6 +674,20 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The same for a feral druid, who fights as a bear and has to talk to the spirit afterwards.
+    RegisterTest("quest_event_body_and_heart_as_bear_6002", {
+        needAlive,
+        "monitor quest complete 6002 => pass \"The druid earned body and heart after <time elapsed>\"",
+        "monitor time > 180 => fail \"The druid did not finish Body and Heart, it is at <current position>\"",
+        "require bot is level=11 class=druid race=tauren",
+        "talents 1",
+        "learn 5487",
+        "nc -bg",
+        "accept quest 6002",
+        "teleport 1;-2508;-1616;99;0",
+        "observe"
+    });
+
     // From here the core finds a way around the other side of the hill, a hundred yards back.
     // An orc, as the hearthstone of a tauren leads straight to the destination.
     RegisterTest("movement_no_detour_durotar", {

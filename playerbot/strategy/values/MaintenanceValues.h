@@ -178,7 +178,8 @@ namespace ai
         ShouldDrinkValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "should drink", 2) {}
         virtual bool Calculate() override
         {
-            if (!bot->HasMana())
+            // The mana the bot has, also as a bear or cat, who use rage or energy.
+            if (!bot->GetMaxPower(POWER_MANA))
                 return false;
 
             // A fight nearby comes first.
