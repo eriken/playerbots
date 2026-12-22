@@ -89,7 +89,10 @@ namespace ai
 
                 if (!moved || !closer)
                 {
-                    if (++reachFails >= 15)
+                    // Hanging still in the water, out of sight of it: it is inside a wreck or the like. Don't try for long.
+                    const bool noWayInWater = !inLos && !isFriend && bot->IsInWater() && bot->IsStopped();
+                    reachFails += noWayInWater ? 5 : 1;
+                    if (reachFails >= 15)
                     {
                         reachFails = 0;
                         reachTarget = ObjectGuid();

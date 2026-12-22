@@ -1075,6 +1075,24 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // In the sea off Scuttle Coast, over a hole in the mesh. Without a route the chase never began: Aivuhmi hung there for
+    // twenty minutes, in plain sight of the crawlers it wanted to fight (2026-12-22).
+    RegisterTest("fight_swims_over_mesh_hole", {
+        needAlive,
+        "monitor straight distance to 1;-0.03;-5183.73;-1.84;0 > 25 => pass \"The bot swam to a crawler after <time elapsed>\"",
+        "monitor time > 45 => fail \"The bot did not get to the crawler, it is at <current position>\"",
+        "require bot is level=10 class=warrior race=troll",
+        "take ranged",
+        "take ammo",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "co -solo pull",
+        "nc -solo pull",
+        "teleport 1;-0.03;-5183.73;-1.84;3.1",
+        "wait 3", // The crawlers that live there, on the bottom, 35 yards to either side.
+        "nc +grind",
+        "observe"
+    });
+
     // Three golems in a triangle, too far from each other to answer a call, but near enough to see a fight at any of them.
     // The warrior is to draw one out and kill it with the others still where they were.
     RegisterNamedLocation("camp_left", GuidPosition(ObjectGuid(), WorldPosition(1, -6315, -3951, -58.7)));
