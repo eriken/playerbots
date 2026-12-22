@@ -1,5 +1,6 @@
 #pragma once
 #include "playerbot/strategy/Value.h"
+#include "playerbot/WorldPosition.h"
 
 namespace ai
 {
@@ -21,6 +22,8 @@ namespace ai
         static std::list<Creature*> Around(Player* bot, float radius);
         static PullRisk Assess(PlayerbotAI* ai, Unit* target, std::list<Creature*> const& around);
         static PullRisk Assess(PlayerbotAI* ai, Unit* target);
+        // If the bot opens the fight at one spot and has it at another.
+        static PullRisk Assess(PlayerbotAI* ai, Unit* target, std::list<Creature*> const& around, WorldPosition const& open, WorldPosition const& fight);
     };
 
     // What a fight was expected to bring and what came, for fights.csv.
@@ -32,8 +35,9 @@ namespace ai
         uint32 level = 0;
         PullRisk risk;
         std::set<ObjectGuid> seen;
+        std::string pull; // how a pull went, see SoloPull
 
-        void Begin(PlayerbotAI* ai, Unit* target);
+        void Begin(PlayerbotAI* ai, Unit* target, PullRisk const* pulled = nullptr, std::string const& note = "");
         void Update(PlayerbotAI* ai);
     };
 

@@ -15,6 +15,7 @@
 #include "strategy/IterateItemsMask.h"
 #include "RandomPlayerbotMgr.h"
 #include "strategy/values/PullRiskValue.h"
+#include "strategy/values/SoloPullValue.h"
 
 class Player;
 class PlayerbotMgr;
@@ -663,6 +664,7 @@ public:
     std::vector<Item*> GetInventoryAndEquippedItems();
     std::vector<Item*> GetInventoryItems();
     ai::FightWatch& GetFightWatch() { return fightWatch; }
+    ai::SoloPull& GetSoloPull() { return soloPull; }
     uint32 GetInventoryItemsCountWithId(uint32 itemId);
     bool HasItemInInventory(uint32 itemId);
     bool HasNotFullStacksInBagsForLootItems(LootItemList &questLootItemList);
@@ -821,6 +823,7 @@ private:
 
 protected:
     ai::FightWatch fightWatch;
+    ai::SoloPull soloPull;
 	Player* bot;
 	Player* master;
 	uint32 accountId;

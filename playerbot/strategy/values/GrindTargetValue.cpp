@@ -99,6 +99,7 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
 
     // On its own a bot minds the company its target keeps: more than one extra often means death.
     const bool mindCompany = !group && !bot->InBattleGround() && !bot->GetMap()->IsDungeon();
+    const bool mayPull = mindCompany && SoloPull::Allowed(ai);
     std::list<Creature*> around;
     if (mindCompany)
         around = PullRisk::Around(bot, sPlayerbotAIConfig.sightDistance + 45.0f);
@@ -297,7 +298,10 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
         float detour = 0.0f;
         if (mindCompany && unit->GetVictim() != bot)
         {
-            const PullRisk risk = PullRisk::Assess(ai, unit, around);
+            PullRisk risk = PullRisk::Assess(ai, unit, around);
+            if (risk.many > 0.15f && mayPull)
+                if (SoloPull::Plan plan = SoloPull::Make(ai, unit, around, risk))
+                    risk = plan.risk;
             if (risk.TooMany())
             {
                 if (ai->HasStrategy("debug grind", BotState::BOT_STATE_NON_COMBAT))

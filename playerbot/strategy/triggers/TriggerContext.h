@@ -14,6 +14,7 @@
 #include "StuckTriggers.h"
 #include "BotStateTriggers.h"
 #include "PullTriggers.h"
+#include "playerbot/strategy/generic/SoloPullStrategy.h"
 #include "OnyxiasLairDungeonTriggers.h"
 #include "MoltenCoreDungeonTriggers.h"
 #include "BlackwingLairDungeonTriggers.h"
@@ -91,6 +92,7 @@ namespace ai
             creators["death"] = [](PlayerbotAI* ai) { return new DeathTrigger(ai); };
             creators["resurrect"] = [](PlayerbotAI* ai) { return new ResurrectTrigger(ai); };
 
+            creators["solo pull"] = [](PlayerbotAI* ai) { return new SoloPullTrigger(ai); };
             creators["pull start"] = [](PlayerbotAI* ai) { return new PullStartTrigger(ai); };
             creators["pull end"] = [](PlayerbotAI* ai) { return new PullEndTrigger(ai); };
             creators["dps assist"] = [](PlayerbotAI* ai) { return new DpsAssistTrigger(ai); };

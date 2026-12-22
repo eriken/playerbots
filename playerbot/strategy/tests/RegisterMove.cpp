@@ -1051,6 +1051,32 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Three golems in a triangle, too far from each other to answer a call, but near enough to see a fight at any of them.
+    // The warrior is to draw one out and kill it with the others still where they were.
+    RegisterNamedLocation("camp_left", GuidPosition(ObjectGuid(), WorldPosition(1, -6315, -3951, -58.7)));
+    RegisterNamedLocation("camp_right", GuidPosition(ObjectGuid(), WorldPosition(1, -6315, -3969, -58.7)));
+    for (bool bow : { true, false })
+        RegisterTest(bow ? "pull_with_bow" : "pull_without_bow", {
+            needAlive,
+            "monitor mob 36 is dead => pass \"The bot drew the mob out and killed it alone after <time elapsed>\"",
+            "monitor mob 480 is dead => pass \"The bot drew the mob out and killed it alone after <time elapsed>\"",
+            "monitor value uint8 my attacker count > 1 => fail \"The others came along, at <current position>\"",
+            "monitor time > 120 => fail \"The bot killed nothing, it is at <current position>\"",
+            "require bot is level=14 class=warrior race=orc",
+            bow ? "learn 264" : "take ranged",
+            bow ? "equip 2507" : "take ammo",
+            "do action equip upgrades",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "teleport 1;-6360;-3960;-58.5;0",
+            "wait 3",
+            "spawn mob 36 dist=40 toward camp_side level=12 still xp",
+            "spawn mob 480 dist=52 toward camp_left level=12 still xp",
+            "spawn mob 480 dist=52 toward camp_right level=12 still xp",
+            "wait 12",
+            "nc +grind",
+            "observe"
+        });
+
     // A better quiver goes in the place of the one it wears: only one can be worn.
     RegisterTest("hunter_changes_quiver", {
         needAlive,

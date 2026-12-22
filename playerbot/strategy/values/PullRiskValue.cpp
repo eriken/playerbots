@@ -59,16 +59,27 @@ PullRisk PullRisk::Assess(PlayerbotAI* ai, Unit* target)
 
 PullRisk PullRisk::Assess(PlayerbotAI* ai, Unit* target, std::list<Creature*> const& around)
 {
-    PullRisk risk;
     Player* bot = ai->GetBot();
     if (!target || !target->IsCreature())
-        return risk;
+        return PullRisk();
 
     // Where the bot will stand: at the target, or as far off as it can shoot or cast. The target comes to it there.
     const Spot from{ bot->GetPositionX(), bot->GetPositionY() }, prey{ target->GetPositionX(), target->GetPositionY() };
     const float away = Distance(from, prey), reach = ai->IsRanged(bot) ? ai->GetRange("spell") : 0.0f;
     const float walk = away > reach ? (away - reach) / away : 0.0f;
-    const Spot stand{ from.x + (prey.x - from.x) * walk, from.y + (prey.y - from.y) * walk };
+    const WorldPosition stand(bot->GetMapId(), from.x + (prey.x - from.x) * walk, from.y + (prey.y - from.y) * walk, target->GetPositionZ());
+    return Assess(ai, target, around, stand, stand);
+}
+
+PullRisk PullRisk::Assess(PlayerbotAI* ai, Unit* target, std::list<Creature*> const& around, WorldPosition const& openAt, WorldPosition const& fightAt)
+{
+    PullRisk risk;
+    Player* bot = ai->GetBot();
+    if (!target || !target->IsCreature())
+        return risk;
+
+    const Spot from{ bot->GetPositionX(), bot->GetPositionY() }, prey{ target->GetPositionX(), target->GetPositionY() };
+    const Spot open{ openAt.getX(), openAt.getY() }, stand{ fightAt.getX(), fightAt.getY() };
 
     struct Neighbour
     {
@@ -97,7 +108,7 @@ PullRisk PullRisk::Assess(PlayerbotAI* ai, Unit* target, std::list<Creature*> co
         auto sees = [&](Spot const& spot, bool now)
         {
             // One that comes near its fighting friend joins in as well.
-            return hostile && (Distance(spot, stand) < sight || (now && Distance(spot, from, stand) < sight) ||
+            return hostile && (Distance(spot, stand) < sight || (now && (Distance(spot, from, open) < sight || Distance(spot, open, stand) < sight)) ||
                 (helps && Distance(spot, prey, stand) < call));
         };
 
@@ -163,7 +174,7 @@ PullRisk PullRisk::Assess(PlayerbotAI* ai, Unit* target, std::list<Creature*> co
     return risk;
 }
 
-void FightWatch::Begin(PlayerbotAI* ai, Unit* prey)
+void FightWatch::Begin(PlayerbotAI* ai, Unit* prey, PullRisk const* pulled, std::string const& note)
 {
     Player* bot = ai->GetBot();
     if (!sPlayerbotAIConfig.hasLog("fights.csv") || !prey || !prey->IsCreature() || bot->IsInCombat() || bot->GetMap()->IsDungeon())
@@ -177,7 +188,8 @@ void FightWatch::Begin(PlayerbotAI* ai, Unit* prey)
     target = prey->GetObjectGuid();
     name = prey->GetName();
     level = prey->GetLevel();
-    risk = PullRisk::Assess(ai, prey);
+    risk = pulled ? *pulled : PullRisk::Assess(ai, prey);
+    pull = pulled ? "under way" : note;
     seen.clear();
 }
 
@@ -206,7 +218,8 @@ void FightWatch::Update(PlayerbotAI* ai)
         out << sPlayerbotAIConfig.GetTimestampStr() << "+00," << bot->GetName() << "," << (uint32)bot->getClass() << "," << bot->GetLevel()
             << ",\"" << quoted << "\"," << level << "," << std::fixed << std::setprecision(2) << risk.expected << "," << risk.one << ","
             << risk.many << "," << (seen.size() - seen.count(target)) << "," << seen.count(target) << "," << lasted << "," << (died ? 1 : 0)
-            << "," << (bot->GetGroup() ? 1 : 0) << "," << bot->GetPositionX() << "," << bot->GetPositionY() << "," << bot->GetMapId();
+            << "," << (bot->GetGroup() ? 1 : 0) << "," << bot->GetPositionX() << "," << bot->GetPositionY() << "," << bot->GetMapId()
+            << "," << pull;
         sPlayerbotAIConfig.logRaw("fights.csv", out.str());
     }
 

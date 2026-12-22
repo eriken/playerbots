@@ -84,8 +84,23 @@ bool ai::AttackAnythingAction::isPossible()
 
 bool ai::AttackAnythingAction::Execute(Event& event)
 {
+    std::string note;
+    if (Unit* target = GetTarget(); target && target->IsCreature() && SoloPull::Allowed(ai))
+    {
+        const std::list<Creature*> around = PullRisk::Around(bot, bot->GetDistance(target) + 45.0f);
+        const SoloPull::Plan plan = SoloPull::Make(ai, target, around, PullRisk::Assess(ai, target, around));
+        if (plan)
+        {
+            ai->GetFightWatch().Begin(ai, target, &plan.risk);
+            ai->GetSoloPull().Begin(ai, target, plan);
+            return true;
+        }
+        if (!plan.why.empty())
+            note = "no: " + plan.why;
+    }
+
     // Judged beforehand: once it has begun, the others are in combat as well.
-    ai->GetFightWatch().Begin(ai, GetTarget());
+    ai->GetFightWatch().Begin(ai, GetTarget(), nullptr, note);
 
     bool result = AttackAction::Execute(event);
     if (result)
