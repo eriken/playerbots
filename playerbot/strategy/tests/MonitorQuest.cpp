@@ -247,6 +247,12 @@ bool MonitorHasPet::IsConditionMet(const std::string& monitorStr, Player* bot, T
 // MonitorHasAura
 // Format: "has aura <spellId> => pass/fail \"message\""
 // =====================================================
+bool MonitorKnows::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    uint32 spellId = ExtractLeadingId(monitorStr);
+    return spellId && bot->HasSpell(spellId);
+}
+
 bool MonitorHasAura::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     uint32 spellId = ExtractLeadingId(monitorStr);

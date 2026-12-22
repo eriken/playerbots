@@ -8,6 +8,21 @@ namespace ai
     typedef std::unordered_map<uint32, spellTrainerMap>          trainableSpellList;
     typedef std::unordered_map<TrainerType, trainableSpellList>         trainableSpellMap;
 
+    // Rogues and warriors shoot with a bow, gun or crossbow to pull. Throwing weapons are not for them (2026-12-22).
+    inline bool IsMeleeShooter(Player const* bot) { return bot->getClass() == CLASS_ROGUE || bot->getClass() == CLASS_WARRIOR; }
+    // The weapon master's lessons in bows, guns and crossbows, and in throwing weapons.
+    inline bool IsRangedLesson(uint32 spell) { return spell == 15994 || spell == 15995 || spell == 15996; }
+    inline bool IsThrownLesson(uint32 spell) { return spell == 15997; }
+
+    // The weapon masters who can teach a rogue or warrior its first bow, gun or crossbow, once it can pay for the lesson.
+    class RangedTrainersValue : public CalculatedValue<std::vector<int32>>
+    {
+    public:
+        RangedTrainersValue(PlayerbotAI* ai) : CalculatedValue<std::vector<int32>>(ai, "ranged trainers", 30) {}
+
+        virtual std::vector<int32> Calculate() override;
+    };
+
     class TrainableSpellMapValue : public SingleCalculatedValue<trainableSpellMap*>
     {
     public:

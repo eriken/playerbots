@@ -812,6 +812,40 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The same for a warrior, with a gun.
+    RegisterTest("scenario_warrior_prefers_gun_to_throwing_axes", {
+        needAlive,
+        "monitor has item 3111 < 1 => pass \"The warrior took the gun and threw the axes out after <time elapsed>\"",
+        "monitor time > 30 => fail \"The warrior held on to its throwing axes\"",
+        "require bot is level=14 class=warrior race=orc",
+        "learn 266",
+        "equip 3111",
+        "give 2511",
+        "give 3111 fill",
+        "nc -bg,-travel,-rpg,-wander",
+        "teleport 1;172;-4700;19;0",
+        "wait 5",
+        "do action smart destroy item",
+        "observe"
+    });
+
+    // With a little money in Orgrimmar, not knowing any bow, gun or crossbow: to a weapon master for the lesson in bows.
+    RegisterTest("rpg_rogue_learns_bows", {
+        needAlive,
+        "require bot is level=15 class=rogue race=orc",
+        "unlearn 264",
+        "unlearn 266",
+        "unlearn 5011",
+        "monitor knows 264 => pass \"The rogue learned to use a bow after <time elapsed>\"",
+        "monitor time > 400 => fail \"The rogue did not learn to use a bow, it is at <current position>\"",
+        "money 5000",
+        "nc -bg,-travel",
+        "teleport 1;1684;-4455;20;4.7",
+        "wait 35", // What it can pay for is looked up every 30 seconds.
+        "nc +travel",
+        "observe"
+    });
+
     // With money and no potion, next to the auctioneers of Orgrimmar: it has to buy some and fetch them from the mailbox.
     RegisterTest("rpg_buys_potions_at_auction", {
         needAlive,

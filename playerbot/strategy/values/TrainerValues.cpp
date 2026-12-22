@@ -2,6 +2,7 @@
 #include "playerbot/playerbot.h"
 #include "TrainerValues.h"
 #include "SharedValueContext.h"
+#include "BudgetValues.h"
 #include "playerbot/PlayerbotHelpMgr.h"
 
 using namespace ai;
@@ -131,6 +132,21 @@ static bool RaisesSkillOfOtherClass(Player* bot, uint32 spellId)
     return false;
 }
 
+std::vector<int32> RangedTrainersValue::Calculate()
+{
+    std::vector<int32> entries;
+    if (!IsMeleeShooter(bot) || bot->HasSpell(264) || bot->HasSpell(266) || bot->HasSpell(5011))
+        return entries;
+
+    const uint32 money = AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::spells);
+    for (auto& [requirement, lessons] : (*GAI_VALUE(trainableSpellMap*, "trainable spell map"))[TRAINER_TYPE_TRADESKILLS])
+        for (auto& [lesson, trainers] : lessons)
+            if (IsRangedLesson(lesson->spell) && lesson->spellCost <= money && bot->GetTrainerSpellState(lesson, lesson->reqLevel) == TRAINER_SPELL_GREEN)
+                entries.insert(entries.end(), trainers.begin(), trainers.end());
+
+    return entries;
+}
+
 std::vector<TrainerSpell const*> TrainableSpellsValue::Calculate()
 {
     std::vector<TrainerSpell const*> trainableSpells;
@@ -161,6 +177,9 @@ std::vector<TrainerSpell const*> TrainableSpellsValue::Calculate()
                     continue;
 
                 if (RaisesSkillOfOtherClass(bot, trainerSpell->spell))
+                    continue;
+
+                if (IsThrownLesson(trainerSpell->spell) && IsMeleeShooter(bot))
                     continue;
 
                 //Skip initial profession training.

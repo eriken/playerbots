@@ -3,6 +3,7 @@
 #include "TrainerAction.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/values/BudgetValues.h"
+#include "playerbot/strategy/values/TrainerValues.h"
 
 using namespace ai;
 
@@ -17,6 +18,7 @@ void TrainerAction::Learn(uint32 cost, ObjectGuid trainerGuid, uint32 spellId, T
         }
 
         bot->ModifyMoney(-int32(cost));
+        RESET_AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::spells);
     }
 
     SpellEntry const* proto = sServerFacade.LookupSpellInfo(tSpell->spell);
@@ -78,12 +80,16 @@ bool TrainerAction::Iterate(Player* requester, Creature* creature, TrainerSpellA
     if (tSpells)
         trainer_spells.insert(tSpells->spellList.begin(), tSpells->spellList.end());
 
-    for (TrainerSpellMap::const_iterator itr =  trainer_spells.begin(); itr !=  trainer_spells.end(); ++itr)
-    {
-        TrainerSpell const* tSpell = &itr->second;
+    // A rogue or warrior without a skill for a bow, gun or crossbow takes that lesson first, while it has the money.
+    std::vector<std::pair<uint32, TrainerSpell const*>> lessons;
+    for (auto& [id, lesson] : trainer_spells)
+        if (!IsMeleeShooter(bot) || !IsThrownLesson(lesson.spell))
+            lessons.emplace_back(id, &lesson);
+    if (IsMeleeShooter(bot))
+        std::stable_partition(lessons.begin(), lessons.end(), [](auto& lesson) { return IsRangedLesson(lesson.second->spell); });
 
-        if (!tSpell)
-            continue;
+    for (auto& [id, tSpell] : lessons)
+    {
 
         uint32 reqLevel = 0;
 
@@ -174,7 +180,7 @@ bool TrainerAction::Iterate(Player* requester, Creature* creature, TrainerSpellA
         out << chat->formatSpell(pSpellInfo) << chat->formatMoney(cost);
 
         if (action)
-            (this->*action)(cost, creature->GetObjectGuid(), itr->first, tSpell, out);
+            (this->*action)(cost, creature->GetObjectGuid(), id, tSpell, out);
 
         if (!hasHeader)
         {

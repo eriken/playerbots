@@ -232,7 +232,15 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
         //Out of potions near an auctioneer, or potions waiting in the mailbox: that before looking around.
         const bool potionsHere = (guidP.HasNpcFlag(UNIT_NPC_FLAG_AUCTIONEER) && AI_VALUE(bool, "should buy potions")) ||
             (guidP.isGoType(GAMEOBJECT_TYPE_MAILBOX) && AI_VALUE(bool, "potions in mail"));
-        if (potionsHere)
+        //Nor does a rogue or warrior pass by the weapon master who can teach it to shoot.
+        bool lessonHere = false;
+        if (guidP.HasNpcFlag(UNIT_NPC_FLAG_TRAINER))
+        {
+            std::vector<int32> trainers = AI_VALUE(std::vector<int32>, "ranged trainers");
+            lessonHere = std::find(trainers.begin(), trainers.end(), (int32)guidP.GetEntry()) != trainers.end();
+        }
+
+        if (potionsHere || lessonHere)
             relevance *= 100.0f;
 
         //If this rpg target is our travel target increase the relevance by 50% to make it more likely to be picked.

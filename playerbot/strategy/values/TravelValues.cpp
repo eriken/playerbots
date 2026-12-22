@@ -480,6 +480,10 @@ bool ShouldTravelNamedValue::Calculate()
 
         return false;
     }
+    else if (name == "trainer ranged")
+    {
+        return !AI_VALUE(std::vector<int32>, "ranged trainers").empty();
+    }
     else if (name.find("trainer") == 0)
     {
         TrainerType trainerType = TRAINER_TYPE_CLASS;

@@ -1087,6 +1087,13 @@ TestResult CommandWound::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandUnlearn::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    bot->removeSpell(static_cast<uint32>(std::strtoul(params.c_str(), nullptr, 10)));
+    return TestResult::PASS;
+}
+
 TestResult CommandTakePotions::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

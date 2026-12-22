@@ -188,6 +188,15 @@ namespace ai
         std::string GetName() const override { return "wound"; }
     };
 
+    // unlearn <spell>: test bots come with weapon skills that others have to learn.
+    class CommandUnlearn : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "unlearn"; }
+    };
+
     // take potions: every potion, healthstone and the like in the bags; new test bots come with some.
     class CommandTakePotions : public TestCommand
     {

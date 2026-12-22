@@ -1,5 +1,6 @@
 
 #include "playerbot/playerbot.h"
+#include "playerbot/strategy/values/TrainerValues.h"
 #include "RpgTriggers.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/strategy/actions/GuildCreateActions.h"
@@ -435,6 +436,14 @@ bool RpgTrainTrigger::IsActive()
         default:
             budgetType = NeedMoneyFor::anything;
             break;
+        }
+
+        if (IsMeleeShooter(bot))
+        {
+            if (IsThrownLesson(tSpell->spell))
+                continue;
+            if (IsRangedLesson(tSpell->spell))
+                budgetType = NeedMoneyFor::spells; // What TrainerAction pays it from.
         }
 
         uint32 cost = uint32(floor(tSpell->spellCost * fDiscountMod));

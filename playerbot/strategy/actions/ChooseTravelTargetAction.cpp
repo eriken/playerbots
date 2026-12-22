@@ -1278,7 +1278,8 @@ bool RequestNamedTravelTargetAction::Execute(Event& event)
         if (travelName == "trainer pet")
             type = TRAINER_TYPE_PETS;
 
-        std::vector<int32> trainerEntries = AI_VALUE2(std::vector <int32>, "available trainers", type);
+        std::vector<int32> trainerEntries = travelName == "trainer ranged" ? AI_VALUE(std::vector<int32>, "ranged trainers") :
+            AI_VALUE2(std::vector <int32>, "available trainers", type);
 
         if (trainerEntries.empty())
         {
@@ -1433,6 +1434,13 @@ bool RequestNamedTravelTargetAction::isUseful()
 	if (objectivePending && (travelName == "city" || travelName == "pvp"))
 	{
 		ai->TellDebug(ai->GetMaster(), "Skipped " + GetTravelPurposeName(qualifier) + " (a quest objective still needs work)", "debug travel");
+		return false;
+	}
+
+	if (objectivePending && travelName == "trainer ranged" && sTravelMgr.GetDestinations(PlayerTravelInfo(bot),
+		(uint32)TravelDestinationPurpose::Trainer, AI_VALUE(std::vector<int32>, "ranged trainers"), false, sPlayerbotAIConfig.choreTravelBudget).empty())
+	{
+		ai->TellDebug(ai->GetMaster(), "Skipped " + GetTravelPurposeName(qualifier) + " (no weapon master within the chore travel budget)", "debug travel");
 		return false;
 	}
 
