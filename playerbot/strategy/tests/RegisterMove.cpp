@@ -543,7 +543,16 @@ void TestRegistry::RegisterMoveTests()
     RegisterNamedLocation("Innkeeper Grosk", GuidPosition(ObjectGuid(HIGHGUID_UNIT, 6928u, 7671u), WorldPosition(1, 340.4f, -4686.3f, 16.5f)));
     RegisterTest("hunter_buys_pet_food", {
         needAlive,
-        "monitor value bool pet food in bags == true => pass \"The hunter bought food for its pet after <time elapsed>\"",
+        "monitor has item 117 > 0 => pass \"The hunter bought food for its pet after <time elapsed>\"",
+        "monitor has item 2287 > 0 => pass \"The hunter bought food for its pet after <time elapsed>\"",
+        "monitor has item 4540 > 0 => pass \"The hunter bought food for its pet after <time elapsed>\"",
+        "monitor has item 4541 > 0 => pass \"The hunter bought food for its pet after <time elapsed>\"",
+        "monitor has item 4536 > 0 => pass \"The hunter bought food for its pet after <time elapsed>\"",
+        "monitor has item 4537 > 0 => pass \"The hunter bought food for its pet after <time elapsed>\"",
+        "monitor has item 2070 > 0 => pass \"The hunter bought food for its pet after <time elapsed>\"",
+        "monitor has item 414 > 0 => pass \"The hunter bought food for its pet after <time elapsed>\"",
+        "monitor has item 4604 > 0 => pass \"The hunter bought food for its pet after <time elapsed>\"",
+        "monitor has item 4605 > 0 => pass \"The hunter bought food for its pet after <time elapsed>\"",
         "monitor time > 240 => fail \"The hunter bought no food for its pet, it is at <current position>\"",
         "require bot is level=12 class=hunter race=troll",
         "release pet keep spells",
@@ -553,7 +562,7 @@ void TestRegistry::RegisterMoveTests()
         "spawn mob 3099 dist=25 level=10",
         "gm off",
         "wait 45",
-        "nc +travel,+rpg",
+        "nc +travel,+rpg,-loot,-gather",
         "set destination Innkeeper Grosk nonforced",
         "observe"
     });
@@ -561,7 +570,16 @@ void TestRegistry::RegisterMoveTests()
     // A hunter whose pet has no food in the bags goes to a vendor that sells some by itself (no destination given).
     RegisterTest("hunter_goes_for_pet_food", {
         needAlive,
-        "monitor value bool pet food in bags == true => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 117 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 2287 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4540 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4541 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4536 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4537 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 2070 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 414 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4604 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4605 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
         "monitor time > 300 => fail \"The hunter bought no food for its pet, it is at <current position>\"",
         "require bot is level=12 class=hunter race=troll",
         "release pet keep spells",
@@ -571,7 +589,7 @@ void TestRegistry::RegisterMoveTests()
         "spawn mob 3099 dist=25 level=10",
         "gm off",
         "wait 45",
-        "nc +travel,+rpg",
+        "nc +travel,+rpg,-loot,-gather",
         "observe"
     });
 
@@ -580,7 +598,16 @@ void TestRegistry::RegisterMoveTests()
     // starving pet, as its unlearned spells took the rest.
     RegisterTest("hunter_goes_for_pet_food_on_little_money", {
         needAlive,
-        "monitor value bool pet food in bags == true => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 117 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 2287 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4540 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4541 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4536 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4537 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 2070 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 414 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4604 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4605 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
         "monitor time > 300 => fail \"The hunter bought no food for its pet, it is at <current position>\"",
         "require bot is level=12 class=hunter race=troll",
         "release pet keep spells",
@@ -591,7 +618,7 @@ void TestRegistry::RegisterMoveTests()
         "gm off",
         "wait 45",
         "money 1500",
-        "nc +travel,+rpg",
+        "nc +travel,+rpg,-loot,-gather",
         "observe"
     });
 

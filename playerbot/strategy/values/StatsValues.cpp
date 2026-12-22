@@ -26,23 +26,9 @@ bool IsDeadValue::Calculate()
 
 bool PetIsDeadValue::Calculate()
 {
-#ifdef MANGOSBOT_ZERO
-#ifdef MANGOS
-    PetDatabaseStatus status = Pet::GetStatusFromDB(bot);
-    if (status == PET_DB_DEAD)
-#endif
-#endif
+    // A pet that isn't out may be alive: then it is to be called, not revived, which failed for hours on end (2026-12-22).
     if (!bot->GetPet())
-    {
-        uint32 ownerid = bot->GetGUIDLow();
-        auto result = CharacterDatabase.PQuery("SELECT id FROM character_pet WHERE owner = '%u'", ownerid);
-        if (!result)
-            return false;
-
-        return true;
-    }
-    if (bot->GetPetGuid() && !bot->GetPet())
-        return true;
+        return Pet::TryLoadFromDB(bot) == SPELL_FAILED_TARGETS_DEAD;
 
     return bot->GetPet() && sServerFacade.GetDeathState(bot->GetPet()) != ALIVE;
 }

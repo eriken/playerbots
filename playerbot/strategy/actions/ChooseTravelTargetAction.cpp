@@ -1317,7 +1317,7 @@ bool RequestNamedTravelTargetAction::Execute(Event& event)
         if (pet && vendorMap)
             for (auto& [itemId, vendorEntry] : *vendorMap)
                 if (ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId))
-                    if (pet->HaveInDiet(proto) && pet->GetCurrentFoodBenefitLevel(proto->ItemLevel))
+                    if (pet->HaveInDiet(proto) && pet->GetCurrentFoodBenefitLevel(proto->ItemLevel) && proto->ItemLevel <= pet->GetLevel() + 5)
                         foodVendorEntrySet.insert(vendorEntry);
 
         std::vector<int32> foodVendorEntries(foodVendorEntrySet.begin(), foodVendorEntrySet.end());

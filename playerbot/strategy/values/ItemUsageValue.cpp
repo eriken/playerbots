@@ -268,13 +268,14 @@ ItemUsage ItemUsageValue::Calculate()
     // Food for a hunter's pet: keep about a stack of what it eats, and buy some when there is less.
     if (Pet* pet = bot->GetPet())
     {
-        if (pet->getPetType() == HUNTER_PET && pet->HaveInDiet(proto) && pet->GetCurrentFoodBenefitLevel(proto->ItemLevel) && !ai->HasCheat(BotCheatMask::item))
+        if (pet->getPetType() == HUNTER_PET && pet->HaveInDiet(proto) && pet->GetCurrentFoodBenefitLevel(proto->ItemLevel))
         {
             uint32 count = 0;
             for (Item* item : PetFood(bot))
                 count += item->GetCount();
 
-            if (count < 20)
+            // Better food than it takes costs four times as much and does the pet no more good: that is kept, not bought.
+            if (count < 20 && proto->ItemLevel <= pet->GetLevel() + 5)
                 return ItemUsage::ITEM_USAGE_USE;
             if (count < 40)
                 return ItemUsage::ITEM_USAGE_KEEP;

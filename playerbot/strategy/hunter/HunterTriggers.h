@@ -323,6 +323,18 @@ namespace ai
         }
     };
 
+    // The hunter's pet is alive but not out. Until 2026-12-22 it was called only with a beast to tame in sight.
+    class HunterPetAway : public Trigger
+    {
+    public:
+        HunterPetAway(PlayerbotAI* ai) : Trigger(ai, "pet away", 3) {}
+        virtual bool IsActive() override
+        {
+            return !bot->GetPetGuid() && !bot->HasCharm() && bot->HasSpell(883) && !AI_VALUE2(bool, "mounted", "self target") &&
+                Pet::TryLoadFromDB(bot) == SPELL_CAST_OK;
+        }
+    };
+
     class HunterNoPet : public Trigger 
     {
     public:

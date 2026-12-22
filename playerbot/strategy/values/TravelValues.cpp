@@ -455,8 +455,8 @@ bool ShouldTravelNamedValue::Calculate()
         if (!pet || pet->getPetType() != HUNTER_PET || !bot->HasSpell(6991)) // Feed Pet
             return false;
 
-        // A few silver to spend on it: pet food is bought from the ammo budget.
-        if (AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo) < bot->GetLevel() * 100)
+        // A little to spend on it: pet food is bought from the ammo budget, and five pieces cost 1 silver 25.
+        if (AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo) < bot->GetLevel() * 25)
             return false;
 
         return ItemUsageValue::PetFood(bot).empty();
