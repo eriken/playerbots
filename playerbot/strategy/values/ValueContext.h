@@ -377,9 +377,11 @@ namespace ai
             creators["can ah sell"] = [](PlayerbotAI* ai) { return new CanAHSellValue(ai); };
             creators["can ah buy"] = [](PlayerbotAI* ai) { return new CanAHBuyValue(ai); };
             creators["should buy potions"] = [](PlayerbotAI* ai) { return new ShouldBuyPotionsValue(ai); };
+            creators["can top up potions"] = [](PlayerbotAI* ai) { return new CanTopUpPotionsValue(ai); };
             creators["potions in mail"] = [](PlayerbotAI* ai) { return new PotionsInMailValue(ai); };
             creators["leave for potions"] = [](PlayerbotAI* ai) { return new LeaveForPotionsValue(ai); };
             creators["potion money"] = [](PlayerbotAI* ai) { return new PotionMoneyValue(ai); };
+            creators["spare potion money"] = [](PlayerbotAI* ai) { return new SparePotionMoneyValue(ai); };
             creators["should bank deposit"] = [](PlayerbotAI* ai) { return new ShouldBankDepositValue(ai); };
             creators["should bank withdraw"] = [](PlayerbotAI* ai) { return new ShouldBankWithdrawValue(ai); };
 #ifndef MANGOSBOT_ZERO

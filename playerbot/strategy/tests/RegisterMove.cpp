@@ -1153,10 +1153,26 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // With money to spare it takes along 25, and keeps them: more than two stacks used to count as surplus.
+    RegisterTest("rpg_stocks_up_on_potions", {
+        needAlive,
+        "monitor value uint32 item count::healing potion > 19 => pass \"The bot had its potions after <time elapsed>\"",
+        "monitor time > 540 => fail \"The bot got too few potions, it is at <current position>\"",
+        "require bot is level=16 class=warrior race=orc",
+        "take potions",
+        "money 50000",
+        "nc -bg",
+        "teleport 1;1684;-4455;20;4.7",
+        "wait 2",
+        "set value GuidPosition rpg target => closest entry::9856",
+        "set value string next rpg action => rpg ah buy",
+        "observe"
+    });
+
     // Across the city from the auction house, with money for a potion or two but not for its trainer: it has to go there for them.
     RegisterTest("rpg_goes_to_auction_for_potions", {
         needAlive,
-        "monitor has item 929 > 0 => pass \"The bot had its potions after <time elapsed>\"",
+        "monitor value uint32 item count::healing potion > 0 => pass \"The bot had its potions after <time elapsed>\"",
         "monitor time > 540 => fail \"The bot got no potions, it is at <current position>\"",
         "require bot is level=16 class=warrior race=orc",
         "take potions",

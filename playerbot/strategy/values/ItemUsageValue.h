@@ -148,6 +148,8 @@ namespace ai
         static bool IsPotionForLevel(ItemPrototype const* proto, uint32 level) { return proto->RequiredLevel <= level && proto->ItemLevel + 5 >= level; }
         // The bot's potions for its level, those in its mail included.
         static uint32 CountPotions(Player* bot, bool mana);
+        // How many of them it takes along from an auction house: 25, for those with mana 15 for health and 10 for mana.
+        static uint32 PotionsWanted(Player* bot, bool mana) { return !bot->HasMana() ? (mana ? 0 : 25) : (mana ? 10 : 15); }
         // The auction with the best potions for the bot's level it has the money for, the cheapest of these; null without one.
         static AuctionEntry* FindPotionAuction(Player* bot, AuctionHouseObject* auctionHouse, bool mana, uint32 maxPrice, uint32 maxCount, std::set<uint32> const& except = {});
         static bool IsBandage(ItemPrototype const* proto);

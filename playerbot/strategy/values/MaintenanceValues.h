@@ -154,6 +154,14 @@ namespace ai
         virtual bool Calculate() override;
     };
 
+    // At an auction house anyway, with room for another stack or more: fills up, while it can pay for a full stack.
+    class CanTopUpPotionsValue : public BoolCalculatedValue
+    {
+    public:
+        CanTopUpPotionsValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "can top up potions", 10) {}
+        virtual bool Calculate() override;
+    };
+
     // Potions for its level, just bought, are in the mail.
     class PotionsInMailValue : public BoolCalculatedValue
     {
@@ -163,6 +171,8 @@ namespace ai
     
         static bool IsPotionMail(Mail const* mail, Player const* bot);
         static uint32 FreeSlots(Player const* bot);
+        // Bag slots that potions leave free, for loot
+        static constexpr uint32 SPARE_SLOTS = 5;
     };
 
     // Buying potions and fetching them are one errand: with some in the mail the bot gives up any other trip for the mailbox.
@@ -180,6 +190,14 @@ namespace ai
     public:
         PotionMoneyValue(PlayerbotAI* ai) : Uint32CalculatedValue(ai, "potion money", 2) {}
         virtual uint32 Calculate() override { return AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo) / 2; }
+    };
+
+    // And for more than the first stack: half of what is left after repairs, lessons and travel.
+    class SparePotionMoneyValue : public Uint32CalculatedValue
+    {
+    public:
+        SparePotionMoneyValue(PlayerbotAI* ai) : Uint32CalculatedValue(ai, "spare potion money", 2) {}
+        virtual uint32 Calculate() override { return AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::consumables) / 2; }
     };
 
     class CanGetMailValue : public BoolCalculatedValue

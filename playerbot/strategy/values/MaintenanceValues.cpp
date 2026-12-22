@@ -65,6 +65,33 @@ bool ShouldBuyPotionsValue::Calculate()
     return auctionHouse && ItemUsageValue::FindPotionAuction(bot, auctionHouse, false, AI_VALUE(uint32, "potion money"), 5);
 }
 
+bool CanTopUpPotionsValue::Calculate()
+{
+    if (bot->GetLevel() < 5 || !ai->HasStrategy("rpg vendor", BotState::BOT_STATE_NON_COMBAT) || AI_VALUE(bool, "should repair") ||
+        AI_VALUE(bool, "potions in mail") || PotionsInMailValue::FreeSlots(bot) < PotionsInMailValue::SPARE_SLOTS)
+        return false;
+
+    AuctionHouseEntry const* house = sAuctionHouseStore.LookupEntry(bot->GetTeam() == ALLIANCE ? 1 : 6);
+    AuctionHouseObject* auctionHouse = house ? sAuctionMgr.GetAuctionsMap(house) : nullptr;
+    if (!auctionHouse)
+        return false;
+
+    for (bool mana : { false, true })
+    {
+        const uint32 count = ItemUsageValue::CountPotions(bot, mana);
+        if (count + 5 > ItemUsageValue::PotionsWanted(bot, mana))
+            continue;
+
+        const uint32 money = count < 5 ? AI_VALUE(uint32, "potion money") : AI_VALUE(uint32, "spare potion money");
+
+        AuctionEntry const* auction = ItemUsageValue::FindPotionAuction(bot, auctionHouse, mana, money, 5);
+        if (auction && uint64(auction->buyout) * 5 <= uint64(money) * auction->itemCount)
+            return true;
+    }
+
+    return false;
+}
+
 bool CanGetMailValue::Calculate() {
     if (!ai->HasStrategy("rpg vendor", BotState::BOT_STATE_NON_COMBAT))
         return false;

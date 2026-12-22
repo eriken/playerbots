@@ -249,6 +249,15 @@ ItemUsage ItemUsageValue::Calculate()
         bool isAppropriateConsumable = isAppropriateConsumableLevel
             && (IsHpFoodOrDrink(proto) || IsHealingPotion(proto) || (IsBandage(proto) && !botHasHealingSpells) || (bot->HasMana() && (IsManaFoodOrDrink(proto) || IsManaPotion(proto))));
 
+        // Potions are bought by the dozen (AhBidAction::BuyPotions), so more than two stacks are no surplus.
+        if (isPotion && isAppropriateConsumable && bot->CanUseItem(proto) == EQUIP_ERR_OK)
+        {
+            const bool mana = !IsHealingPotion(proto);
+            const uint32 count = CountPotions(bot, mana);
+            if (count >= 5 && count <= PotionsWanted(bot, mana) + 5)
+                return ItemUsage::ITEM_USAGE_KEEP;
+        }
+
         if (isAppropriateConsumable && bot->CanUseItem(proto) == EQUIP_ERR_OK)
         {
             float stacks = BetterStacks(proto, foodType);
@@ -1372,7 +1381,10 @@ uint32 ItemUsageValue::CountPotions(Player* bot, bool mana)
         if ((*mail)->state != MAIL_STATE_DELETED)
             for (auto& item : (*mail)->items)
                 if (wanted(sObjectMgr.GetItemPrototype(item.item_template)))
-                    ++count; // At least one: the mail doesn't tell how many.
+                {
+                    Item const* mailed = bot->GetMItem(item.item_guid);
+                    count += mailed ? mailed->GetCount() : 1;
+                }
 
     return count;
 }

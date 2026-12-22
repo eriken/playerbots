@@ -5,6 +5,7 @@
 #include "playerbot/RandomItemMgr.h"
 #include "playerbot/strategy/values/BudgetValues.h"
 #include "playerbot/strategy/values/ItemUsageValue.h"
+#include "playerbot/strategy/values/MaintenanceValues.h"
 
 using namespace ai;
 
@@ -420,14 +421,19 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
     return BidItem(requester, auction, cost, auctioneer, cost == auction->buyout);
 }
 
-// Fills the bot up to a stack of healing potions, and one of mana potions if it has mana.
+// Fills the bot up to ItemUsageValue::PotionsWanted, as far as its money and its bags go.
 bool AhBidAction::BuyPotions(Player* requester, AuctionHouseObject* auctionHouse, Unit* auctioneer)
 {
-    constexpr uint32 wanted = 5;
-
     RESET_AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo);
     RESET_AI_VALUE(uint32, "potion money");
     uint32 money = AI_VALUE(uint32, "potion money");
+    RESET_AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::consumables);
+    RESET_AI_VALUE(uint32, "spare potion money");
+    uint32 spare = AI_VALUE(uint32, "spare potion money");
+
+    // Every auction is a slot in the bags. The first stack of a kind is always worth one.
+    const uint32 free = PotionsInMailValue::FreeSlots(bot);
+    uint32 slots = free > PotionsInMailValue::SPARE_SLOTS ? free - PotionsInMailValue::SPARE_SLOTS : 0;
 
     // The bids go out only after this, so the auctions stay up and the money in the purse until then.
     std::set<uint32> bought;
@@ -436,9 +442,10 @@ bool AhBidAction::BuyPotions(Player* requester, AuctionHouseObject* auctionHouse
         if (mana && !bot->HasMana())
             continue;
 
-        for (uint32 have = ItemUsageValue::CountPotions(bot, mana); have < wanted;)
+        const uint32 wanted = ItemUsageValue::PotionsWanted(bot, mana);
+        for (uint32 have = ItemUsageValue::CountPotions(bot, mana); have < wanted && (slots || have < 5);)
         {
-            AuctionEntry* auction = ItemUsageValue::FindPotionAuction(bot, auctionHouse, mana, money, wanted - have, bought);
+            AuctionEntry* auction = ItemUsageValue::FindPotionAuction(bot, auctionHouse, mana, have < 5 ? money : std::min(money, spare), wanted - have, bought);
             if (!auction || !BidItem(requester, auction, auction->buyout, auctioneer, true, "to drink in a fight"))
                 break;
 
@@ -447,7 +454,10 @@ bool AhBidAction::BuyPotions(Player* requester, AuctionHouseObject* auctionHouse
             have += auction->itemCount;
         }
     }
+            spare -= std::min(spare, auction->buyout);
 
+            if (slots)
+                --slots;
     return !bought.empty();
 }
 
