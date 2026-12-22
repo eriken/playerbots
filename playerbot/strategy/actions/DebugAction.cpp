@@ -2197,7 +2197,7 @@ bool DebugAction::HandlePathable(Event& event, Player* requester, const std::str
     uint32 radius = 10;
 
     if (text.length() > std::string("pathable").size())
-        radius = stoi(text.substr(std::string("pathable").size() + 1));
+        radius = std::min(std::max(stoi(text.substr(std::string("pathable").size() + 1)), 1), 50);  // a negative one never ended
 
     GenericTransport* transport = nullptr;
     for (auto trans : WorldPosition(bot).getTransports(bot->GetInstanceId()))
@@ -2257,7 +2257,7 @@ bool DebugAction::HandleRandomSpot(Event& event, Player* requester, const std::s
 {
     uint32 radius = 10;
     if(text.length() > std::string("randomspot").size())
-        radius = stoi(text.substr(std::string("randomspot").size()+1));
+        radius = std::min(std::max(stoi(text.substr(std::string("randomspot").size()+1)), 1), 50);
 
     WorldPosition botPos(bot);
 
