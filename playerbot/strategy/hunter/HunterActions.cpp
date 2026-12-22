@@ -96,11 +96,7 @@ bool HunterEquipAmmoAction::Execute(Event& event)
         return bot->GetUInt32Value(PLAYER_AMMO_ID) == bestAmmo->ItemId;
     }
 
-    if (!ai->HasCheat(BotCheatMask::item))
-        return false;
-
-    PlayerbotFactory(bot, bot->GetLevel(), 0).InitAmmo();
-    return HasAmmoEquipped(bot, ranged);
+    return false;
 }
 
 bool CastAutoShotAction::Execute(Event& event)

@@ -64,7 +64,7 @@ namespace ai
         std::string GetName() const override { return "wears"; }
     };
 
-    // "has item <id>" => checks bot has at least one of item
+    // "has item <id>" => checks bot has at least one of item, or "has item <id> > <n>", "has item <id> < <n>"
     class MonitorHasItem : public TestMonitor
     {
     private:

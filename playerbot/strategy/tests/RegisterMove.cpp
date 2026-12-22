@@ -956,6 +956,63 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Out of arrows near Razor Hill: it goes and buys them, a hunter four stacks. Until 2026-12-22 they were free.
+    RegisterTest("hunter_goes_for_arrows", {
+        needAlive,
+        "monitor has item 2515 > 799 => pass \"The hunter bought four stacks of Sharp Arrows after <time elapsed>\"",
+        "monitor time > 300 => fail \"The hunter has no full stock of arrows, it is at <current position>\"",
+        "require bot is level=14 class=hunter race=orc",
+        "take ranged",
+        "learn 264",
+        "equip 2507",
+        "do action equip upgrades",
+        "take ammo",
+        "money 3000",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;172;-4700;19;0",
+        "wait 35",
+        "nc +travel,+rpg",
+        "observe"
+    });
+
+    RegisterTest("rogue_goes_for_arrows", {
+        needAlive,
+        "monitor has item 2515 > 199 => pass \"The rogue bought a stack of Sharp Arrows after <time elapsed>\"",
+        "monitor time > 300 => fail \"The rogue bought no arrows, it is at <current position>\"",
+        "require bot is level=14 class=rogue race=orc",
+        "take ranged",
+        "learn 264",
+        "equip 2507",
+        "do action equip upgrades",
+        "take ammo",
+        "money 3000",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;172;-4700;19;0",
+        "wait 35",
+        "nc +travel,+rpg",
+        "observe"
+    });
+
+    // The refill came within a second or so: none in a minute, and the hunter fights on in melee, here without a pet.
+    RegisterTest("hunter_without_arrows_fights_on", {
+        needAlive,
+        "monitor mob 16422 is dead => pass \"The hunter killed its enemy without arrows or a pet after <time elapsed>\"",
+        "monitor has item 2515 > 0 => fail \"The hunter was given arrows for free\"",
+        "monitor time > 90 => fail \"The hunter did not kill its enemy, it is at <current position>\"",
+        "require bot is level=14 class=hunter race=orc",
+        "take ranged",
+        "learn 264",
+        "equip 2507",
+        "do action equip upgrades",
+        "take ammo",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;172;-4700;19;0",
+        "wait 5",
+        "release pet",
+        "spawn mob 16422 dist=5 level=10 aggro",
+        "observe"
+    });
+
     // A better quiver goes in the place of the one it wears: only one can be worn.
     RegisterTest("hunter_changes_quiver", {
         needAlive,

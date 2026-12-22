@@ -480,6 +480,10 @@ bool ShouldTravelNamedValue::Calculate()
 
         return false;
     }
+    else if (name == "ammo vendor")
+    {
+        return !AI_VALUE(std::vector<int32>, "ammo vendors").empty();
+    }
     else if (name == "ranged vendor")
     {
         return !AI_VALUE(std::vector<int32>, "ranged vendors").empty();

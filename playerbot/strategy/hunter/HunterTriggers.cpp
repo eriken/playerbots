@@ -17,7 +17,7 @@ bool HunterNoAmmoTrigger::IsActive()
         return false;
 
     return !HunterEquipAmmoAction::HasAmmoEquipped(bot, ranged) &&
-        (ai->HasCheat(BotCheatMask::item) || AI_VALUE2(uint32, "item count", "ammo") > 0);
+        AI_VALUE2(uint32, "item count", "ammo") > 0;
 }
 
 bool HunterNoStingsActiveTrigger::IsActive()

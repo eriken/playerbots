@@ -178,6 +178,14 @@ bool BuyAction::Execute(Event& event)
                     RESET_AI_VALUE2(std::list<Item*>, "inventory items", ChatHelper::formatItem(proto));
                     RESET_AI_VALUE(std::vector<MountValue>, "mount list");
 
+                    if (usage == ItemUsage::ITEM_USAGE_AMMO && proto->InventoryType == INVTYPE_AMMO)
+                    {
+                        RESET_AI_VALUE2(std::list<Item*>, "inventory items", "ammo");
+                        ItemPrototype const* worn = sObjectMgr.GetItemPrototype(bot->GetUInt32Value(PLAYER_AMMO_ID));
+                        if (!worn || worn->SubClass != proto->SubClass || worn->ItemLevel < proto->ItemLevel || !bot->GetItemCount(worn->ItemId))
+                            bot->SetAmmo(proto->ItemId);
+                    }
+
                     if (usage == ItemUsage::ITEM_USAGE_EQUIP || usage == ItemUsage::ITEM_USAGE_BAD_EQUIP) //Equip upgrades and stop buying this time. 
                     {
                         RESET_AI_VALUE2(ItemUsage, "item usage", tItem->item);

@@ -223,9 +223,9 @@ namespace ai
         bool IsActive() override
         {
 #ifdef MANGOSBOT_ZERO
-            bool hasAmmo = ai->HasCheat(BotCheatMask::item) || AI_VALUE2(uint32, "item count", "ammo");
+            bool hasAmmo = AI_VALUE2(uint32, "item count", "ammo");
 #else
-            bool hasAmmo = ai->HasCheat(BotCheatMask::item) || bot->HasAura(46699) || AI_VALUE2(uint32, "item count", "ammo");
+            bool hasAmmo = bot->HasAura(46699) || AI_VALUE2(uint32, "item count", "ammo");
 #endif
             if (!hasAmmo)
                 return false;
@@ -248,9 +248,9 @@ namespace ai
         bool IsActive() override
         {
 #ifdef MANGOSBOT_ZERO
-            bool hasAmmo = ai->HasCheat(BotCheatMask::item) || AI_VALUE2(uint32, "item count", "ammo");
+            bool hasAmmo = AI_VALUE2(uint32, "item count", "ammo");
 #else
-            bool hasAmmo = ai->HasCheat(BotCheatMask::item) || bot->HasAura(46699) || AI_VALUE2(uint32, "item count", "ammo");
+            bool hasAmmo = bot->HasAura(46699) || AI_VALUE2(uint32, "item count", "ammo");
 #endif
             if (!hasAmmo)
                 return true;

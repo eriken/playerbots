@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "playerbot/PlayerbotFactory.h"
+#include "playerbot/strategy/values/ItemUsageValue.h"
 
 #include "Server/SQLStorages.h"
 #include "Entities/ItemPrototype.h"
@@ -371,9 +372,8 @@ void PlayerbotFactory::Refresh()
     if (!ai->HasCheat(BotCheatMask::item))
         return;
 
-    InitAmmo();
     InitFood();
-    // No potions: those the bots loot or buy (2026-12-22).
+    // No potions and no arrows or bullets: those the bots loot or buy (2026-12-22).
     InitReagents();
     AddConsumables();
     if(sRandomPlayerbotMgr.GetDatabaseDelay("CharacterDatabase") < 10 * IN_MILLISECONDS)
@@ -4781,7 +4781,7 @@ void PlayerbotFactory::InitAmmo()
     uint32 maxCount = 5 + level / 10;
 
     if (ai->HasCheat(BotCheatMask::item))
-        maxCount = 1;
+        maxCount = ItemUsageValue::AmmoStacksWanted(bot);
 
     if (!entry || count <= 2)
     {

@@ -100,6 +100,8 @@ void TravelStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
         {"val::should travel named::reagent vendor","request named travel target::reagent vendor", 6.955f},   //100%
         // A hungry hunter pet loses loyalty and in the end runs away: food for it before quests (2026-12-21).
         {"val::should travel named::pet food vendor","request named travel target::pet food vendor", 6.954f}, //100%
+        // Short of arrows or bullets, which are no longer free (2026-12-22).
+        {"val::should travel named::ammo vendor","request named travel target::ammo vendor", 6.953f},         //100%
         {"val::should travel named::guild order","request named travel target::guild order", 6.95f},          //100%
         {"val::and::{has strategy::rpg quest,should get money}", "request quest travel target", 6.78f},       // 90%
         {"val::not::travel target active","refresh travel target", 6.7f},                                     // 90%

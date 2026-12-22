@@ -55,6 +55,14 @@ namespace ai
         virtual std::vector<int32> Calculate() override;
     };
 
+    // The vendors who sell the best arrows or bullets a bot can use and pay for, once it runs low.
+    class AmmoVendorsValue : public CalculatedValue<std::vector<int32>>
+    {
+    public:
+        AmmoVendorsValue(PlayerbotAI* ai) : CalculatedValue<std::vector<int32>>(ai, "ammo vendors", 30) {}
+        virtual std::vector<int32> Calculate() override;
+    };
+
     class VendorHasUsefulItemValue : public BoolCalculatedValue, public Qualified
     {
     public:

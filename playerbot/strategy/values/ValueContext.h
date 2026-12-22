@@ -454,6 +454,7 @@ namespace ai
             creators["RTSC saved location"] = [](PlayerbotAI* ai) { return new RTSCSavedLocationValue(ai); };
 
             creators["trainable spells"] = [](PlayerbotAI* ai) { return new TrainableSpellsValue(ai); };
+            creators["ammo vendors"] = [](PlayerbotAI* ai) { return new AmmoVendorsValue(ai); };
             creators["ranged vendors"] = [](PlayerbotAI* ai) { return new RangedVendorsValue(ai); };
             creators["ranged trainers"] = [](PlayerbotAI* ai) { return new RangedTrainersValue(ai); };
             creators["available trainers"] = [](PlayerbotAI* ai) { return new AvailableTrainersValue(ai); };

@@ -554,34 +554,6 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
         {
             bot->SetWaterBreathingIntervalMultiplier(0);
         }
-        if (HasCheat(BotCheatMask::item) && (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_ROGUE || bot->getClass() == CLASS_WARRIOR))
-        {
-            uint32 itemId = bot->GetUInt32Value(PLAYER_AMMO_ID);
-            if (itemId && bot->GetItemCount(itemId))
-            {                
-                std::list<Item*> items = AI_VALUE2(std::list<Item*>, "inventory items", this->chatHelper.formatQItem(itemId));
-
-                for (auto item : items)
-                {
-                    if (bot->getClass() == CLASS_HUNTER && item->GetProto()->SubClass == ITEM_SUBCLASS_WEAPON_THROWN) //Do not replenish thrown weapons for hunters.
-                        break;
-
-                    item->SetCount(item->GetProto()->GetMaxStackSize());
-                    break;
-                }
-            }
-            else
-            {
-#ifndef MANGOSBOT_ZERO
-                if (!bot->HasAura(46699)) // Thori'dal
-                {
-                    PlayerbotFactory(bot, bot->GetLevel(), 0).InitAmmo();
-                }
-#else
-                PlayerbotFactory(bot, bot->GetLevel(), 0).InitAmmo();
-#endif
-            }
-        }
     }
 
     // Alt level sync - level up non-random bots to match master level

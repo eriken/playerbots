@@ -244,6 +244,12 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
         {
             std::vector<int32> vendors = AI_VALUE(std::vector<int32>, "ranged vendors");
             shootingHere = std::find(vendors.begin(), vendors.end(), (int32)guidP.GetEntry()) != vendors.end();
+
+            if (!shootingHere) //Or the arrows or bullets it is short of.
+            {
+                vendors = AI_VALUE(std::vector<int32>, "ammo vendors");
+                shootingHere = std::find(vendors.begin(), vendors.end(), (int32)guidP.GetEntry()) != vendors.end();
+            }
         }
 
         if (potionsHere || shootingHere)

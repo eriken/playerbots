@@ -436,10 +436,7 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
                     currentAmmoProto = sObjectMgr.GetItemPrototype(currentAmmoId);
 
                 float betterAmmoStacks = BetterStacks(proto, "ammo"); // how much better ammo we have
-                float needAmmo = (bot->getClass() == CLASS_HUNTER) ? 8 : 2;
-
-                if (ai->HasCheat(BotCheatMask::item))
-                    needAmmo = 1;
+                float needAmmo = AmmoStacksWanted(bot);
 
                                     // fallback: equip any ammo if no ammo equipped
                 if (!currentAmmoId)
@@ -452,8 +449,8 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
                 // If no better ammo exists
                 if (betterAmmoStacks <= 0)
                 {
-                    // Equip this ammo if not already equipped
-                    if (currentAmmoId != proto->ItemId)
+                    // Equip this ammo if not already equipped. At a vendor's it is ammo to buy, from the money for ammo.
+                    if (currentAmmoId != proto->ItemId && ai->HasItemInInventory(proto->ItemId))
                         return ItemUsage::ITEM_USAGE_EQUIP;
                 }
 
@@ -1200,6 +1197,16 @@ std::vector<Item*> ItemUsageValue::PetFood(Player* bot)
     });
 
     return food;
+}
+
+uint32 ItemUsageValue::AmmoStacksWanted(Player const* bot)
+{
+    const bool hunter = bot->getClass() == CLASS_HUNTER;
+    if (!sRandomPlayerbotMgr.IsRandomBot(const_cast<Player*>(bot)))
+        return hunter ? 8 : 2;
+
+    // Rogues and warriors only shoot to pull. Four stacks leave a hunter room in its first quiver.
+    return hunter ? 4 : 1;
 }
 
 float ItemUsageValue::CurrentStacks(PlayerbotAI* ai, ItemPrototype const* proto)

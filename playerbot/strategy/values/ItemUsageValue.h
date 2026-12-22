@@ -139,6 +139,8 @@ namespace ai
 
         // Potions, healthstones, runes: bots use only what they have, item cheat or not (2026-12-22).
         static bool IsPotionToOwn(ItemPrototype const* proto);
+        // Stacks of 200 arrows or bullets a bot likes to have with it.
+        static uint32 AmmoStacksWanted(Player const* bot);
         // Of these the potions, which share a cooldown. The subclass is no help: it is 3 for potions in the 1.12 data, and
         // ITEM_SUBCLASS_POTION is 1, as in later versions of the game.
         static bool IsPotion(ItemPrototype const* proto) { return proto->Spells[0].SpellCategory == 4 && IsPotionToOwn(proto); }

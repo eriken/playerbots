@@ -91,6 +91,51 @@ std::vector<int32> RangedVendorsValue::Calculate()
     return entries;
 }
 
+std::vector<int32> AmmoVendorsValue::Calculate()
+{
+    std::vector<int32> entries;
+    const bool hunter = bot->getClass() == CLASS_HUNTER;
+    if (!hunter && bot->getClass() != CLASS_ROGUE && bot->getClass() != CLASS_WARRIOR)
+        return entries;
+
+    Item const* worn = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_RANGED);
+    if (!worn)
+        return entries;
+
+    uint32 kind;
+    switch (worn->GetProto()->SubClass)
+    {
+        case ITEM_SUBCLASS_WEAPON_GUN: kind = ITEM_SUBCLASS_BULLET; break;
+        case ITEM_SUBCLASS_WEAPON_BOW:
+        case ITEM_SUBCLASS_WEAPON_CROSSBOW: kind = ITEM_SUBCLASS_ARROW; break;
+        default: return entries;
+    }
+
+    if (AI_VALUE2(uint32, "item count", "ammo") >= (hunter ? 200u : 50u))
+        return entries;
+
+    const uint32 money = AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo);
+    uint32 best = 0;
+    for (auto& [itemId, vendor] : *GAI_VALUE(VendorMap*, "vendor map"))
+    {
+        ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId);
+        if (!proto || proto->Class != ITEM_CLASS_PROJECTILE || proto->SubClass != kind || proto->ItemLevel < best ||
+            proto->BuyPrice > money || bot->CanUseItem(proto) != EQUIP_ERR_OK)
+            continue;
+
+        if (proto->ItemLevel > best)
+        {
+            best = proto->ItemLevel;
+            entries.clear();
+        }
+
+        if (std::find(entries.begin(), entries.end(), vendor) == entries.end())
+            entries.push_back(vendor);
+    }
+
+    return entries;
+}
+
 bool VendorHasUsefulItemValue::Calculate()
 {
     uint32 entry = stoi(this->getQualifier());

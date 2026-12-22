@@ -206,6 +206,15 @@ namespace ai
         std::string GetName() const override { return "take ranged"; }
     };
 
+    // take ammo: every arrow and bullet goes.
+    class CommandTakeAmmo : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "take ammo"; }
+    };
+
     // take potions: every potion, healthstone and the like in the bags; new test bots come with some.
     class CommandTakePotions : public TestCommand
     {

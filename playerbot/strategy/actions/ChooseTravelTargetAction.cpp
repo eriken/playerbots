@@ -1292,9 +1292,10 @@ bool RequestNamedTravelTargetAction::Execute(Event& event)
                 return sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)TravelDestinationPurpose::Trainer, entries, false);
             });
     }
-    else if (travelName == "mount" || travelName == "ranged vendor")
+    else if (travelName == "mount" || travelName == "ranged vendor" || travelName == "ammo vendor")
     {
-        std::vector<int32> mountVendorEntries = travelName == "ranged vendor" ? AI_VALUE(std::vector<int32>, "ranged vendors") :
+        std::vector<int32> mountVendorEntries = travelName == "ammo vendor" ? AI_VALUE(std::vector<int32>, "ammo vendors") :
+            travelName == "ranged vendor" ? AI_VALUE(std::vector<int32>, "ranged vendors") :
             AI_VALUE(std::vector <int32>, "available mount vendors");
 
         if (mountVendorEntries.empty())
@@ -1438,11 +1439,12 @@ bool RequestNamedTravelTargetAction::isUseful()
 		return false;
 	}
 
-	// To shoot is a convenience: with a quest objective to work on, only for what is close by.
-	const bool toVendor = travelName == "ranged vendor";
+	// To shoot is a convenience, but for hunters: with a quest objective to work on, only for what is close by.
+	const bool forAmmo = travelName == "ammo vendor" && bot->getClass() != CLASS_HUNTER;
+	const bool toVendor = travelName == "ranged vendor" || forAmmo;
 	if (objectivePending && (toVendor || travelName == "trainer ranged"))
 	{
-		std::vector<int32> entries = toVendor ? AI_VALUE(std::vector<int32>, "ranged vendors") : AI_VALUE(std::vector<int32>, "ranged trainers");
+		std::vector<int32> entries = forAmmo ? AI_VALUE(std::vector<int32>, "ammo vendors") : toVendor ? AI_VALUE(std::vector<int32>, "ranged vendors") : AI_VALUE(std::vector<int32>, "ranged trainers");
 		if (sTravelMgr.GetDestinations(PlayerTravelInfo(bot), (uint32)(toVendor ? TravelDestinationPurpose::Vendor : TravelDestinationPurpose::Trainer),
 			entries, false, sPlayerbotAIConfig.choreTravelBudget).empty())
 		{
@@ -1480,7 +1482,7 @@ bool RequestNamedTravelTargetAction::isAllowed() const
     }
     else if (name == "guild meeting")
         return true;
-    else if (name == "reagent vendor" || name == "ranged vendor" || name == "pet food vendor" || name == "tame beast")
+    else if (name == "reagent vendor" || name == "ranged vendor" || name == "ammo vendor" || name == "pet food vendor" || name == "tame beast")
         return true;
     else if (name == "guild order")
         return true;

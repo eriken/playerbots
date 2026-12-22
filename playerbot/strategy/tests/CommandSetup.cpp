@@ -1102,6 +1102,19 @@ TestResult CommandTakeRanged::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandTakeAmmo::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    // Not just what fits the weapon it holds.
+    std::set<uint32> ammo;
+    for (Item* item : ai->GetInventoryItems())
+        if (item->GetProto()->Class == ITEM_CLASS_PROJECTILE)
+            ammo.insert(item->GetEntry());
+    for (uint32 entry : ammo)
+        bot->DestroyItemCount(entry, bot->GetItemCount(entry), true);
+    return TestResult::PASS;
+}
+
 TestResult CommandTakePotions::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

@@ -226,6 +226,10 @@ bool MonitorHasItem::IsConditionMet(const std::string& monitorStr, Player* bot, 
     if (less != std::string::npos && less < monitorStr.find("=>"))
         return count < (uint32)atoi(monitorStr.c_str() + less + 1);
 
+    const size_t more = monitorStr.find('>');
+    if (more != std::string::npos && more > 0 && monitorStr[more - 1] != '=')
+        return count > (uint32)atoi(monitorStr.c_str() + more + 1);
+
     return count > 0;
 }
 
