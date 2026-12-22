@@ -808,7 +808,10 @@ bool RequestTravelTargetAction::isUseful() {
             bool urgent = (purposeHint == TravelDestinationPurpose::Repair && AI_VALUE(bool, "should repair")) ||
                 ((purposeHint == TravelDestinationPurpose::Vendor || purposeHint == TravelDestinationPurpose::AH) && AI_VALUE(uint8, "bag space") > 90);
 
-            if (!urgent && NeedQuestObjectiveValue::HasIncompleteObjective(ai) &&
+            // Potions alone aren't worth a long way.
+            const bool onlyPotions = purposeHint == TravelDestinationPurpose::AH && !(AI_VALUE(bool, "should ah sell") && AI_VALUE(bool, "can ah sell"));
+
+            if (!urgent && (onlyPotions || NeedQuestObjectiveValue::HasIncompleteObjective(ai)) &&
                 sTravelMgr.GetDestinations(PlayerTravelInfo(bot), (uint32)purposeHint, {}, true, sPlayerbotAIConfig.choreTravelBudget).empty())
             {
                 ai->TellDebug(ai->GetMaster(), "Skipped " + GetTravelPurposeName(qualifier) + " (nearest destination is beyond the chore travel budget)", "debug travel");
@@ -834,7 +837,7 @@ bool RequestTravelTargetAction::isAllowed() const
     case TravelDestinationPurpose::AH:
         return urand(1, 100) < 90;
     case TravelDestinationPurpose::Mail:
-        if (!AI_VALUE(bool, "should get money"))
+        if (!AI_VALUE(bool, "should get money") && !AI_VALUE(bool, "potions in mail"))
             return urand(1, 100) < 30;
         else
             return true;

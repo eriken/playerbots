@@ -2,6 +2,7 @@
 #include "playerbot/playerbot.h"
 #include "Entities/Pet.h"
 #include "Entities/Bag.h"
+#include "Mails/Mail.h"
 #include "ItemUsageValue.h"
 #include "CraftValues.h"
 #include "MountValues.h"
@@ -210,7 +211,8 @@ ItemUsage ItemUsageValue::Calculate()
     if (proto->Class == ITEM_CLASS_KEY)
         return ItemUsage::ITEM_USAGE_USE;
 
-    if (proto->Class == ITEM_CLASS_CONSUMABLE && !ai->HasCheat(BotCheatMask::item))
+    const bool isPotion = IsPotion(proto);
+    if (proto->Class == ITEM_CLASS_CONSUMABLE && (isPotion || !ai->HasCheat(BotCheatMask::item)))
     {
         std::string foodType = "";
 
@@ -240,6 +242,9 @@ ItemUsage ItemUsageValue::Calculate()
         //itemlevel 1 consumables are mostly level-independent
         bool isAppropriateConsumableLevel = proto->RequiredLevel <= bot->GetLevel()
             && (proto->ItemLevel == 1 || proto->ItemLevel >= bot->GetLevel());
+
+        if (isPotion)
+            isAppropriateConsumableLevel = IsPotionForLevel(proto, bot->GetLevel());
 
         bool isAppropriateConsumable = isAppropriateConsumableLevel
             && (IsHpFoodOrDrink(proto) || IsHealingPotion(proto) || (IsBandage(proto) && !botHasHealingSpells) || (bot->HasMana() && (IsManaFoodOrDrink(proto) || IsManaPotion(proto))));
@@ -1324,6 +1329,72 @@ bool ItemUsageValue::IsHealingPotion(ItemPrototype const* proto)
     }
 
     return false;
+}
+
+bool ItemUsageValue::IsPotionToOwn(ItemPrototype const* proto)
+{
+    if (proto->Class != ITEM_CLASS_CONSUMABLE)
+        return false;
+
+    for (auto const& itemSpell : proto->Spells)
+        if (SpellEntry const* spell = itemSpell.SpellId ? sServerFacade.LookupSpellInfo(itemSpell.SpellId) : nullptr)
+            for (int i = 0; i < MAX_EFFECT_INDEX; ++i)
+                if (spell->Effect[i] == SPELL_EFFECT_HEAL || (spell->Effect[i] == SPELL_EFFECT_ENERGIZE && spell->EffectMiscValue[i] == POWER_MANA))
+                    return true;
+
+    return false;
+}
+
+uint32 ItemUsageValue::CountPotions(Player* bot, bool mana)
+{
+    const uint32 level = bot->GetLevel();
+    auto wanted = [&](ItemPrototype const* proto)
+    {
+        return proto && IsPotion(proto) && (mana ? IsManaPotion(proto) : IsHealingPotion(proto)) && IsPotionForLevel(proto, level);
+    };
+
+    uint32 count = 0;
+    AiObjectContext* context = bot->GetPlayerbotAI()->GetAiObjectContext();
+    for (Item* item : AI_VALUE2(std::list<Item*>, "inventory items", mana ? "mana potion" : "healing potion"))
+        if (wanted(item->GetProto()))
+            count += item->GetCount();
+
+    for (PlayerMails::iterator mail = bot->GetMailBegin(); mail != bot->GetMailEnd(); ++mail)
+        if ((*mail)->state != MAIL_STATE_DELETED)
+            for (auto& item : (*mail)->items)
+                if (wanted(sObjectMgr.GetItemPrototype(item.item_template)))
+                    ++count; // At least one: the mail doesn't tell how many.
+
+    return count;
+}
+
+AuctionEntry* ItemUsageValue::FindPotionAuction(Player* bot, AuctionHouseObject* auctionHouse, bool mana, uint32 maxPrice, uint32 maxCount, std::set<uint32> const& except)
+{
+    AuctionEntry* best = nullptr;
+    ItemPrototype const* bestProto = nullptr;
+    for (auto& [id, auction] : auctionHouse->GetAuctions())
+    {
+        if (!auction || !auction->buyout || auction->buyout > maxPrice || !auction->itemCount || auction->itemCount > maxCount || auction->owner == bot->GetGUIDLow() || except.count(id))
+            continue;
+
+        ItemPrototype const* proto = sObjectMgr.GetItemPrototype(auction->itemTemplate);
+        if (!proto || !IsPotion(proto) || !IsPotionForLevel(proto, bot->GetLevel()) ||
+            !(mana ? IsManaPotion(proto) : IsHealingPotion(proto)) || bot->CanUseItem(proto) != EQUIP_ERR_OK)
+            continue;
+
+        // Not from sellers who ask far more than the potion is worth.
+        if (auction->buyout / auction->itemCount > proto->BuyPrice * 2)
+            continue;
+
+        const bool cheaper = best && uint64(auction->buyout) * best->itemCount < uint64(best->buyout) * auction->itemCount;
+        if (!best || proto->RequiredLevel > bestProto->RequiredLevel || (proto->RequiredLevel == bestProto->RequiredLevel && cheaper))
+        {
+            best = auction;
+            bestProto = proto;
+        }
+    }
+
+    return best;
 }
 
 bool ItemUsageValue::IsManaPotion(ItemPrototype const* proto)

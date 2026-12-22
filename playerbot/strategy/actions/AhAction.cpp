@@ -196,6 +196,10 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
         if (totalcount > 10) //Already have 10 bids, stop.
             return false;
 
+        // Potions first, and on purpose: the look at the rest of the house below is at a random part of it.
+        if (BuyPotions(requester, auctionHouse, auctioneer))
+            return true;
+
         std::unordered_map <ItemUsage, int32> freeMoney;
 
         freeMoney[ItemUsage::ITEM_USAGE_EQUIP] = freeMoney[ItemUsage::ITEM_USAGE_BAD_EQUIP] = (uint32)NeedMoneyFor::gear;
@@ -238,6 +242,9 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
             // auction lives on, and both arms dereference it.
             ItemPrototype const* proto = sObjectMgr.GetItemPrototype(auction->itemTemplate);
             if (!proto || !auction->itemCount)
+                continue;
+
+            if (ItemUsageValue::IsPotion(proto))
                 continue;
 
             uint32 totalCost = std::min(auction->buyout, uint32(std::max(auction->bid, auction->startbid) * frand(1.05f, 1.25f)));
@@ -411,6 +418,37 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
     uint32 cost = std::min(auction->buyout, uint32(std::max(auction->bid, auction->startbid) * frand(1.05f, 1.25f)));
 
     return BidItem(requester, auction, cost, auctioneer, cost == auction->buyout);
+}
+
+// Fills the bot up to a stack of healing potions, and one of mana potions if it has mana.
+bool AhBidAction::BuyPotions(Player* requester, AuctionHouseObject* auctionHouse, Unit* auctioneer)
+{
+    constexpr uint32 wanted = 5;
+
+    RESET_AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo);
+    RESET_AI_VALUE(uint32, "potion money");
+    uint32 money = AI_VALUE(uint32, "potion money");
+
+    // The bids go out only after this, so the auctions stay up and the money in the purse until then.
+    std::set<uint32> bought;
+    for (bool mana : { false, true })
+    {
+        if (mana && !bot->HasMana())
+            continue;
+
+        for (uint32 have = ItemUsageValue::CountPotions(bot, mana); have < wanted;)
+        {
+            AuctionEntry* auction = ItemUsageValue::FindPotionAuction(bot, auctionHouse, mana, money, wanted - have, bought);
+            if (!auction || !BidItem(requester, auction, auction->buyout, auctioneer, true, "to drink in a fight"))
+                break;
+
+            bought.insert(auction->Id);
+            money -= auction->buyout;
+            have += auction->itemCount;
+        }
+    }
+
+    return !bought.empty();
 }
 
 bool AhBidAction::BidItem(Player* requester, AuctionEntry* auction, uint32 price, Unit* auctioneer, bool isBuyout, std::string reason)

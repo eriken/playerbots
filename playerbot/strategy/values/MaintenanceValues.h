@@ -146,6 +146,39 @@ namespace ai
     };
 
 
+    // Out of healing potions, with one in the auction house of the bot's side that it can pay for.
+    class ShouldBuyPotionsValue : public BoolCalculatedValue
+    {
+    public:
+        ShouldBuyPotionsValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "should buy potions", 10) {}
+        virtual bool Calculate() override;
+    };
+
+    // Potions for its level, just bought, are in the mail.
+    class PotionsInMailValue : public BoolCalculatedValue
+    {
+    public:
+        PotionsInMailValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "potions in mail", 5) {}
+        virtual bool Calculate() override;
+    };
+
+    // Buying potions and fetching them are one errand: with some in the mail the bot gives up any other trip for the mailbox.
+    // Only in the first ten minutes, so that one it can't reach doesn't hold the bot up.
+    class LeaveForPotionsValue : public BoolCalculatedValue
+    {
+    public:
+        LeaveForPotionsValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "leave for potions", 2) {}
+        virtual bool Calculate() override;
+    };
+
+    // What the bot may spend on potions now: half of what it doesn't need for repairs.
+    class PotionMoneyValue : public Uint32CalculatedValue
+    {
+    public:
+        PotionMoneyValue(PlayerbotAI* ai) : Uint32CalculatedValue(ai, "potion money", 2) {}
+        virtual uint32 Calculate() override { return AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo) / 2; }
+    };
+
     class CanGetMailValue : public BoolCalculatedValue
     {
     public:

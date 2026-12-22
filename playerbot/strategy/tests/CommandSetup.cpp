@@ -1073,6 +1073,33 @@ TestResult CommandSickness::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandWound::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    int const percent = std::atoi(params.c_str());
+    if (percent < 1 || percent > 100)
+    {
+        message = "wound: percent of health from 1 to 100";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    bot->SetHealth(std::max<uint32>(1, bot->GetMaxHealth() * percent / 100));
+    return TestResult::PASS;
+}
+
+TestResult CommandTakePotions::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    std::set<uint32> potions;
+    AiObjectContext* context = ai->GetAiObjectContext();
+    for (char const* kind : { "healing potion", "mana potion", "healthstone" })
+        for (Item* item : AI_VALUE2(std::list<Item*>, "inventory items", kind))
+            potions.insert(item->GetEntry());
+    for (uint32 potion : potions)
+        bot->DestroyItemCount(potion, bot->GetItemCount(potion), true);
+    return TestResult::PASS;
+}
+
 TestResult CommandTalents::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

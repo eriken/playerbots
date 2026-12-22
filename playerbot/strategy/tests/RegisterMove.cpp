@@ -812,6 +812,35 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // With money and no potion, next to the auctioneers of Orgrimmar: it has to buy some and fetch them from the mailbox.
+    RegisterTest("rpg_buys_potions_at_auction", {
+        needAlive,
+        "monitor has item 929 > 0 => pass \"The bot had its potions after <time elapsed>\"",
+        "monitor time > 400 => fail \"The bot got no potions, it is at <current position>\"",
+        "require bot is level=16 class=warrior race=orc",
+        "take potions",
+        "money 5000",
+        "nc -bg",
+        "teleport 1;1684;-4455;20;4.7",
+        "wait 2",
+        "set value GuidPosition rpg target => closest entry::9856",
+        "set value string next rpg action => rpg ah buy",
+        "observe"
+    });
+
+    // Across the city from the auction house, with money for a potion or two but not for its trainer: it has to go there for them.
+    RegisterTest("rpg_goes_to_auction_for_potions", {
+        needAlive,
+        "monitor has item 929 > 0 => pass \"The bot had its potions after <time elapsed>\"",
+        "monitor time > 540 => fail \"The bot got no potions, it is at <current position>\"",
+        "require bot is level=16 class=warrior race=orc",
+        "take potions",
+        "money 3000",
+        "nc -bg",
+        "teleport 1;1850;-4530;24;0",
+        "observe"
+    });
+
     // The same for a feral druid, who fights as a bear and has to talk to the spirit afterwards.
     RegisterTest("quest_event_body_and_heart_as_bear_6002", {
         needAlive,

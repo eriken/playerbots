@@ -219,7 +219,7 @@ bool RpgAHBuyTrigger::IsActive()
     if (GuidPosition(bot).IsHostileTo(guidP, bot->GetInstanceId()))
         return false;
 
-    if (!AI_VALUE(bool, "can ah buy"))
+    if (!AI_VALUE(bool, "can ah buy") && !AI_VALUE(bool, "should buy potions"))
         return false;
 
     return true;

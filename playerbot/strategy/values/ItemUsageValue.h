@@ -136,6 +136,18 @@ namespace ai
         static bool IsManaFoodOrDrink(ItemPrototype const* proto);
         static bool IsHealingPotion(ItemPrototype const* proto);
         static bool IsManaPotion(ItemPrototype const* proto);
+
+        // Potions, healthstones, runes: bots use only what they have, item cheat or not (2026-12-22).
+        static bool IsPotionToOwn(ItemPrototype const* proto);
+        // Of these the potions, which share a cooldown. The subclass is no help: it is 3 for potions in the 1.12 data, and
+        // ITEM_SUBCLASS_POTION is 1, as in later versions of the game.
+        static bool IsPotion(ItemPrototype const* proto) { return proto->Spells[0].SpellCategory == 4 && IsPotionToOwn(proto); }
+        // Whether a potion the bot can drink still does something for its level. Each grade lasts until the next.
+        static bool IsPotionForLevel(ItemPrototype const* proto, uint32 level) { return proto->RequiredLevel <= level && proto->ItemLevel + 5 >= level; }
+        // The bot's potions for its level, those in its mail included.
+        static uint32 CountPotions(Player* bot, bool mana);
+        // The auction with the best potions for the bot's level it has the money for, the cheapest of these; null without one.
+        static AuctionEntry* FindPotionAuction(Player* bot, AuctionHouseObject* auctionHouse, bool mana, uint32 maxPrice, uint32 maxCount, std::set<uint32> const& except = {});
         static bool IsBandage(ItemPrototype const* proto);
         static bool IsAntiVenom(ItemPrototype const* proto);
 

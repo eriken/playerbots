@@ -284,6 +284,9 @@ bool NeedTravelPurposeValue::Calculate()
             return true;
         if (AI_VALUE2(bool, "has strategy", "free") && AI_VALUE(bool, "should ah sell") && AI_VALUE(bool, "can ah sell"))
             return true;
+        // Only to an auction house nearby: see RequestTravelTargetAction::isUseful.
+        if (AI_VALUE2(bool, "group or", "should buy potions,following party"))
+            return true;
         break;
     case TravelDestinationPurpose::GatherFishing:
         if (!AI_VALUE2(bool, "has strategy", "tfish"))

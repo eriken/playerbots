@@ -373,7 +373,7 @@ void PlayerbotFactory::Refresh()
 
     InitAmmo();
     InitFood();
-    InitPotions();
+    // No potions: those the bots loot or buy (2026-12-22).
     InitReagents();
     AddConsumables();
     if(sRandomPlayerbotMgr.GetDatabaseDelay("CharacterDatabase") < 10 * IN_MILLISECONDS)

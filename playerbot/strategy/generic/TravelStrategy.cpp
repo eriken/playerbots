@@ -51,6 +51,8 @@ void TravelStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
     const std::vector<std::tuple<std::string, TravelDestinationPurpose, float>> PurposeActions =
     {        
         {"",TravelDestinationPurpose::AH, 6.95f},                                                //See isAllowed  90%
+        // Potions bought at the auction house, before the bot leaves town without them (2026-12-22).
+        {"val::potions in mail", TravelDestinationPurpose::Mail, 6.96f},                                       //100%
         {"",TravelDestinationPurpose::Vendor, 6.94f},                                                          // 90%
         {"",TravelDestinationPurpose::Repair, 6.93f},                                                          // 90%
         {"val::and::{should get money,can get mail,should get mail}", TravelDestinationPurpose::Mail, 6.79f},  //100%
@@ -117,6 +119,10 @@ void TravelStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
     triggers.push_back(new TriggerNode(
         "val::not::travel target active",
         NextAction::array(0, new NextAction("reset travel target", 6.0f), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "val::leave for potions",
+        NextAction::array(0, new NextAction("reset travel target", 6.995f), NULL)));
 
     triggers.push_back(new TriggerNode(
         "has nearby quest taker",

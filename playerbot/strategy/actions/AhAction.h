@@ -51,6 +51,7 @@ namespace ai
     private:
         virtual bool ExecuteCommand(Player* requester, std::string text, Unit* auctioneer);
         bool BidItem(Player* requester, AuctionEntry* auction, uint32 price, Unit* auctioneer, bool isBuyout, std::string reason = "");
+        bool BuyPotions(Player* requester, AuctionHouseObject* auctionHouse, Unit* auctioneer);
     };
 
     class AuctionCommandAction : public AhAction

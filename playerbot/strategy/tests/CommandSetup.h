@@ -179,6 +179,24 @@ namespace ai
         std::string GetName() const override { return "sickness"; }
     };
 
+    // wound <percent>: leaves the bot that much of its health.
+    class CommandWound : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "wound"; }
+    };
+
+    // take potions: every potion, healthstone and the like in the bags; new test bots come with some.
+    class CommandTakePotions : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "take potions"; }
+    };
+
     // talents <tab>: puts the talent points into the first row of that tab (0-2), and picks the strategies again.
     class CommandTalents : public TestCommand
     {

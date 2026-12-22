@@ -1,6 +1,7 @@
 
 #include "MaintenanceValues.h"
 #include "Mails/Mail.h"
+#include "playerbot/TravelMgr.h"
 #include "playerbot/strategy/values/GuildValues.h"
 
 using namespace ai;
@@ -53,6 +54,17 @@ bool ShouldAHSellValue::Calculate()
 }
 
 
+bool ShouldBuyPotionsValue::Calculate()
+{
+    if (bot->GetLevel() < 5 || !ai->HasStrategy("rpg vendor", BotState::BOT_STATE_NON_COMBAT) || AI_VALUE(bool, "should repair") ||
+        ItemUsageValue::CountPotions(bot, false))
+        return false;
+
+    AuctionHouseEntry const* house = sAuctionHouseStore.LookupEntry(bot->GetTeam() == ALLIANCE ? 1 : 6);
+    AuctionHouseObject* auctionHouse = house ? sAuctionMgr.GetAuctionsMap(house) : nullptr;
+    return auctionHouse && ItemUsageValue::FindPotionAuction(bot, auctionHouse, false, AI_VALUE(uint32, "potion money"), 5);
+}
+
 bool CanGetMailValue::Calculate() {
     if (!ai->HasStrategy("rpg vendor", BotState::BOT_STATE_NON_COMBAT))
         return false;
@@ -76,7 +88,47 @@ bool CanGetMailValue::Calculate() {
     return false;
 }
 
+bool LeaveForPotionsValue::Calculate()
+{
+    if (!AI_VALUE(bool, "potions in mail"))
+        return false;
+
+    TravelTarget* target = AI_VALUE(TravelTarget*, "travel target");
+    if (!target->IsActive() || target->GetDestination()->GetPurpose() == TravelDestinationPurpose::Mail)
+        return false;
+
+    time_t const now = time(nullptr);
+    for (PlayerMails::iterator itr = bot->GetMailBegin(); itr != bot->GetMailEnd(); ++itr)
+        if ((*itr)->has_items && (*itr)->state != MAIL_STATE_DELETED && now >= (*itr)->deliver_time && now < (*itr)->deliver_time + 10 * MINUTE)
+            return true;
+
+    return false;
+}
+
+bool PotionsInMailValue::Calculate()
+{
+    time_t const now = time(nullptr);
+    for (PlayerMails::iterator itr = bot->GetMailBegin(); itr != bot->GetMailEnd(); ++itr)
+    {
+        if ((*itr)->state == MAIL_STATE_DELETED || now < (*itr)->deliver_time)
+            continue;
+
+        for (auto& item : (*itr)->items)
+        {
+            ItemPrototype const* proto = sObjectMgr.GetItemPrototype(item.item_template);
+            if (proto && ItemUsageValue::IsPotion(proto) && ItemUsageValue::IsPotionForLevel(proto, bot->GetLevel()))
+                return true;
+        }
+    }
+
+    return false;
+}
+
 bool ShouldGetMailValue::Calculate() {
+    // Potions the bot has just bought are no use in the mailbox.
+    if (AI_VALUE(bool, "potions in mail"))
+        return true;
+
     time_t cur_time = time(0);
 
     bool hasGuildShareList = !AI_VALUE(std::vector<GuildShareItemEntry>, "guild share list").empty();

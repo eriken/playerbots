@@ -229,6 +229,12 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
         //A bot that came here with broken gear goes to the repairer first.
         const bool needsRepairHere = isTravelTarget && guidP.HasNpcFlag(UNIT_NPC_FLAG_REPAIR) && AI_VALUE(bool, "should repair") && AI_VALUE(bool, "can repair");
 
+        //Out of potions near an auctioneer, or potions waiting in the mailbox: that before looking around.
+        const bool potionsHere = (guidP.HasNpcFlag(UNIT_NPC_FLAG_AUCTIONEER) && AI_VALUE(bool, "should buy potions")) ||
+            (guidP.isGoType(GAMEOBJECT_TYPE_MAILBOX) && AI_VALUE(bool, "potions in mail"));
+        if (potionsHere)
+            relevance *= 100.0f;
+
         //If this rpg target is our travel target increase the relevance by 50% to make it more likely to be picked.
         if (isTravelTarget)
         {
