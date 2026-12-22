@@ -409,6 +409,8 @@ namespace ai
     public:
         RpgGossipTalkAction(PlayerbotAI* ai, std::string name = "rpg gossip talk") : RpgSubAction(ai, name) {}
 
+        virtual bool Execute(Event& event) override;
+
         virtual std::string GetRpgActionName() const override { return "gossiping with"; };
     private:
         virtual std::string ActionName() override { return "gossip hello"; }

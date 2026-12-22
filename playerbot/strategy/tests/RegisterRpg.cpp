@@ -57,4 +57,18 @@ void TestRegistry::RegisterBankTests()
         "monitor time > 20 => fail \"Withdrawal timed out\"",
         "observe"
     });
+
+    // Having talked to an innkeeper once, a bot goes on. Natharo talked to this one for minutes (2026-12-22).
+    // The bot starts within reach of her and has nothing else to do; leaving is what shows that the talk ended.
+    RegisterTest("rpg_one_talk_with_innkeeper", {
+        "require bot is level=8 class=mage race=undead",
+        "nc -travel,-bg,-grind",
+        "teleport 0;2271.35;240.3;34.4;2",
+        "wait 2",
+        "set value GuidPosition rpg target => closest entry::5688",
+        "set value string next rpg action => rpg gossip talk",
+        "monitor distance to 0;2271.35;240.3;34.4;2 > 10 => pass \"The bot moved on after <time elapsed>\"",
+        "monitor time > 45 => fail \"The bot was still with the innkeeper\"",
+        "observe"
+    });
 }

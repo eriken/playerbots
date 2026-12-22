@@ -2,6 +2,7 @@
 #include "playerbot/playerbot.h"
 #include "RpgSubActions.h"
 #include "ChooseRpgTargetAction.h"
+#include "playerbot/strategy/values/QuestValues.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/strategy/values/PossibleRpgTargetsValue.h"
 #include "playerbot/strategy/values/Formations.h"
@@ -160,6 +161,21 @@ bool RpgCancelAction::Execute(Event& event)
     
     return true;
 };
+
+bool RpgGossipTalkAction::Execute(Event& event)
+{
+    rpg->BeforeExecute();
+
+    const bool talked = ai->DoSpecificAction(ActionName(), ActionEvent(event), true);
+
+    // One talk is enough, unless it is a quest's step that isn't done yet. With one chance in ten to move on after each,
+    // Natharo talked to the innkeeper of Brill for minutes, a few steps from where a quest was to be handed in (2026-12-22).
+    const bool again = NeedQuestObjectiveValue::NeededGossipEventQuest(bot, rpg->guidP().GetEntry());
+    rpg->AfterExecute(talked, true, again ? "rpg" : "rpg cancel");
+    DoDelay();
+
+    return talked;
+}
 
 bool RpgTaxiAction::Execute(Event& event)
 {
