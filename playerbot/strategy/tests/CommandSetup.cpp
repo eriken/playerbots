@@ -888,6 +888,10 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
         bot->GetOrientation() + M_PI_F, TEMPSPAWN_MANUAL_DESPAWN, 0);
     settings.level = spawnLevel;
 
+    // "still": it doesn't wander off.
+    if (params.find("still") != std::string::npos)
+        settings.movegen = IDLE_MOTION_TYPE;
+
 #ifdef MANGOSBOT_TWO
     Creature* spawned = WorldObject::SummonCreature(settings, bot->GetMap(), bot->GetPhaseMask());
 #else
@@ -903,6 +907,10 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
     ctx.focusMobEntry = entryId;
     ctx.focusMobGuid = spawned->GetObjectGuid();
     ctx.focusMobPassive = true;
+
+    // "xp": worth a bot's while, like one that lives there. Spawned ones otherwise give nothing, and bots pass them by.
+    if (params.find("xp") != std::string::npos)
+        spawned->SetNoXP(false);
 
     if (leashRange > 0.0f)
     {

@@ -1013,6 +1013,28 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Three golems close together, and another by itself twice as far off the other way, that one first. On the
+    // Shimmering Flats, level and with nothing else within 95 yards.
+    RegisterNamedLocation("camp_side", GuidPosition(ObjectGuid(), WorldPosition(1, -6260, -3960, -58.7)));
+    RegisterNamedLocation("lone_side", GuidPosition(ObjectGuid(), WorldPosition(1, -6460, -3960, -58.7)));
+    RegisterTest("grind_prefers_lone_mob", {
+        needAlive,
+        "monitor mob 36 is dead => pass \"The bot took the mob by itself first, after <time elapsed>\"",
+        "monitor mob 480 is dead => fail \"The bot went for the group first\"",
+        "monitor time > 120 => fail \"The bot killed nothing, it is at <current position>\"",
+        "require bot is level=14 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;-6360;-3960;-58.5;0",
+        "wait 3",
+        "spawn mob 480 dist=26 toward camp_side level=12 still xp",
+        "spawn mob 480 dist=29 toward camp_side level=12 still xp",
+        "spawn mob 480 dist=32 toward camp_side level=12 still xp",
+        "spawn mob 36 dist=45 toward lone_side level=12 still xp",
+        "wait 12", // New spawns don't attack at first.
+        "nc +grind",
+        "observe"
+    });
+
     // A better quiver goes in the place of the one it wears: only one can be worn.
     RegisterTest("hunter_changes_quiver", {
         needAlive,

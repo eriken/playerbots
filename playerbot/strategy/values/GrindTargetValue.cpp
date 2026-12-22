@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "GrindTargetValue.h"
+#include "PullRiskValue.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/RandomPlayerbotMgr.h"
 #include "playerbot/ServerFacade.h"
@@ -69,6 +70,7 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
         return NULL;
 
     float distance = 0;
+    float resultDetour = 0;
     Unit* result = NULL;
 
     bool travelTargetWorking = AI_VALUE(bool, "travel target working");
@@ -94,6 +96,12 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
     }
 
     std::unordered_map<uint32, bool> needForQuestCache;
+
+    // On its own a bot minds the company its target keeps: more than one extra often means death.
+    const bool mindCompany = !group && !bot->InBattleGround() && !bot->GetMap()->IsDungeon();
+    std::list<Creature*> around;
+    if (mindCompany)
+        around = PullRisk::Around(bot, sPlayerbotAIConfig.sightDistance + 45.0f);
 
     for (std::list<ObjectGuid>::iterator tIter = targets.begin(); tIter != targets.end(); tIter++)
     {
@@ -285,6 +293,22 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
             newdistance *= 0.5f;
         }
 
+        // One that is at it already comes anyway.
+        float detour = 0.0f;
+        if (mindCompany && unit->GetVictim() != bot)
+        {
+            const PullRisk risk = PullRisk::Assess(ai, unit, around);
+            if (risk.TooMany())
+            {
+                if (ai->HasStrategy("debug grind", BotState::BOT_STATE_NON_COMBAT))
+                    ai->TellPlayer(GetMaster(), chat->formatWorldobject(unit) + " ignored (too much company).");
+                continue;
+            }
+
+            detour = risk.Detour();
+            newdistance += detour;
+        }
+
         if (!bot->InBattleGround() && GetTargetingPlayerCount(unit) > assistCount)
         {
             if (ai->HasStrategy("debug grind", BotState::BOT_STATE_NON_COMBAT))
@@ -315,9 +339,14 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
         }
         else
         {
-            if ((!result || (newdistance < distance && urand(0, abs(distance - newdistance)) > sPlayerbotAIConfig.sightDistance * 0.1)) && !IsLongDetour(unit))
+            // A mob that is just nearer is taken by chance, one with much less company always.
+            const bool better = newdistance < distance &&
+                (detour + 20.0f < resultDetour || urand(0, abs(distance - newdistance)) > sPlayerbotAIConfig.sightDistance * 0.1);
+            const bool worse = result && resultDetour + 20.0f < detour;
+            if ((!result || (better && !worse)) && !IsLongDetour(unit))
             {
                 distance = newdistance;
+                resultDetour = detour;
                 result = unit;
             }
         }

@@ -10,6 +10,13 @@ namespace ai
         float expected = 0.0f; // extra creatures, on average
         float one = 0.0f;      // chance of at least one
         float many = 0.0f;     // chance of more than one
+        float weight = 0.0f;   // expected, with one of the bot's level as 1, lower ones less and elites more
+
+        // How much farther off a target may as well be, for a bot alone.
+        float Detour() const { return 60.0f * many; }
+        // Of fights that brought three extras or more, nearly half killed the bot, one of level 17 by gnolls of level 11
+        // (2026-12-22).
+        bool TooMany() const { return weight >= 2.0f; }
 
         static std::list<Creature*> Around(Player* bot, float radius);
         static PullRisk Assess(PlayerbotAI* ai, Unit* target, std::list<Creature*> const& around);

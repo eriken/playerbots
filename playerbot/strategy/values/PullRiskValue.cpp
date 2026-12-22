@@ -148,8 +148,12 @@ PullRisk PullRisk::Assess(PlayerbotAI* ai, Unit* target, std::list<Creature*> co
     }
 
     float none = 1.0f, single = 0.0f;
-    for (float chance : chances)
+    for (size_t i = 0; i < chances.size(); ++i)
     {
+        const float chance = chances[i];
+        Creature const* creature = neighbours[i].creature;
+        const float levels = (float)creature->GetLevel() - (float)bot->GetLevel();
+        risk.weight += chance * std::max(0.4f, std::min(1.5f, 1.0f + (levels < 0.0f ? 0.05f : 0.15f) * levels)) * (creature->IsElite() ? 3.0f : 1.0f);
         risk.expected += chance;
         single = single * (1.0f - chance) + none * chance;
         none *= 1.0f - chance;
@@ -218,6 +222,6 @@ std::string PullRiskValue::Calculate()
     const PullRisk risk = PullRisk::Assess(ai, target);
     std::ostringstream out;
     out << target->GetName() << ": " << std::fixed << std::setprecision(2) << risk.expected << " extra expected, " << risk.one
-        << " chance of any, " << risk.many << " of more than one";
+        << " chance of any, " << risk.many << " of more than one, weight " << risk.weight;
     return out.str();
 }
