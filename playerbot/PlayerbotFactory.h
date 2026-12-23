@@ -49,6 +49,7 @@ public:
 
     static ObjectGuid GetRandomBot();
     static void Init();
+    static void Outfit(Player* bot);
     void Refresh();
     void Randomize(bool incremental, bool syncWithMaster);
     static std::list<uint32> classQuestIds;

@@ -1116,6 +1116,15 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A new bot's outfit: four Traveler's Backpacks (and 4 gold).
+    RegisterTest("new_bot_outfit", {
+        needAlive,
+        "monitor has item 4500 > 3 => pass \"The new bot has its four backpacks\"",
+        "monitor time > 20 => fail \"The new bot lacks its backpacks\"",
+        "require bot is level=1 class=warrior race=orc",
+        "observe"
+    });
+
     // A rogue with Vanish and no Flash Powder, at the Crossroads where Hula'mahi sells it: it stocks up. Until 2026-12-22
     // bots needed none.
     RegisterTest("rogue_goes_for_flash_powder", {

@@ -3807,6 +3807,19 @@ void PlayerbotFactory::InitBags()
     }
 }
 
+// What every new bot starts out with (2026-12-23): room for its food and loot, and money for the first of it.
+void PlayerbotFactory::Outfit(Player* bot)
+{
+    for (uint8 slot = INVENTORY_SLOT_BAG_START; slot < INVENTORY_SLOT_BAG_END; ++slot)
+        if (!bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+#ifdef MANGOSBOT_ZERO
+            bot->StoreNewItemInBestSlots(4500, 1); // Traveler's Backpack
+#else
+            bot->StoreNewItemInBestSlots(23162, 1);
+#endif
+    bot->SetMoney(4 * GOLD);
+}
+
 void PlayerbotFactory::EnchantItem(Item* item)
 {
     if (!item)
