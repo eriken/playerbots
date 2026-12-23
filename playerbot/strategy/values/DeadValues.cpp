@@ -20,7 +20,9 @@ GuidPosition GraveyardValue::Calculate()
     {
         auto travelTarget = AI_VALUE(TravelTarget*, "travel target");
 
-        if (travelTarget && travelTarget->GetPosition() && travelTarget->GetPosition()->getMapId() == bot->GetMapId())
+        // Without a destination this is 0,0 in the Eastern Kingdoms: ghosts from all over that continent ran to Southshore
+        // and Tarren Mill (2026-12-23).
+        if (travelTarget && travelTarget->GetPosition() && *travelTarget->GetPosition() && travelTarget->GetPosition()->getMapId() == bot->GetMapId())
         {
             refPosition = *travelTarget->GetPosition();
         }
