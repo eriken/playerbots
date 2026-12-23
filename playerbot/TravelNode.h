@@ -64,7 +64,7 @@ namespace ai
         };
 
         TravelNodePath(TravelNodePath* basePath) {
-            complete = basePath->complete; path = basePath->path; extraCost = basePath->extraCost; calculated = basePath->calculated; distance = basePath->distance; maxLevelCreature = basePath->maxLevelCreature; swimDistance = basePath->swimDistance; pathType = basePath->pathType; pathObject = basePath->pathObject;
+            complete = basePath->complete; path = basePath->path; extraCost = basePath->extraCost; calculated = basePath->calculated; distance = basePath->distance; maxLevelCreature = basePath->maxLevelCreature; swimDistance = basePath->swimDistance; pathType = basePath->pathType; pathObject = basePath->pathObject; roadShare = basePath->roadShare;
         };
 
         //Getters
@@ -99,7 +99,13 @@ namespace ai
 
         float getCost(Unit* unit = nullptr, uint32 cGold = 0);
         uint32 getPrice();
+
+        float getRoadShare() { return roadShare; }
+        void setRoadShare(float share) { roadShare = share; }
     private:
+        //How much of the path is on road, 0 to 1.
+        float roadShare = 0.0f;
+
         //Does the path have all the points to get to the destination?
         bool complete = false;
 
@@ -445,6 +451,8 @@ namespace ai
         void printNodeStore();
         void saveNodeStore(bool force = false);
         void loadNodeStore();
+        void calculateRoadShares();               //How much of each walking path is on road (server/data/roads).
+        void preferRoads(TravelNodeRoute& route, Unit* unit); //Choose the walks of a route again, by road if that isn't much longer.
 
         bool cropUselessNode(TravelNode* startNode);
         TravelNode* addZoneLinkNode(TravelNode* startNode);

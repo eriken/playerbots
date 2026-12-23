@@ -4,6 +4,10 @@
 #include <iomanip>
 #include <regex>
 #include <cmath>
+#include <fstream>
+#include <iterator>
+#include <queue>
+#include <unordered_set>
 
 #include "Globals/ObjectMgr.h"
 #include "PlayerbotAI.h"
@@ -2198,6 +2202,9 @@ TravelPath TravelNodeMap::getFullPath(WorldPosition startPos, WorldPosition endP
         return movePath;
     }
 
+    if (!(unit && unit->GetTransport()))
+        sTravelNodeMap.preferRoads(route, unit);
+
     if (startPos.getMapId() == endPos.getMapId() && walkPath.size() > 1 && !(unit && unit->GetTransport()) && endPos.isPathTo(walkPath, 40.0f))
     {
         std::vector<TravelNode*> routeNodes = route.getNodes();
@@ -3622,6 +3629,137 @@ void TravelNodeMap::repathWalkLinks()
     hasToSave = true;
     sLog.outString(">> Worked out %u travel node paths again (%llu -> %llu yards); %u found no path and kept theirs.",
         redone.load(), (unsigned long long)oldLength.load(), (unsigned long long)newLength.load(), kept.load());
+}
+
+void TravelNodeMap::calculateRoadShares()
+{
+    // The grids of ad_roads (mangos-classic/contrib/extractor/roads.cpp): 256 x 256 cells a tile, on road from 128 up.
+    constexpr float tileSize = 533.33333f;
+    std::map<std::tuple<uint32, int, int>, std::vector<uint8>> tiles;
+    auto onRoad = [&](uint32 mapId, float x, float y)
+    {
+        float const row = 32.0f - x / tileSize, column = 32.0f - y / tileSize;
+        auto [itr, isNew] = tiles.try_emplace(std::make_tuple(mapId, int(row), int(column)));
+        if (isNew)
+        {
+            char name[32];
+            snprintf(name, sizeof(name), "roads/%03u%02d%02d.road", mapId, int(row), int(column));
+            std::ifstream file(sWorld.GetDataPath() + name, std::ios::binary);
+            itr->second.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+        }
+        if (itr->second.size() != 256 * 256)
+            return false;
+        int const r = std::min(255, int((row - int(row)) * 256)), c = std::min(255, int((column - int(column)) * 256));
+        return itr->second[r * 256 + c] >= 128;
+    };
+
+    float total = 0.0f, road = 0.0f;
+    for (auto& node : m_nodes)
+    {
+        for (auto& [endNode, nodePath] : *node->getLinks())
+        {
+            if (nodePath->getPathType() != TravelNodePathType::walk)
+                continue;
+
+            float length = 0.0f, lengthOnRoad = 0.0f;
+            std::vector<WorldPosition> const path = nodePath->getPath();
+            for (size_t i = 1; i < path.size(); i++)
+            {
+                float const step = path[i].distance(path[i - 1]);
+                length += step;
+                if (onRoad(path[i].getMapId(), (path[i].getX() + path[i - 1].getX()) / 2, (path[i].getY() + path[i - 1].getY()) / 2))
+                    lengthOnRoad += step;
+            }
+
+            nodePath->setRoadShare(length > 0.0f ? lengthOnRoad / length : 0.0f);
+            total += length;
+            road += lengthOnRoad;
+        }
+    }
+
+    sLog.outString(">> %.0f%% of the walking paths between travel nodes is on road.", total > 0.0f ? 100.0f * road / total : 0.0f);
+}
+
+void TravelNodeMap::preferRoads(TravelNodeRoute& route, Unit* unit)
+{
+    // The route was chosen by the time it takes, against flights and boats too. Those stay; each stretch on foot is chosen again
+    // with yards off the road counting double, as on the navigation mesh.
+    std::vector<TravelNode*> const nodes = route.getNodes();
+    if (nodes.size() < 2)
+        return;
+
+    auto isWalk = [](TravelNode* from, TravelNode* to)
+    {
+        return from->hasPathTo(to) && from->getPathTo(to)->getPathType() == TravelNodePathType::walk;
+    };
+
+    float const unitSpeed = unit ? unit->GetSpeed(MOVE_RUN) : 7.0f;
+    std::vector<TravelNode*> result = { nodes[0] };
+
+    for (size_t i = 0; i + 1 < nodes.size();)
+    {
+        size_t end = i;
+        while (end + 1 < nodes.size() && isWalk(nodes[end], nodes[end + 1]))
+            end++;
+
+        if (end < i + 2) // a ride, or a single link
+        {
+            result.push_back(nodes[++i]);
+            continue;
+        }
+
+        TravelNode* const goal = nodes[end];
+        std::unordered_map<TravelNode*, std::pair<float, TravelNode*>> reached = { { nodes[i], { 0.0f, nullptr } } }; // time, from where
+        std::unordered_set<TravelNode*> done;
+        using Entry = std::pair<float, TravelNode*>;
+        std::priority_queue<Entry, std::vector<Entry>, std::greater<Entry>> open;
+        open.push({ 0.0f, nodes[i] });
+
+        while (!open.empty())
+        {
+            TravelNode* const node = open.top().second;
+            open.pop();
+            if (node == goal)
+                break;
+            if (!done.insert(node).second)
+                continue;
+
+            float const time = reached[node].first;
+            for (auto const& [next, link] : *node->getLinks())
+            {
+                if (link->getPathType() != TravelNodePathType::walk || done.count(next))
+                    continue;
+
+                float const cost = link->getCost(unit, 0);
+                if (cost <= 0.0f)
+                    continue;
+
+                float const nextTime = time + cost * (2.0f - link->getRoadShare());
+                auto itr = reached.find(next);
+                if (itr != reached.end() && itr->second.first <= nextTime)
+                    continue;
+
+                float const left = next->fDist(goal);
+                if (left == FLT_MAX)
+                    continue;
+
+                reached[next] = { nextTime, node };
+                open.push({ nextTime + left / unitSpeed, next });
+            }
+        }
+
+        std::vector<TravelNode*> walk;
+        if (reached.count(goal))
+            for (TravelNode* node = goal; node != nodes[i]; node = reached[node].second)
+                walk.push_back(node);
+        else
+            walk.assign(std::make_reverse_iterator(nodes.begin() + end + 1), std::make_reverse_iterator(nodes.begin() + i + 1));
+
+        result.insert(result.end(), walk.rbegin(), walk.rend());
+        i = end;
+    }
+
+    route.setNodes(result);
 }
 
 void TravelNodeMap::calculateCoverage()

@@ -1748,6 +1748,8 @@ void TravelMgr::LoadQuestTravelTable()
         sTravelNodeMap.repathWalkLinks();
     }
 
+    sTravelNodeMap.calculateRoadShares();
+
     sTravelNodeMap.printMap();
     sTravelNodeMap.printNodeStore();
     sTravelNodeMap.saveNodeStore();
