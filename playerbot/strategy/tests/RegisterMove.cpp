@@ -833,6 +833,31 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Between Fenris Isle and the far shore of Lordamere Lake, alive and as a ghost. The route runs along the bottom, the bot
+    // on the surface. It swam straight ahead, spits of land or not, and took the way around the shore from there: a ghost ran
+    // up and down for ten minutes (2026-12-23).
+    for (auto const& [name, from, to] : std::vector<std::array<std::string, 3>>{
+        { "movement_crosses_lake_from_ledge", "0;1158.7;594.9;34.6;0", "0;1269;858;32;0" },
+        { "movement_crosses_lake_from_water", "0;1150.5;409.7;31.6;0", "0;1269;858;32;0" },
+        { "movement_crosses_lake_to_isle", "0;1269;858;32;0", "0;1158.7;594.9;34.6;0" },
+        { "movement_ghost_crosses_lake", "0;1158.7;594.9;34.6;0", "0;1269;858;32;0" },
+        { "movement_ghost_leaves_water", "0;1150.5;409.7;31.6;0", "0;1269;858;32;0" } })
+    {
+        const bool ghost = name.find("ghost") != std::string::npos;
+        std::vector<std::string> commands = {
+            gmInvisible,
+            "monitor straight distance to " + to + " < 40 => pass \"The bot got across after <time elapsed>\"",
+            "monitor time > 150 => fail \"The bot did not get across, it is at <current position>\"",
+            "require bot is level=60 race=orc",
+            std::string("nc -bg,-rpg,-grind,-wander") + (ghost ? ",-travel" : ""),
+            "teleport " + (ghost ? to : from),
+            ghost ? "ghost " + from : "set destination " + to,
+            "observe",
+            gmVisible
+        };
+        RegisterTest(name, commands);
+    }
+
     // Out of the middle of the Loch, from the surface and from the bottom fifty yards down. Bots walked on the water or
     // on the bottom, and no client was told that they swim (2026-12-22).
     for (auto const& [name, from] : std::vector<std::pair<std::string, std::string>>{

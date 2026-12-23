@@ -1175,6 +1175,24 @@ bool WorldPosition::setAtWaterSurface(const Unit* swimmer)
 }
 
 
+bool WorldPosition::canSwimStraightTo(WorldPosition end, const Unit* swimmer) const
+{
+    if (end.getMapId() != getMapId())
+        return false;
+
+    // The points of a route lie on the bottom, or a little above the water.
+    end.setAtWaterSurface(swimmer);
+    end.setZ(std::min(end.getZ(), getZ()));
+
+    const WorldPosition way = end - *this;
+    const uint32 steps = std::max(1u, uint32(distance(end) / 3.0f));
+    for (uint32 i = 1; i <= steps; ++i)
+        if (!(*this + way * (float(i) / steps)).isInWater())
+            return false;
+
+    return IsInLineOfSight(end, 1.0f, UnitPhaseMask(swimmer));
+}
+
 bool WorldPosition::cropPathTo(std::vector<WorldPosition>& path, const float maxDistance) const
 {
     float realMaxDistance = maxDistance ? maxDistance : sPlayerbotAIConfig.targetPosRecalcDistance; 

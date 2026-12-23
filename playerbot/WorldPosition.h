@@ -143,6 +143,7 @@ namespace ai
         static float getDeepSeaDistance(const std::vector<WorldPosition>& path);
         bool isUnderWater() const { return getTerrain() ? getTerrain()->IsUnderWater(coord_x, coord_y, coord_z) : false; };
         bool setAtWaterSurface(const Unit* swimmer = nullptr);
+        bool canSwimStraightTo(WorldPosition end, const Unit* swimmer) const;  // On the surface, with water all the way
         bool isUnderground() const;
         float getWaterLevel() const { return getTerrain() ? getTerrain()->GetWaterLevel(coord_x, coord_y, coord_z) : -200000.0f; };
         float getGroundLevel() const { float ground = 0.0f; getTerrain()->GetWaterLevel(coord_x, coord_y, coord_z, &ground); return ground; };

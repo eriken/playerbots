@@ -188,6 +188,15 @@ namespace ai
         std::string GetName() const override { return "wound"; }
     };
 
+    // ghost <location>: the bot dies and leaves its corpse where it stands; its ghost starts at the location.
+    class CommandGhost : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "ghost"; }
+    };
+
     // fall <yards>: drops the bot from that high above where it stands.
     class CommandFall : public TestCommand
     {

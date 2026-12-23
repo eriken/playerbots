@@ -1102,6 +1102,30 @@ TestResult CommandSickness::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandGhost::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    if (!bot->IsAlive() || bot->GetCorpse())
+    {
+        message = "ghost: the bot is dead already";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    GuidPosition loc;
+    if (!TestRegistry::ParseLocation(params, loc) || loc.mapid != bot->GetMapId())
+    {
+        message = "ghost: no such place on this map: " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
+    bot->SetHealth(0);
+    bot->KillPlayer();
+    bot->BuildPlayerRepop();
+    // As RepopAtGraveyard does: otherwise the bot is released again when it logs out, which stops the server.
+    bot->SetBotDeathTimer();
+    return PlayerbotAI::TeleportSafe(bot, loc.mapid, loc.coord_x, loc.coord_y, loc.coord_z, bot->GetOrientation()) ? TestResult::PASS : TestResult::IMPOSSIBLE;
+}
+
 TestResult CommandWound::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

@@ -2049,9 +2049,6 @@ bool MovementAction::MoveTo2(const WorldPosition& endPos, bool idle, bool react,
 
     movePath.ClipPath(ai, mover, ignoreEnemyTargets);
 
-    if (!noPath && mover == bot && !bot->IsFlying() && !bot->IsInWater())
-        movePath.AvoidDetour(bot);
-
     // The core walks to the end of this piece along its own way, which can lead away from the points of ours. The
     // nearest one may then be behind the bot: it must not go back there.
     if (movePath.getPath().size() > 1)
@@ -2079,13 +2076,35 @@ bool MovementAction::MoveTo2(const WorldPosition& endPos, bool idle, bool react,
     bool endUnderwater = endPos.getMapId() == bot->GetMapId() && endPos.isUnderWater();
     if (endUnderwater)
         bot->RemoveAurasDueToSpell(546); // Water Walking would keep it on top
-    for (auto& p : movePath.getPath())
+    const bool swims = bot->IsInWater();
+    size_t wetPoint = 0;
+    for (size_t i = 0; i < movePath.getPath().size(); i++)
     {
-        if (p.point.getMapId() == bot->GetMapId() && p.point.isUnderWater() && !endUnderwater)
+        WorldPosition& point = movePath.getPath()[i].point;
+        if (point.getMapId() == bot->GetMapId() && point.isUnderWater() && !endUnderwater)
         {
-            p.point.setAtWaterSurface(bot);
+            point.setAtWaterSurface(bot);
+            if (!wetPoint)
+                wetPoint = i + 1;
         }
     }
+
+    bool wadesIn = false;
+    if (!noPath && mover == bot && !bot->IsFlying() && !endUnderwater)
+    {
+        if (swims)
+            movePath.SwimStraight(bot);
+        else
+        {
+            // Walk only into the water: the core's way to a point farther out leads along the bottom, or around the lake.
+            if (wetPoint && wetPoint < movePath.getPath().size())
+                movePath.getPath().erase(movePath.getPath().begin() + wetPoint, movePath.getPath().end());
+
+            wadesIn = !movePath.AvoidDetour(bot) && wetPoint && WorldPosition(bot).distance(movePath.getBack()) < 20.0f;
+        }
+    }
+    else if (!noPath && mover == bot && !bot->IsFlying() && !swims)
+        movePath.AvoidDetour(bot);
 
     if (!react)
     {
@@ -2131,7 +2150,7 @@ bool MovementAction::MoveTo2(const WorldPosition& endPos, bool idle, bool react,
         }
     }
 
-    bool generatePath = !noPath && !bot->IsFlying() && !bot->HasMovementFlag(MOVEFLAG_SWIMMING) && !bot->IsInWater() && !sServerFacade.IsUnderwater(bot);
+    bool generatePath = !noPath && !wadesIn && !bot->IsFlying() && !bot->HasMovementFlag(MOVEFLAG_SWIMMING) && !bot->IsInWater() && !sServerFacade.IsUnderwater(bot);
 
 #ifndef MANGOSBOT_ZERO
     if (bot->IsFreeFlying())

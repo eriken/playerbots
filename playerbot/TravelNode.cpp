@@ -976,6 +976,13 @@ void TravelPath::makeShortCut(WorldPosition startPos, float maxDist, Unit* bot)
         return;
     }
 
+    // The mesh has no way down from the surface to a route along the bottom: it led a swimmer around the shore.
+    if (bot && bot->IsInWater() && startPos.canSwimStraightTo(beginPos, bot))
+    {
+        fullPath = newPath;
+        return;
+    }
+
     std::vector<WorldPosition> toPath = startPos.getPathTo(beginPos, bot);
 
     //We can not reach the new begin position. Follow the complete path.
@@ -1336,7 +1343,7 @@ void TravelPath::ClipPath(PlayerbotAI* ai, Unit* mover, bool ignoreEnemyTargets)
     fullPath.erase(std::next(endP), fullPath.end());
 }
 
-void TravelPath::AvoidDetour(Unit* mover)
+bool TravelPath::AvoidDetour(Unit* mover)
 {
     // The core finds its own way to the last point, without our costs. It may lead around the other side of a hill, and
     // a few seconds later, from there, back again. To a nearer point it takes the same way as we do.
@@ -1354,9 +1361,32 @@ void TravelPath::AvoidDetour(Unit* mover)
         if (end.isPathTo(corePath, 0.0f, 5.0f) && end.getPathLength(corePath) <= length * 1.25f + 10.0f)
         {
             fullPath.erase(fullPath.begin() + size, fullPath.end());
-            return;
+            return true;
         }
     }
+
+    return false;
+}
+
+bool TravelPath::SwimStraight(const Unit* swimmer)
+{
+    // A swimmer goes to the last point in a straight line. Across a spit of land that led through the ground, out of the
+    // water, from where the core took the way back around it: a ghost on Fenris Isle ran up and down for ten minutes
+    // (2026-12-23). The nearest points are always kept, or it would never get ashore.
+    const WorldPosition start(swimmer);
+
+    for (size_t size = fullPath.size(); size > 1; size--)
+    {
+        const WorldPosition& end = fullPath[size - 1].point;
+        if (start.distance(end) < 10.0f || start.canSwimStraightTo(end, swimmer))
+        {
+            fullPath.erase(fullPath.begin() + size, fullPath.end());
+            return true;
+        }
+    }
+
+    fullPath.erase(fullPath.begin() + 1, fullPath.end());
+    return false;
 }
 
 void TravelPath::DropPassed(const PathNodePoint& next)
