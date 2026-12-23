@@ -1138,6 +1138,18 @@ TestResult CommandTakePotions::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandTakeFood::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    std::set<uint32> food;
+    for (Item* item : ai->GetInventoryItems())
+        if (ItemUsageValue::IsHpFoodOrDrink(item->GetProto()) || ItemUsageValue::IsManaFoodOrDrink(item->GetProto()))
+            food.insert(item->GetEntry());
+    for (uint32 entry : food)
+        bot->DestroyItemCount(entry, bot->GetItemCount(entry), true);
+    return TestResult::PASS;
+}
+
 TestResult CommandTakeOffhand::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

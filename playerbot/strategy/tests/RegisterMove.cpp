@@ -580,6 +580,7 @@ void TestRegistry::RegisterMoveTests()
         "monitor has item 414 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
         "monitor has item 4604 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
         "monitor has item 4605 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 21072 > 0 => pass \"The hunter went and bought food for both after <time elapsed>\"",
         "monitor time > 300 => fail \"The hunter bought no food for its pet, it is at <current position>\"",
         "require bot is level=12 class=hunter race=troll",
         "release pet keep spells",
@@ -1023,6 +1024,7 @@ void TestRegistry::RegisterMoveTests()
         "equip 2507",
         "do action equip upgrades",
         "take ammo",
+        "give 2287 fill", // or it goes for food first
         "money 3000",
         "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
         "teleport 1;172;-4700;19;0",
@@ -1047,6 +1049,70 @@ void TestRegistry::RegisterMoveTests()
         "teleport 1;1590;-4460;8;0",
         "wait 10",
         "nc +rpg",
+        "observe"
+    });
+
+    // Hurt, with some bread: it eats that, one at a time. Until 2026-12-23 food was free and never used up.
+    RegisterTest("bot_eats_its_own_food", {
+        needAlive,
+        "monitor time > 60 => fail \"The bot did not eat and get well\"",
+        "require bot is level=20 class=warrior race=orc",
+        "take food",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;-6360;-3960;-58.5;0",
+        "wait 3",
+        "give 4542", "give 4542", "give 4542", "give 4542", "give 4542",
+        "wound 35",
+        "monitor has item 4542 < 3 => fail \"The bot ate everything at once\"",
+        "monitor value uint8 health::self target > 85 => pass \"The bot ate its bread and was well again after <time elapsed>\"",
+        "observe"
+    });
+
+    // And without any it gets none from nowhere (24005 is the food bots used to get for free): it sits down and rests.
+    // A warrior is well again soon that way, a priest or mage takes minutes.
+    RegisterTest("bot_without_food_only_rests", {
+        needAlive,
+        "monitor has aura 24005 => fail \"The bot ate food it did not have\"",
+        "monitor value uint8 health::self target > 80 => pass \"The bot rested without food and was well again after <time elapsed>\"",
+        "monitor time > 120 => fail \"The bot did not rest\"",
+        "require bot is level=20 class=warrior race=orc",
+        "take food",
+        "take potions",
+        // Bandages are still free.
+        "react -potions",
+        "co -potions",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;1590;-4460;8;0",
+        "wait 3",
+        "wound 20",
+        "observe"
+    });
+
+    // Out of food and drink at the Crossroads, with an innkeeper about: a priest stocks up on both.
+    RegisterTest("priest_goes_for_food_and_drink", {
+        needAlive,
+        "monitor has item 1205 > 39 => pass \"The priest stocked up on Melon Juice after <time elapsed>\"",
+        "monitor time > 300 => fail \"The priest bought too little to drink, it is at <current position>\"",
+        "require bot is level=20 class=priest race=troll",
+        "take food",
+        "money 50000",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;-440;-2600;96;0",
+        "wait 35",
+        "nc +travel,+rpg",
+        "observe"
+    });
+
+    // A mage without any makes its own.
+    RegisterTest("mage_conjures_food_and_drink", {
+        needAlive,
+        "monitor has item 2136 > 9 => pass \"The mage conjured Purified Water after <time elapsed>\"",
+        "monitor has item 2288 > 9 => pass \"The mage conjured Fresh Water after <time elapsed>\"",
+        "monitor time > 90 => fail \"The mage conjured too little water\"",
+        "require bot is level=20 class=mage race=troll",
+        "take food",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;-6360;-3960;-58.5;0",
         "observe"
     });
 

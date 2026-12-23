@@ -1,5 +1,6 @@
 #pragma once
 #include "playerbot/strategy/triggers/GenericTriggers.h"
+#include "playerbot/strategy/values/ItemUsageValue.h"
 
 namespace ai
 {
@@ -278,7 +279,12 @@ namespace ai
 
         virtual bool IsActive() override
         {
-            return !ai->HasCheat(BotCheatMask::item) && AI_VALUE2(std::list<Item*>, "inventory items", "conjured food").empty();
+            // Mages live off what they conjure (2026-12-23). It costs mana, so not when that is low, unless there is nothing left to drink.
+            uint32 count = 0;
+            for (Item* item : AI_VALUE2(std::list<Item*>, "inventory items", "conjured food"))
+                if (ItemUsageValue::IsMealForLevel(item->GetProto(), bot->GetLevel()))
+                    count += item->GetCount();
+            return ItemUsageValue::ConjuresMeals(bot, false) && count < 10 && (!count || AI_VALUE2(uint8, "mana", "self target") > 50);
         }
     };
 
@@ -289,7 +295,12 @@ namespace ai
 
         virtual bool IsActive() override
         {
-            return !ai->HasCheat(BotCheatMask::item) && AI_VALUE2(std::list<Item*>, "inventory items", "conjured water").empty();
+            // Mages live off what they conjure (2026-12-23). It costs mana, so not when that is low, unless there is nothing left to drink.
+            uint32 count = 0;
+            for (Item* item : AI_VALUE2(std::list<Item*>, "inventory items", "conjured water"))
+                if (ItemUsageValue::IsMealForLevel(item->GetProto(), bot->GetLevel()))
+                    count += item->GetCount();
+            return ItemUsageValue::ConjuresMeals(bot, true) && count < 20 && (!count || AI_VALUE2(uint8, "mana", "self target") > 50);
         }
     };
 

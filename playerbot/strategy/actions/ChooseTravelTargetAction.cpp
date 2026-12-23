@@ -1440,7 +1440,8 @@ bool RequestNamedTravelTargetAction::isUseful()
 	}
 
 	// To shoot is a convenience, but for hunters: with a quest objective to work on, only for what is close by.
-	const bool forAmmo = travelName == "ammo vendor" && bot->getClass() != CLASS_HUNTER;
+	const bool forAmmo = travelName == "ammo vendor" && bot->getClass() != CLASS_HUNTER &&
+		!ItemUsageValue::IsOutOfMeals(bot, false) && !ItemUsageValue::IsOutOfMeals(bot, true);
 	const bool toVendor = travelName == "ranged vendor" || forAmmo;
 	if (objectivePending && (toVendor || travelName == "trainer ranged"))
 	{

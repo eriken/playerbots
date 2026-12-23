@@ -290,7 +290,8 @@ namespace ai
         ShouldEatValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "should eat", 2) {}
         virtual bool Calculate() override
         {
-            if (AI_VALUE2(uint8, "health", "self target") >= sPlayerbotAIConfig.lowHealth)
+            // One that got away by Vanish stays hidden until it is well again.
+            if (AI_VALUE2(uint8, "health", "self target") >= (ai->GetVanishEscape().active ? 90 : sPlayerbotAIConfig.lowHealth))
                 return false;
 
             Player* master = ai->GetMaster();

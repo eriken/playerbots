@@ -625,78 +625,26 @@ namespace ai
         virtual uint32 GetItemId() override { return 5634; }
     };
 
-    class DrinkAction : public UseAction
+    // Sits down with food or drink from the bags. Without any it only rests, when it is in a bad way: slow, as for a player.
+    class MealAction : public UseAction
     {
     public:
-        DrinkAction(PlayerbotAI* ai) : UseAction(ai, "drink") {}
+        MealAction(PlayerbotAI* ai, std::string name, bool drink) : UseAction(ai, name), drink(drink) {}
+        bool Execute(Event& event) override;
+        bool isPossible() override { return !sServerFacade.IsInCombat(bot) && UseAction::isPossible(); }
 
-        bool Execute(Event& event) override
-        {
-            if (sServerFacade.IsInCombat(bot))
-                return false;
+    private:
+        bool Consume(bool drinks);
+        // Until it is full or has finished what it has, 0 without anything.
+        uint32 TimeLeft(bool drinks) const;
 
-            // By the mana the bot has, not the power it is using: a druid who fought as a bear came out low on mana, waited
-            // to recover and never drank (2026-12-22). No one drinks in animal form.
-            if (!bot->GetMaxPower(POWER_MANA))
-                return false;
+        bool drink;
+    };
 
-            ai->RemoveShapeshift();
-
-            if (ai->HasCheat(BotCheatMask::item))
-            {
-                if (bot->IsNonMeleeSpellCasted(true))
-                    return false;
-
-                bot->clearUnitState(UNIT_STAT_CHASE);
-                bot->clearUnitState(UNIT_STAT_FOLLOW);
-
-                if (ai->GetBot()->GetMotionMaster()->GetCurrentMovementGeneratorType() == FOLLOW_MOTION_TYPE)
-                {
-                    ai->StopMoving();
-                }
-
-                if (sServerFacade.isMoving(bot))
-                {
-                    ai->StopMoving();
-                    SetDuration(sPlayerbotAIConfig.globalCoolDown);
-                    return true;
-                }
-
-                bot->addUnitState(UNIT_STAND_STATE_SIT);
-                ai->InterruptSpell();
-
-                float drinkDuration = AI_VALUE(float, "drink duration");
-
-                const SpellEntry* pSpellInfo = sServerFacade.LookupSpellInfo(24355);
-                if (!pSpellInfo)
-                    return false;
-
-                ai->Unmount();
-
-                ai->CastSpell(24355, bot);
-                SetDuration(drinkDuration);
-                bot->RemoveSpellCooldown(*pSpellInfo);
-
-                // Eat and drink at the same time
-
-                if (AI_VALUE(bool, "should eat"))
-                {
-                    const SpellEntry* pSpellInfo2 = sServerFacade.LookupSpellInfo(24005);
-                    if (pSpellInfo2)
-                    {
-                        ai->AddAura(bot, 24005);
-                        bot->RemoveSpellCooldown(*pSpellInfo2);
-                    }
-                }
-
-                return true;
-            }
-
-            if (AI_VALUE2(std::list<Item*>, "inventory items", name).empty())
-                return false;
-
-            return UseAction::Execute(event);
-        }
+    class DrinkAction : public MealAction
+    {
+    public:
+        DrinkAction(PlayerbotAI* ai) : MealAction(ai, "drink", true) {}
 
         bool isUseful() override
         {
@@ -718,86 +666,16 @@ namespace ai
 
             return true;
         }
-
-        bool isPossible() override
-        {
-            return !sServerFacade.IsInCombat(bot) && UseAction::isPossible();
-        }
     };
 
-    class EatAction : public UseAction
+    class EatAction : public MealAction
     {
     public:
-        EatAction(PlayerbotAI* ai) : UseAction(ai, "food") {}
-
-        bool Execute(Event& event) override
-        {
-            if (sServerFacade.IsInCombat(bot))
-                return false;
-
-            if (ai->HasCheat(BotCheatMask::item))
-            {
-                if (bot->IsNonMeleeSpellCasted(true))
-                    return false;
-
-                bot->clearUnitState(UNIT_STAT_CHASE);
-                bot->clearUnitState(UNIT_STAT_FOLLOW);
-
-                if (ai->GetBot()->GetMotionMaster()->GetCurrentMovementGeneratorType() == FOLLOW_MOTION_TYPE)
-                {
-                    ai->StopMoving();
-                }
-
-                if (sServerFacade.isMoving(bot))
-                {
-                    ai->StopMoving();
-                    SetDuration(sPlayerbotAIConfig.globalCoolDown);
-                    return false;
-                }
-
-                bot->addUnitState(UNIT_STAND_STATE_SIT);
-                ai->InterruptSpell();
-
-                float eatDuration = AI_VALUE(float, "eat duration");
-
-                const SpellEntry* pSpellInfo = sServerFacade.LookupSpellInfo(24005);
-                if (!pSpellInfo)
-                    return false;
-
-                ai->Unmount();
-
-                ai->CastSpell(24005, bot);
-                SetDuration(eatDuration);
-                bot->RemoveSpellCooldown(*pSpellInfo);
-
-                // Eat and drink at the same time
-                if (AI_VALUE(bool, "should drink"))
-                {
-                    const SpellEntry* pSpellInfo2 = sServerFacade.LookupSpellInfo(24355);
-                    if (pSpellInfo2)
-                    {
-                        ai->AddAura(bot, 24355);
-                        bot->RemoveSpellCooldown(*pSpellInfo2);
-                    }
-                }
-
-                return true;
-            }
-
-            if (AI_VALUE2(std::list<Item*>, "inventory items", name).empty())
-                return false;
-
-            return UseAction::Execute(event);
-        }
+        EatAction(PlayerbotAI* ai) : MealAction(ai, "food", false) {}
 
         bool isUseful() override
         {
             return UseAction::isUseful() && AI_VALUE(bool, "should eat");
-        }
-
-        bool isPossible() override
-        {
-            return !sServerFacade.IsInCombat(bot) && UseAction::isPossible();
         }
     };
 }

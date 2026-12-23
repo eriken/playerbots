@@ -140,6 +140,17 @@ namespace ai
         // Potions, healthstones, runes: bots use only what they have, item cheat or not (2026-12-22).
         static bool IsPotionToOwn(ItemPrototype const* proto);
 
+        // Food and drink, taken sitting down: bots buy or loot theirs, and only mages conjure it (2026-12-23).
+        static bool IsMeal(ItemPrototype const* proto, bool drink);
+        // The best in the bags, conjured first; what there is that suits the bot's level; and how much it likes to have.
+        static Item* FindMeal(Player* bot, bool drink);
+        static uint32 CountMeals(Player* bot, bool drink);
+        static uint32 MealsWanted(Player* bot, bool drink);
+        static bool IsMealForLevel(ItemPrototype const* proto, uint32 level) { return proto->RequiredLevel <= level && proto->ItemLevel + 10 >= level; }
+        static bool ConjuresMeals(Player* bot, bool drink) { return bot->HasSpell(drink ? 5504 : 587); }
+        // Hardly any left of what it needs.
+        static bool IsOutOfMeals(Player* bot, bool drink) { return MealsWanted(bot, drink) && CountMeals(bot, drink) < 5; }
+
         // What Vanish uses up. Rogues who know it stock some, from the ammo budget.
         static constexpr int32 FLASH_POWDER = 5140;
         // A book that teaches the bot's demon, and whether the one it has out can learn from it.

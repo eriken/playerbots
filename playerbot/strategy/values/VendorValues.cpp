@@ -119,7 +119,11 @@ std::vector<int32> RangedVendorsValue::ForShield()
 
 std::vector<int32> AmmoVendorsValue::Calculate()
 {
-    std::vector<int32> entries = ForWeapon();
+    std::vector<int32> entries = ForMeals();
+    if (!entries.empty())
+        return entries;
+
+    entries = ForWeapon();
 
     ItemPrototype const* powder = sObjectMgr.GetItemPrototype(ItemUsageValue::FLASH_POWDER);
     if (powder && ItemUsageValue::WantsFlashPowder(bot) && bot->GetItemCount(powder->ItemId) < 5 &&
@@ -128,6 +132,27 @@ std::vector<int32> AmmoVendorsValue::Calculate()
             if (std::find(entries.begin(), entries.end(), vendor) == entries.end())
                 entries.push_back(vendor);
 
+    return entries;
+}
+
+std::vector<int32> AmmoVendorsValue::ForMeals()
+{
+    std::vector<int32> entries;
+    const bool out[] = { ItemUsageValue::IsOutOfMeals(bot, false), ItemUsageValue::IsOutOfMeals(bot, true) };
+    if (!out[0] && !out[1])
+        return entries;
+
+    const uint32 money = AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo);
+    std::set<int32> vendors;
+    for (auto& [itemId, vendor] : *GAI_VALUE(VendorMap*, "vendor map"))
+    {
+        ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId);
+        if (proto && proto->Class == ITEM_CLASS_CONSUMABLE && proto->BuyPrice && proto->BuyPrice <= money && ItemUsageValue::IsMealForLevel(proto, bot->GetLevel()) &&
+            ((out[0] && ItemUsageValue::IsMeal(proto, false)) || (out[1] && ItemUsageValue::IsMeal(proto, true))) && bot->CanUseItem(proto) == EQUIP_ERR_OK)
+            vendors.insert(vendor);
+    }
+
+    entries.assign(vendors.begin(), vendors.end());
     return entries;
 }
 
@@ -219,6 +244,22 @@ bool VendorHasUsefulItemValue::Calculate()
 #endif
 
         ItemUsage usage = AI_VALUE2_LAZY(ItemUsage, "item usage", vendorItem->item);
+
+        // So are the bot's own food and drink. A bite or two short is no reason to come.
+        if (usage == ItemUsage::ITEM_USAGE_USE)
+        {
+            bool useful = false, meal = false;
+            for (bool drink : { false, true })
+                if (ItemUsageValue::IsMeal(proto, drink))
+                {
+                    meal = true;
+                    useful |= ItemUsageValue::CountMeals(bot, drink) * 2 < ItemUsageValue::MealsWanted(bot, drink) && proto->BuyPrice <= freeMoney[ItemUsage::ITEM_USAGE_AMMO];
+                }
+            if (useful)
+                return true;
+            if (meal && !bot->GetPet())
+                continue;
+        }
 
         // Pet food is bought from the ammo budget (BuyAction), so the hunter's visit to a food vendor is not wasted.
         if (usage == ItemUsage::ITEM_USAGE_USE)

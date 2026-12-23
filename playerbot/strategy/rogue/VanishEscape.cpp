@@ -9,7 +9,13 @@ using namespace ai;
 
 namespace
 {
-    constexpr uint32 EATING = 24005;
+    bool IsEating(Player* bot)
+    {
+        for (Aura const* aura : bot->GetAurasByType(SPELL_AURA_MOD_REGEN))
+            if (aura->GetSpellProto()->AuraInterruptFlags & AURA_INTERRUPT_FLAG_STANDING_CANCELS)
+                return true;
+        return false;
+    }
 
     // How much too near a spot is to creatures that would attack: where they stand now and where they belong, as those the
     // bot fled from walk back there. 0: near none.
@@ -189,7 +195,7 @@ bool VanishEscapeAction::Execute(Event& event)
     }
 
     // Eats, and looks up twice a second: an enemy may find it.
-    if (!ai->HasAura(EATING, bot) && !sServerFacade.IsInCombat(bot))
+    if (!IsEating(bot) && !sServerFacade.IsInCombat(bot))
         ai->DoSpecificAction("food", Event(), true);
     SetDuration(500);
     return true;

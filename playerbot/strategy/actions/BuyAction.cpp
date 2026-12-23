@@ -90,7 +90,8 @@ bool BuyAction::Execute(Event& event)
                 }
 #endif
 
-                for (uint32 n = 0; n < 10; ++n) //Buy 10 times or until no longer usefull/possible 
+                const bool isMeal = ItemUsageValue::IsMeal(proto, false) || ItemUsageValue::IsMeal(proto, true);
+                for (uint32 n = 0; n < (isMeal ? 20u : 10u); ++n) //Buy 10 times or until no longer usefull/possible 
                 {
                     ItemUsage usage = AI_VALUE2(ItemUsage, "item usage", tItem->item);
 
@@ -101,6 +102,8 @@ bool BuyAction::Execute(Event& event)
                         case ItemUsage::ITEM_USAGE_EQUIP: moneyKey = (uint32)NeedMoneyFor::gear; break;
                         case ItemUsage::ITEM_USAGE_USE:
                             moneyKey = (uint32)NeedMoneyFor::consumables;
+                            if (isMeal)
+                                moneyKey = (uint32)NeedMoneyFor::ammo;
                             // Pet food comes out of the ammo budget, like arrows (2026-12-21): the consumables budget
                             // was 0, and hunters stood at the baker with a starving pet until it ran away.
                             if (Pet* pet = bot->GetPet())
@@ -154,7 +157,7 @@ bool BuyAction::Execute(Event& event)
                     }
 #endif
 
-                    if (usage == ItemUsage::ITEM_USAGE_USE && ItemUsageValue::CurrentStacks(ai, proto) >= 1)
+                    if (usage == ItemUsage::ITEM_USAGE_USE && !isMeal && ItemUsageValue::CurrentStacks(ai, proto) >= 1)
                         break;
 
                     // One quiver that it couldn't put on is enough: hunters had bought more than twenty (2026-12-22).

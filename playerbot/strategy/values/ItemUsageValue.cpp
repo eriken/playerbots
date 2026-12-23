@@ -213,6 +213,24 @@ ItemUsage ItemUsageValue::Calculate()
     if (proto->Class == ITEM_CLASS_KEY)
         return ItemUsage::ITEM_USAGE_USE;
 
+    // Three stacks or so, the first out of its last money, and never more than a small part of what it has for the others.
+    for (bool drink : { false, true })
+        if (IsMeal(proto, drink) && bot->CanUseItem(proto) == EQUIP_ERR_OK)
+        {
+            if (proto->IsConjuredConsumable())
+                return ItemUsage::ITEM_USAGE_KEEP;
+
+            const uint32 wanted = MealsWanted(bot, drink);
+            if (!wanted || !IsMealForLevel(proto, bot->GetLevel()))
+                continue;
+
+            const uint32 count = CountMeals(bot, drink);
+            if (count < 20 || (count < wanted && bot->GetMoney() > proto->BuyPrice * 20))
+                return ItemUsage::ITEM_USAGE_USE;
+            if (count <= wanted + 20)
+                return ItemUsage::ITEM_USAGE_KEEP;
+        }
+
     const bool isPotion = IsPotion(proto);
     if (proto->Class == ITEM_CLASS_CONSUMABLE && (isPotion || !ai->HasCheat(BotCheatMask::item)))
     {
@@ -1379,6 +1397,53 @@ bool ItemUsageValue::IsPotionToOwn(ItemPrototype const* proto)
                     return true;
 
     return false;
+}
+
+bool ItemUsageValue::IsMeal(ItemPrototype const* proto, bool drink)
+{
+    if (proto->Class != ITEM_CLASS_CONSUMABLE)
+        return false;
+
+    for (auto const& itemSpell : proto->Spells)
+        if (SpellEntry const* spell = itemSpell.SpellId ? sServerFacade.LookupSpellInfo(itemSpell.SpellId) : nullptr)
+            if (spell->AuraInterruptFlags & AURA_INTERRUPT_FLAG_STANDING_CANCELS)
+                for (int i = 0; i < MAX_EFFECT_INDEX; ++i)
+                    if (drink ? spell->EffectApplyAuraName[i] == SPELL_AURA_MOD_POWER_REGEN && spell->EffectMiscValue[i] == POWER_MANA
+                              : spell->EffectApplyAuraName[i] == SPELL_AURA_MOD_REGEN)
+                        return true;
+
+    return false;
+}
+
+Item* ItemUsageValue::FindMeal(Player* bot, bool drink)
+{
+    Item* best = nullptr;
+    auto rank = [](Item* item) { return std::make_pair(item->GetProto()->IsConjuredConsumable(), item->GetProto()->ItemLevel); };
+    for (Item* item : bot->GetPlayerbotAI()->GetInventoryItems())
+        if (IsMeal(item->GetProto(), drink) && bot->CanUseItem(item->GetProto()) == EQUIP_ERR_OK && !item->IsInTrade() && (!best || rank(item) > rank(best)))
+            best = item;
+
+    return best;
+}
+
+uint32 ItemUsageValue::CountMeals(Player* bot, bool drink)
+{
+    uint32 count = 0;
+    for (Item* item : bot->GetPlayerbotAI()->GetInventoryItems())
+        if (IsMeal(item->GetProto(), drink) && IsMealForLevel(item->GetProto(), bot->GetLevel()))
+            count += item->GetCount();
+
+    return count;
+}
+
+uint32 ItemUsageValue::MealsWanted(Player* bot, bool drink)
+{
+    if (ConjuresMeals(bot, drink) || (drink && !bot->GetMaxPower(POWER_MANA)))
+        return 0;
+    if (bot->GetLevel() < 5)
+        return 20;
+
+    return drink || !bot->GetMaxPower(POWER_MANA) ? 60 : 40;
 }
 
 uint32 ItemUsageValue::CountPotions(Player* bot, bool mana)

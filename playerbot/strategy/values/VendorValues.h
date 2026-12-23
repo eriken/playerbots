@@ -67,6 +67,8 @@ namespace ai
         virtual std::vector<int32> Calculate() override;
 
     private:
+        // Food and drink come first, when there are none left.
+        std::vector<int32> ForMeals();
         std::vector<int32> ForWeapon();
     };
 

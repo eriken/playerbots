@@ -224,6 +224,15 @@ namespace ai
         std::string GetName() const override { return "take potions"; }
     };
 
+    // take food: all food and drink.
+    class CommandTakeFood : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "take food"; }
+    };
+
     // take offhand: whatever is in the off-hand goes.
     class CommandTakeOffhand : public TestCommand
     {

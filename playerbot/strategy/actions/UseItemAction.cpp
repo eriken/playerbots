@@ -205,6 +205,9 @@ bool RequiresItemToUse(const ItemPrototype* itemProto, PlayerbotAI* ai, Player* 
     if (ItemUsageValue::IsPotionToOwn(itemProto))
         return true;
 
+    if (ItemUsageValue::IsMeal(itemProto, false) || ItemUsageValue::IsMeal(itemProto, true))
+        return true;
+
     // If item must be equipped
     if (itemProto->InventoryType != INVTYPE_NON_EQUIP)
         return true;
@@ -1631,4 +1634,83 @@ bool UseRandomQuestItemAction::Execute(Event& event)
     }
 
     return success;
+}
+
+uint32 MealAction::TimeLeft(bool drinks) const
+{
+    uint32 left = 0;
+    for (Aura const* aura : bot->GetAurasByType(drinks ? SPELL_AURA_MOD_POWER_REGEN : SPELL_AURA_MOD_REGEN))
+    {
+        if (!(aura->GetSpellProto()->AuraInterruptFlags & AURA_INTERRUPT_FLAG_STANDING_CANCELS) || aura->GetModifier()->m_amount <= 0)
+            continue;
+
+        const uint32 missing = drinks ? bot->GetMaxPower(POWER_MANA) - bot->GetPower(POWER_MANA) : bot->GetMaxHealth() - bot->GetHealth();
+        // Food gives its amount every 5 seconds, drink in 5 seconds.
+        const uint32 full = (missing / aura->GetModifier()->m_amount + 1) * 5 * IN_MILLISECONDS;
+        left = std::max(left, std::min(full, (uint32)std::max(0, aura->GetHolder()->GetAuraDuration())));
+    }
+    return left;
+}
+
+bool MealAction::Consume(bool drinks)
+{
+    if (TimeLeft(drinks))
+        return true;
+
+    Item* meal = ItemUsageValue::FindMeal(bot, drinks);
+    return meal && UseItem(nullptr, meal->GetEntry(), (Unit*)nullptr);
+}
+
+bool MealAction::Execute(Event& event)
+{
+    if (sServerFacade.IsInCombat(bot) || bot->IsNonMeleeSpellCasted(true) || bot->IsTaxiFlying())
+        return false;
+
+    // By the mana the bot has, not the power it is using: a druid who fought as a bear came out low on mana, waited
+    // to recover and never drank (2026-12-22). No one eats or drinks in animal form.
+    if (drink && !bot->GetMaxPower(POWER_MANA))
+        return false;
+
+    const bool hasMeal = TimeLeft(drink) || ItemUsageValue::FindMeal(bot, drink);
+    if (!hasMeal)
+    {
+        const bool badWay = drink ? bot->GetPower(POWER_MANA) * 4 < bot->GetMaxPower(POWER_MANA) : bot->GetHealthPercent() < sPlayerbotAIConfig.lowHealth;
+        if (!badWay || bot->IsInWater() || ai->HasActivePlayerMaster())
+            return false;
+    }
+
+    bot->clearUnitState(UNIT_STAT_CHASE);
+    bot->clearUnitState(UNIT_STAT_FOLLOW);
+    if (bot->GetMotionMaster()->GetCurrentMovementGeneratorType() == FOLLOW_MOTION_TYPE)
+        ai->StopMoving();
+    if (sServerFacade.isMoving(bot))
+    {
+        ai->StopMoving();
+        SetDuration(sPlayerbotAIConfig.globalCoolDown);
+        return true;
+    }
+
+    ai->RemoveShapeshift();
+    ai->Unmount();
+    if (bot->IsStandState())
+        bot->SetStandState(UNIT_STAND_STATE_SIT);
+
+    if (!hasMeal)
+    {
+        SetDuration(5 * IN_MILLISECONDS);
+        return true;
+    }
+
+    if (!Consume(drink))
+        return false;
+
+    // Both at the same time.
+    if (AI_VALUE(bool, drink ? "should eat" : "should drink"))
+        Consume(!drink);
+
+    // Behind a player who walks on there is no time to finish.
+    Player* master = ai->GetMaster();
+    const bool hurry = bot->GetGroup() && ai->HasActivePlayerMaster() && master && master->IsMoving();
+    SetDuration(hurry ? 3000 : std::max(1000u, std::max(TimeLeft(false), TimeLeft(true))));
+    return true;
 }
