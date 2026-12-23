@@ -35,7 +35,7 @@ void BreathStrategy::InitNonCombatMultipliers(std::list<Multiplier*>& multiplier
 float BreathMultiplier::GetValue(Action* action)
 {
     const std::string name = action->getName();
-    if (ai->GetBreath().shore)
+    if (ai->GetBreath().shore && !(ai->GetBreath().ashore && ai->GetBot()->IsInCombat()))
         return name == "leave deep sea" || name == "surface" || name == "set combat state" || name == "set non combat state" || name == "set dead state" ? 1.0f : 0.0f;
 
     if (ai->GetBreath().phase == Breath::Phase::none)
@@ -117,7 +117,7 @@ bool SurfaceTrigger::IsActive()
 bool LeaveDeepSeaTrigger::IsActive()
 {
     Breath& breath = ai->GetBreath();
-    if (!bot->IsAlive() || bot->IsTaxiFlying() || bot->GetTransport() || bot->IsBeingTeleported() || (breath.ashore && bot->IsInCombat() && !WorldPosition(bot).isDeepSea()))
+    if (!bot->IsAlive() || bot->IsTaxiFlying() || bot->GetTransport() || bot->IsBeingTeleported())
     {
         breath.ashore = false;
         breath.shore = WorldPosition();
@@ -127,6 +127,14 @@ bool LeaveDeepSeaTrigger::IsActive()
     const WorldPosition here(bot);
     if (breath.shore)
     {
+        // Out of danger it may fight, and goes on when that is over.
+        if (breath.ashore && bot->IsInCombat() && !here.isDeepSea())
+        {
+            breath.shoreSince = WorldTimer::getMSTime();
+            breath.movedAt = 0;
+            return false;
+        }
+
         const bool there = !here.isDeepSea() && here.sqDistance2d(breath.shore) < 8.0f * 8.0f;
         // Out of danger, now ashore: far out in the water it finds no way to anywhere.
         if (there && bot->IsInWater() && !breath.ashore && Breath::FindShore(bot, breath.shore))
