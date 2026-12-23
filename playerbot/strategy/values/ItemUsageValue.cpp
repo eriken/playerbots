@@ -248,10 +248,10 @@ ItemUsage ItemUsageValue::Calculate()
             return ItemUsage::ITEM_USAGE_KEEP;
     }
 
-    // The cloth for them: three stacks at most, some of the next kind a little early, and bought when there is nothing left.
+    // The cloth for them: three stacks at most, also of the next kind (wool from the start: they sold it all until a skill of 40), and bought when there is nothing left.
     if (const uint32 firstAid = bot->GetSkillValue(SKILL_FIRST_AID))
         for (size_t i = 0; i < std::size(BANDAGE_CLOTHS); ++i)
-            if (proto->ItemId == BANDAGE_CLOTHS[i].first && IsClothForSkill(i, firstAid, 40))
+            if (proto->ItemId == BANDAGE_CLOTHS[i].first && IsClothForSkill(i, firstAid, 80))
             {
                 const uint32 count = bot->GetItemCount(proto->ItemId);
                 Item const* best = FindBandage(bot);
