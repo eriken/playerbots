@@ -155,6 +155,7 @@ namespace ai
             creators["pull my target"] = [](PlayerbotAI* ai) { return new PullMyTargetAction(ai); };
             creators["pull rti target"] = [](PlayerbotAI* ai) { return new PullRTITargetAction(ai); };
             creators["surface"] = [](PlayerbotAI* ai) { return new SurfaceAction(ai); };
+            creators["leave deep sea"] = [](PlayerbotAI* ai) { return new LeaveDeepSeaAction(ai); };
             creators["solo pull"] = [](PlayerbotAI* ai) { return new SoloPullAction(ai); };
             creators["pull start"] = [](PlayerbotAI* ai) { return new PullStartAction(ai); };
             creators["pull action"] = [](PlayerbotAI* ai) { return new PullAction(ai); };

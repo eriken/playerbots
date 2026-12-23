@@ -78,6 +78,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandTakePotions>());
     commands.push_back(std::make_unique<CommandTakeFood>());
     commands.push_back(std::make_unique<CommandTakeOffhand>());
+    commands.push_back(std::make_unique<CommandTakeHearthstone>());
     commands.push_back(std::make_unique<CommandTakeRanged>());
     commands.push_back(std::make_unique<CommandTakeAmmo>());
     commands.push_back(std::make_unique<CommandUnlearn>());
@@ -134,6 +135,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorMovementUnderground>());
     monitors.push_back(std::make_unique<MonitorMovementNotSwimming>());
     monitors.push_back(std::make_unique<MonitorMovementUnderWater>());
+    monitors.push_back(std::make_unique<MonitorMovementFatigueLeft>());
     monitors.push_back(std::make_unique<MonitorMovementCanNotReachNodes>());
     monitors.push_back(std::make_unique<MonitorMovementSpeed>());
     monitors.push_back(std::make_unique<MonitorMovementSpawnDistance>());

@@ -1167,6 +1167,13 @@ TestResult CommandTakeFood::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandTakeHearthstone::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    bot->DestroyItemCount(6948, 1, true);
+    return TestResult::PASS;
+}
+
 TestResult CommandTakeOffhand::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

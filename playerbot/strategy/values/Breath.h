@@ -27,5 +27,12 @@ namespace ai
         bool FindAir(Player* bot, WorldPosition& next, float& distance) const;
         void Begin(Phase what);
         void End() { phase = Phase::none; }
+
+        // In deep sea a swimmer tires, and dies after a minute.
+        WorldPosition shore;              // where it turned back to, if it did
+        uint32 shoreSince = 0;
+        bool ashore = false;              // it is out of the deep sea, and on the way to land
+        // Out of deep sea the nearest spot that is not, and from there the nearest land.
+        static bool FindShore(Player* bot, WorldPosition& shore);
     };
 }

@@ -1415,6 +1415,7 @@ public:
             (actionName == "vanish escape") ||
             (actionName == "solo pull") ||
             (actionName == "surface") ||
+            (actionName == "leave deep sea") ||
             (actionName == "check stealth") ||
             (actionName == "cold blood") ||
             (actionName == "preparation") ||

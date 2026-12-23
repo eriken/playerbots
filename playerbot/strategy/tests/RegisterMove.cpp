@@ -981,6 +981,75 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Night elf druids kept drowning off Teldrassil (2026-12-23): 31 deaths by exhaustion in two days. By air, and by boat.
+    struct SeaTrip { const char* name; const char* who; const char* from; const char* to; const char* seconds; uint32 form; };
+    for (auto const& [name, who, from, to, seconds, form] : std::vector<SeaTrip>{
+        { "sea_druid_flies_from_auberdine", "class=druid race=night_elf", "1;6343;562;16.5;0", "1;8641;841;23.5;0", "200", 0 },
+        { "sea_druid_flies_in_cat_form", "class=druid race=night_elf", "1;6343;562;16.5;0", "1;8641;841;23.5;0", "200", 768 },
+        { "sea_druid_flies_from_moonglade", "class=druid race=night_elf", "1;7454;-2491;462.5;0", "1;8641;841;23.5;0", "290", 0 },
+        { "sea_priest_sails_from_auberdine", "class=priest race=night_elf", "1;6581;769;5.6;0", "1;8553;1020;5.6;0", "600", 0 },
+        { "sea_druid_sails_in_cat_form", "class=druid race=night_elf", "1;6581;769;5.6;0", "1;8553;1020;5.6;0", "600", 768 } })
+    {
+        RegisterTest(name, {
+            needAlive,
+            "monitor fatigue left < 50 => fail \"The bot swims in deep sea after <time elapsed>, at <current position>\"",
+            "monitor straight distance to " + std::string(to) + " < 60 => pass \"The bot arrived after <time elapsed>\"",
+            "monitor time > " + std::string(seconds) + " => fail \"The bot did not arrive, it is at <current position>\"",
+            "require bot is level=20 " + std::string(who),
+            "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+            "teleport " + std::string(from),
+            "wait 3",
+            form ? "stealth self spell=" + std::to_string(form) : std::string("wait 1"),
+            "set destination " + std::string(to),
+            "observe"
+        });
+    }
+
+    // Off the coast of Darkshore, where the water is still shallow. With a hearthstone set to Teldrassil the bots swam to
+    // where it would take them, 1300 yards across deep sea.
+    RegisterTest("sea_bot_uses_hearthstone", {
+        needAlive,
+        "monitor fatigue left < 50 => fail \"The bot swims in deep sea after <time elapsed>, at <current position>\"",
+        "monitor straight distance to 1;10311;831;1326.5;0 < 100 => pass \"The bot used its hearthstone after <time elapsed>\"",
+        "monitor time > 60 => fail \"The bot did not use its hearthstone, it is at <current position>\"",
+        "require bot is level=20 class=warrior race=night_elf",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 1;7200;640;-1.8;0",
+        "wait 2",
+        "set destination 1;8553;1020;5.6;0",
+        "observe"
+    });
+
+    // Without one they swim back to the dock, and take the boat.
+    RegisterTest("sea_bot_sails_without_hearthstone", {
+        needAlive,
+        "monitor fatigue left < 50 => fail \"The bot swims in deep sea after <time elapsed>, at <current position>\"",
+        "monitor straight distance to 1;8553;1020;5.6;0 < 60 => pass \"The bot arrived after <time elapsed>\"",
+        "monitor time > 290 => fail \"The bot did not arrive, it is at <current position>\"",
+        "require bot is level=20 class=warrior race=night_elf",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "take hearthstone",
+        "teleport 1;6700;640;-1.8;0",
+        "wait 2",
+        "set destination 1;8553;1020;5.6;0",
+        "observe"
+    });
+
+    // 130 yards out in the deep sea, wherever it wanted to go: it tires, and turns back.
+    RegisterTest("sea_bot_turns_back", {
+        needAlive,
+        "monitor value uint8 health::self target < 90 => fail \"The bot dies of exhaustion, at <current position>\"",
+        "monitor straight distance to 1;7000;190;5;0 < 120 => pass \"The bot turned back, and goes on by land after <time elapsed>\"",
+        "monitor time > 200 => fail \"The bot did not get to land, it is at <current position>\"",
+        "require bot is level=20 class=warrior race=night_elf",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "take hearthstone",
+        "teleport 1;7440;690;-1.8;0",
+        "wait 2",
+        "set destination 1;8553;1020;5.6;0",
+        "observe"
+    });
+
     // The threshadons of the Loch live thirty yards down: bots fetch one and fight it at the surface.
     for (auto const& [name, who, where] : std::vector<std::tuple<std::string, std::string, std::string>>{
         { "breath_warrior_fights_at_surface", "class=warrior race=human", "0;-5290;-3400;" },

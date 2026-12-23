@@ -2,6 +2,7 @@
 #include "BreathStrategy.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/actions/AttackAction.h"
+#include "playerbot/strategy/values/LastMovementValue.h"
 
 using namespace ai;
 
@@ -10,6 +11,10 @@ void BreathStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
     triggers.push_back(new TriggerNode(
         "surface",
         NextAction::array(0, new NextAction("surface", ACTION_EMERGENCY + 6.0f), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "leave deep sea",
+        NextAction::array(0, new NextAction("leave deep sea", ACTION_EMERGENCY + 5.0f), NULL)));
 }
 
 void BreathStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
@@ -29,10 +34,13 @@ void BreathStrategy::InitNonCombatMultipliers(std::list<Multiplier*>& multiplier
 
 float BreathMultiplier::GetValue(Action* action)
 {
+    const std::string name = action->getName();
+    if (ai->GetBreath().shore)
+        return name == "leave deep sea" || name == "surface" || name == "set combat state" || name == "set non combat state" || name == "set dead state" ? 1.0f : 0.0f;
+
     if (ai->GetBreath().phase == Breath::Phase::none)
         return 1.0f;
 
-    const std::string name = action->getName();
     if (name == "surface" || name == "check stealth" || name == "set combat state" || name == "set non combat state" || name == "set dead state")
         return 1.0f;
 
@@ -103,6 +111,86 @@ bool SurfaceTrigger::IsActive()
     }
 
     breath.Begin(Breath::Phase::fight);
+    return true;
+}
+
+bool LeaveDeepSeaTrigger::IsActive()
+{
+    Breath& breath = ai->GetBreath();
+    if (!bot->IsAlive() || bot->IsTaxiFlying() || bot->GetTransport() || bot->IsBeingTeleported() || (breath.ashore && bot->IsInCombat() && !WorldPosition(bot).isDeepSea()))
+    {
+        breath.ashore = false;
+        breath.shore = WorldPosition();
+        return false;
+    }
+
+    const WorldPosition here(bot);
+    if (breath.shore)
+    {
+        const bool there = !here.isDeepSea() && here.sqDistance2d(breath.shore) < 8.0f * 8.0f;
+        // Out of danger, now ashore: far out in the water it finds no way to anywhere.
+        if (there && bot->IsInWater() && !breath.ashore && Breath::FindShore(bot, breath.shore))
+        {
+            breath.ashore = true;
+            breath.shoreSince = WorldTimer::getMSTime();
+            breath.movedAt = 0;
+            return true;
+        }
+
+        if (!there && here.getMapId() == breath.shore.getMapId() && WorldTimer::getMSTimeDiff(breath.shoreSince, WorldTimer::getMSTime()) < 180 * IN_MILLISECONDS)
+            return true;
+
+        breath.shore = WorldPosition();
+        return false;
+    }
+
+    // It is resting again as soon as it is out, and none the worse for a few seconds.
+    const float left = bot->GetFatigueLeft() / 1000.0f;
+    if (left > 56.0f || !here.isDeepSea())
+        return false;
+
+    // Nearly through on its way: go on.
+    std::vector<WorldPosition> way = { here };
+    for (PathNodePoint const& node : AI_VALUE(LastMovement&, "last movement").lastPath.getPath())
+    {
+        if (node.point.getMapId() != here.getMapId() || !node.isWalkable())
+            break;
+        if (!node.point.isDeepSea() && WorldPosition::getDeepSeaDistance(way) / bot->GetSpeed(MOVE_SWIM) < left - 15.0f)
+            return false;
+        way.push_back(node.point);
+    }
+
+    if (!Breath::FindShore(bot, breath.shore))
+    {
+        breath.shore = WorldPosition();
+        return false;
+    }
+
+    breath.ashore = false;
+    breath.shoreSince = WorldTimer::getMSTime();
+    breath.movedAt = 0;
+    return true;
+}
+
+bool LeaveDeepSeaAction::Execute(Event& event)
+{
+    Breath& breath = ai->GetBreath();
+    if (!breath.shore)
+        return false;
+
+    const uint32 now = WorldTimer::getMSTime();
+    if (!breath.movedAt || !sServerFacade.isMoving(bot) || WorldTimer::getMSTimeDiff(breath.movedAt, now) > 5000)
+    {
+        if (bot->IsNonMeleeSpellCasted(true, false, true))
+            ai->InterruptSpell();
+
+        // From there it plans anew, and not across the sea.
+        AI_VALUE(LastMovement&, "last movement").clear();
+        breath.movedAt = now;
+        MoveTo(breath.shore, false, false, true, true);
+    }
+
+    SetDuration(500);
     return true;
 }
 

@@ -69,6 +69,14 @@ namespace ai
         std::string GetName() const override { return "under water"; }
     };
 
+    // "fatigue left < <n>": in deep sea, with fewer than n seconds left before exhaustion hurts it.
+    class MonitorMovementFatigueLeft : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "fatigue left"; }
+    };
+
     class MonitorMovementUnderground : public TestMonitor
     {
     private:

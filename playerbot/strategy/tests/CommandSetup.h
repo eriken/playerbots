@@ -243,6 +243,14 @@ namespace ai
     };
 
     // take offhand: whatever is in the off-hand goes.
+    class CommandTakeHearthstone : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "take hearthstone"; }
+    };
+
     class CommandTakeOffhand : public TestCommand
     {
     public:

@@ -95,6 +95,7 @@ namespace ai
             creators["resurrect"] = [](PlayerbotAI* ai) { return new ResurrectTrigger(ai); };
 
             creators["surface"] = [](PlayerbotAI* ai) { return new SurfaceTrigger(ai); };
+            creators["leave deep sea"] = [](PlayerbotAI* ai) { return new LeaveDeepSeaTrigger(ai); };
             creators["solo pull"] = [](PlayerbotAI* ai) { return new SoloPullTrigger(ai); };
             creators["pull start"] = [](PlayerbotAI* ai) { return new PullStartTrigger(ai); };
             creators["pull end"] = [](PlayerbotAI* ai) { return new PullEndTrigger(ai); };

@@ -1938,6 +1938,13 @@ TravelNodeRoute TravelNodeMap::getRoute(TravelNode* start, TravelNode* goal, Uni
     return TravelNodeRoute();
 }
 
+// A swimmer lasts a minute in deep sea. Paths on the water led bots straight across from Darkshore to Teldrassil, and more
+// than thirty of them died on the way (2026-12-23). They have to take the boat, or fly.
+static bool CrossesDeepSea(const std::vector<WorldPosition>& path, Unit* unit)
+{
+    return WorldPosition::getDeepSeaDistance(path) > 40.0f * (unit ? unit->GetSpeed(MOVE_SWIM) : 4.7f);
+}
+
 TravelNodeRoute TravelNodeMap::getRoute(WorldPosition startPos, WorldPosition endPos, std::vector<WorldPosition>& startPath, std::vector<WorldPosition>& endPath, Unit* unit)
 {
     if (m_nodes.empty())
@@ -2031,7 +2038,7 @@ TravelNodeRoute TravelNodeMap::getRoute(WorldPosition startPos, WorldPosition en
                         }
                     }
 
-                    if (!hasPath)
+                    if (!hasPath || CrossesDeepSea(endPath, unit))
                     {
                         endPath.clear();
                         badEndNodes.push_back(endNode);
@@ -2064,7 +2071,7 @@ TravelNodeRoute TravelNodeMap::getRoute(WorldPosition startPos, WorldPosition en
                 }
             }
 
-            if (hasPath)
+            if (hasPath && !CrossesDeepSea(newStartPath, unit))
             {
                 startPath = newStartPath;
 
@@ -2138,7 +2145,7 @@ TravelPath TravelNodeMap::getFullPath(WorldPosition startPos, WorldPosition endP
 
     beginPath = endPos.getPathFromPath({ startPos }, unit, 40);
 
-    if (endPos.isPathTo(beginPath,sPlayerbotAIConfig.spellDistance)) //If we can get within spell distance a longer route won't help.
+    if (endPos.isPathTo(beginPath,sPlayerbotAIConfig.spellDistance) && !CrossesDeepSea(beginPath, unit)) //If we can get within spell distance a longer route won't help.
         return TravelPath(beginPath);
 
     std::vector<WorldPosition> walkPath = beginPath;

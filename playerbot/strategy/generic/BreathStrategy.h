@@ -35,6 +35,22 @@ namespace ai
         bool IsActive() override;
     };
 
+    // It tires in deep sea: back to where it can swim, unless it is nearly through.
+    class LeaveDeepSeaTrigger : public Trigger
+    {
+    public:
+        LeaveDeepSeaTrigger(PlayerbotAI* ai) : Trigger(ai, "leave deep sea") {}
+        bool IsActive() override;
+    };
+
+    class LeaveDeepSeaAction : public MovementAction
+    {
+    public:
+        LeaveDeepSeaAction(PlayerbotAI* ai) : MovementAction(ai, "leave deep sea") {}
+        bool Execute(Event& event) override;
+        bool isUseful() override { return true; }
+    };
+
     class SurfaceAction : public MovementAction
     {
     public:

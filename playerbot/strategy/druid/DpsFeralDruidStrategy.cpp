@@ -1579,6 +1579,7 @@ public:
         if ((actionName == "unstealth") ||
             (actionName == "solo pull") ||
             (actionName == "surface") ||
+            (actionName == "leave deep sea") ||
             (actionName == "check stealth") ||
             (actionName == "feral charge - cat") ||
             (actionName == "claw") ||

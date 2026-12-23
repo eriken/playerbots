@@ -137,6 +137,10 @@ namespace ai
         bool isArena() const { return mapid == 559 || mapid == 572 || mapid == 562 || mapid == 617 || mapid == 618; }
         bool isInstance() const { return !isOverworld() || mapid == 609;}
         bool isInWater() const { return getTerrain() ? getTerrain()->IsInWater(coord_x, coord_y, coord_z) : false; };
+        // In or on the deep part of the sea, where a swimmer dies of exhaustion after a minute.
+        bool isDeepSea() const;
+        // The longest stretch of deep sea along a path.
+        static float getDeepSeaDistance(const std::vector<WorldPosition>& path);
         bool isUnderWater() const { return getTerrain() ? getTerrain()->IsUnderWater(coord_x, coord_y, coord_z) : false; };
         bool setAtWaterSurface(const Unit* swimmer = nullptr);
         bool isUnderground() const;

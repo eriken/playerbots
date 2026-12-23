@@ -32,7 +32,7 @@ float SoloPullMultiplier::GetValue(Action* action)
         return 1.0f;
 
     const std::string name = action->getName();
-    return name == "solo pull" || name == "surface" || name == "check stealth" || name == "set combat state" || name == "set non combat state" || name == "set dead state" ? 1.0f : 0.0f;
+    return name == "solo pull" || name == "surface" || name == "leave deep sea" || name == "check stealth" || name == "set combat state" || name == "set non combat state" || name == "set dead state" ? 1.0f : 0.0f;
 }
 
 bool SoloPullTrigger::IsActive()

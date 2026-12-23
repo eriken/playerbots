@@ -306,6 +306,12 @@ bool MonitorMovementUnderWater::IsConditionMet(const std::string& monitorStr, Pl
     return monitorStr[sign] == '>' ? seconds > limit : seconds < limit;
 }
 
+bool MonitorMovementFatigueLeft::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    const size_t sign = monitorStr.find('<');
+    return bot->IsInWorld() && sign != std::string::npos && bot->GetFatigueLeft() < uint32(atoi(monitorStr.c_str() + sign + 1)) * IN_MILLISECONDS;
+}
+
 bool MonitorMovementNotSwimming::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     if (!bot->IsInWorld())

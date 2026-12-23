@@ -1119,6 +1119,45 @@ bool WorldPosition::isPathTo(const std::vector<WorldPosition>& path, float const
     return !path.empty() && path.back().getMapId() == getMapId() && sqDistance2d(path.back()) < realMaxDistance * realMaxDistance && abs(path.back().getZ() - getZ()) < maxZDistance;
 };
 
+bool WorldPosition::isDeepSea() const
+{
+    TerrainInfo const* terrain = getTerrain();
+    GridMapLiquidData liquid;
+    return terrain && terrain->getLiquidStatus(coord_x, coord_y, coord_z, MAP_ALL_LIQUIDS, &liquid) != LIQUID_MAP_NO_WATER &&
+        (liquid.type_flags & MAP_LIQUID_TYPE_DEEP_WATER) && coord_z < liquid.level + 3.0f;
+}
+
+float WorldPosition::getDeepSeaDistance(const std::vector<WorldPosition>& path)
+{
+    constexpr float step = 12.0f;
+    float longest = 0.0f, stretch = 0.0f, unchecked = 0.0f;
+    bool deep = false;
+    for (size_t i = 1; i < path.size(); ++i)
+    {
+        if (path[i].getMapId() != path[i - 1].getMapId())
+        {
+            stretch = unchecked = 0.0f;
+            deep = false;
+            continue;
+        }
+
+        const float length = path[i].distance(path[i - 1]);
+        const uint32 steps = std::max(1u, uint32(length / step));
+        for (uint32 j = 1; j <= steps; ++j)
+        {
+            unchecked += length / steps;
+            if (unchecked >= step || i + 1 == path.size())
+            {
+                deep = (path[i - 1] + (path[i] - path[i - 1]) * (float(j) / steps)).isDeepSea();
+                stretch = deep ? stretch + unchecked : 0.0f;
+                longest = std::max(longest, stretch);
+                unchecked = 0.0f;
+            }
+        }
+    }
+    return longest;
+}
+
 bool WorldPosition::setAtWaterSurface(const Unit* swimmer)
 {
     if (!isInWater() && !isUnderWater())
