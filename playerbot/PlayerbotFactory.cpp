@@ -5056,11 +5056,11 @@ void PlayerbotFactory::InitReagents()
     case CLASS_SHAMAN:
         regCount = 1;
         if (bot->GetLevel() > 22)
-            items = { 17057 };
+            items = {}; // Fish scales they find for themselves
         if (bot->GetLevel() > 28)
-            items = { 17057, 17058 };
+            items = { 17058 };
         if (bot->GetLevel() > 29)
-            items = { 17057, 17058, 17030 };
+            items = { 17058, 17030 };
         break;
     case CLASS_WARLOCK:
         regCount = 10;

@@ -6430,7 +6430,7 @@ bool PlayerbotAI::IsHerb(const GameObject* go)
 bool PlayerbotAI::PaysReagents(SpellEntry const* spell)
 {
     for (uint32 i = 0; i < MAX_SPELL_REAGENTS; ++i)
-        if (spell->Reagent[i] == ItemUsageValue::FLASH_POWDER)
+        if (spell->Reagent[i] == ItemUsageValue::FLASH_POWDER || spell->Reagent[i] == ItemUsageValue::FISH_SCALES)
             return true;
 
     return ItemUsageValue::MakesBandage(spell);

@@ -350,6 +350,10 @@ ItemUsage ItemUsageValue::Calculate()
             return ItemUsage::ITEM_USAGE_KEEP;
     }
 
+    // From the start, a while before it learns Water Breathing at 22.
+    if (proto->ItemId == FISH_SCALES && bot->getClass() == CLASS_SHAMAN && bot->GetItemCount(FISH_SCALES) <= 20)
+        return ItemUsage::ITEM_USAGE_KEEP;
+
     if (proto->Class == ITEM_CLASS_REAGENT && SpellsUsingItem(proto->ItemId, bot).size())
     {
         float stacks = CurrentStacks(ai, proto);

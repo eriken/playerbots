@@ -818,6 +818,81 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Warlocks give Unending Breath to themselves in the water, and to others when either of them is in it.
+    RegisterTest("breath_warlock_helps_itself", {
+        needAlive,
+        "monitor has aura 5697 => pass \"The warlock has Unending Breath after <time elapsed>\"",
+        "monitor time > 30 => fail \"The warlock has no Unending Breath\"",
+        "require bot is level=60 class=warlock race=human",
+        "learn 5697",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 0;-5220;-3320;290;1.5",
+        "observe"
+    });
+
+    // The next three pairs belong together: run both at the same time. The first of each only stands by and always passes.
+    for (auto const& [name, who, where, spell] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
+        { "breath_with_warlock_ashore", "class=warlock race=human", "0;-5218;-3112;301.2;1.5", "5697" },
+        { "breath_with_warlock_on_land", "class=warlock race=orc", "1;172;-4700;19;0", "5697" },
+        { "breath_with_shaman", "class=shaman race=orc", "0;-5220;-3320;251;1.5", "131" } })
+    {
+        RegisterTest(name, {
+            needAlive,
+            "monitor time > 50 => pass \"It was there\"",
+            "require bot is level=60 " + who,
+            "learn " + spell,
+            "give 17057 5",
+            "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+            "teleport " + where,
+            "observe"
+        });
+    }
+
+    RegisterTest("breath_swimmer_by_warlock", {
+        needAlive,
+        "monitor has aura 5697 => pass \"The warlock ashore gave the swimmer Unending Breath after <time elapsed>\"",
+        "monitor time > 50 => fail \"The swimmer got no Unending Breath, it is at <current position>\"",
+        "require bot is level=60 class=warrior race=human",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 0;-5218;-3134;297;1.5",
+        "observe"
+    });
+
+    RegisterTest("breath_on_land_by_warlock", {
+        needAlive,
+        "monitor has aura 5697 => fail \"The warlock gave Unending Breath on dry land\"",
+        "monitor time > 40 => pass \"No Unending Breath on dry land\"",
+        "require bot is level=60 class=warrior race=orc",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 1;175;-4700;19;0",
+        "observe"
+    });
+
+    RegisterTest("breath_swimmer_by_shaman", {
+        needAlive,
+        "monitor has aura 131 => fail \"The shaman spent its scales on another\"",
+        "monitor time > 40 => pass \"The shaman kept Water Breathing for itself\"",
+        "require bot is level=60 class=warrior race=orc",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 0;-5220;-3316;251;1.5",
+        "observe"
+    });
+
+    // Without fish scales a shaman can't; with one it does so by itself, and that one is used up.
+    RegisterTest("breath_shaman_uses_scales", {
+        needAlive,
+        "require bot is level=60 class=shaman race=orc",
+        "learn 131",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 0;-5220;-3325;285;1.5",
+        "wait 2",
+        "do refused action water breathing",
+        "give 17057",
+        "monitor has item 17057 < 1 => pass \"The shaman used up its scales after <time elapsed>\"",
+        "monitor time > 40 => fail \"The shaman still has its scales\"",
+        "observe"
+    });
+
     // The threshadons of the Loch live thirty yards down: bots fetch one and fight it at the surface.
     for (auto const& [name, who, where] : std::vector<std::tuple<std::string, std::string, std::string>>{
         { "breath_warrior_fights_at_surface", "class=warrior race=human", "0;-5290;-3400;" },

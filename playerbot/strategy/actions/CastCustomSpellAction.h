@@ -47,6 +47,10 @@ namespace ai
 
             bool hasCost = pSpellInfo->manaCost > 0;
 
+            // Water Breathing is not for trying out: it takes fish scales.
+            if (IsSpellHaveAura(pSpellInfo, SPELL_AURA_WATER_BREATHING))
+                return false;
+
             return hasCost && !isTradeSkill && (GetSpellRecoveryTime(pSpellInfo) < MINUTE * IN_MILLISECONDS || !ai->HasActivePlayerMaster());
         }
 

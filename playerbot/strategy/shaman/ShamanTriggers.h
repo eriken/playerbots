@@ -379,9 +379,11 @@ namespace ai
     public:
         WaterBreathingTrigger(PlayerbotAI* ai) : BuffTrigger(ai, "water breathing", 5) {}
 
+        // Each takes one of its fish scales, so only once it dives, and never for others.
         virtual bool IsActive() override
         {
-            return BuffTrigger::IsActive() && AI_VALUE2(bool, "swimming", "self target");
+            return bot->IsUnderwater() && bot->HasItemCount(ItemUsageValue::FISH_SCALES, 1) &&
+                !bot->HasAuraType(SPELL_AURA_WATER_BREATHING) && BuffTrigger::IsActive();
         }
     };
 
