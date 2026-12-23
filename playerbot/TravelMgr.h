@@ -447,6 +447,7 @@ namespace ai
 		bool visitor = true;
 
 		uint32 extendRetryCount = 0;
+		uint8 returns = 0; // Times it went back to an npc it had left with its errand undone
 		uint32 moveRetryCount = 0;
 		WorldPosition lastSeen;
 

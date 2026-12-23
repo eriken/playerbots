@@ -1047,6 +1047,7 @@ void TravelTarget::SetStatus(TravelStatus status) {
         statusTime = 1;
         break;
     case TravelStatus::TRAVEL_STATUS_READY:
+        returns = 0;
         statusTime = HOUR *  1000;
         break;
     case TravelStatus::TRAVEL_STATUS_TRAVEL:
@@ -1175,11 +1176,19 @@ void TravelTarget::CheckStatus()
         else if(IsForced()) return; //While traveling do not go into cooldown
     }
 
-    // Whatever draws a bot away from the flight master it came for, it goes back: one that began with another npc went from
-    // one to the next, and was 260 yards off with the flight point still not learned (2026-12-23).
-    if (GetStatus() == TravelStatus::TRAVEL_STATUS_WORK && Distance(bot) > 100.0f &&
-        std::find(travelConditions.begin(), travelConditions.end(), "should travel named::flight master") != travelConditions.end())
-        SetStatus(TravelStatus::TRAVEL_STATUS_TRAVEL);
+    // Whatever draws a bot away from the flight master or the quest taker it came for, it goes back, three times at most: one
+    // that began with another npc went from one to the next, and was 260 yards off with the flight point still not learned. A
+    // shaman left Kranal Fiss with the quest for its fire totem not handed in (2026-12-23).
+    if (GetStatus() == TravelStatus::TRAVEL_STATUS_WORK && returns < 3 && !IsForced() && Distance(bot) > 100.0f)
+    {
+        QuestRelationTravelDestination* questNpc = dynamic_cast<QuestRelationTravelDestination*>(tDestination);
+        if ((questNpc && questNpc->GetRelation() != 0) ||
+            std::find(travelConditions.begin(), travelConditions.end(), "should travel named::flight master") != travelConditions.end())
+        {
+            ++returns;
+            SetStatus(TravelStatus::TRAVEL_STATUS_TRAVEL);
+        }
+    }
 
     if (GetStatus() != TravelStatus::TRAVEL_STATUS_COOLDOWN)
     {

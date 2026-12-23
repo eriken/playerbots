@@ -224,6 +224,9 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
                 || (guidP.IsCreature() && (NeedQuestObjectiveValue::NeededGossipEventQuest(bot, guidP.GetEntry()) || NeedQuestObjectiveValue::NeededGarmentsQuest(bot, guidP.GetEntry())));
         }
 
+        //A bot that came to hand in a quest does that first.
+        const bool handsInHere = isTravelTarget && guidP.GetEntry() && AI_VALUE2(bool, "can turn in quest npc", guidP.IsGameObject() ? -(int32)guidP.GetEntry() : (int32)guidP.GetEntry());
+
         //A bot that came to this vendor for something, like a reagent for a quest, goes there before it looks around.
         const bool buysHere = isTravelTarget && guidP.HasNpcFlag(UNIT_NPC_FLAG_VENDOR) && AI_VALUE(bool, "can buy") && AI_VALUE2(bool, "vendor has useful item", guidP.GetEntry());
 
@@ -262,7 +265,7 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
         //If this rpg target is our travel target increase the relevance by 50% to make it more likely to be picked.
         if (isTravelTarget)
         {
-            if (needsRepairHere || flightHere)
+            if (needsRepairHere || flightHere || handsInHere)
                 relevance *= 1000.0f;
             else if (focusList.empty() && !travelHasQuest && !buysHere)
                 relevance *= 1.5f;
