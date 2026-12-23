@@ -72,6 +72,8 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
     float distance = 0;
     float resultDetour = 0;
     Unit* result = NULL;
+    Unit* crowdedResult = NULL;
+    float crowdedWeight = 0;
 
     bool travelTargetWorking = AI_VALUE(bool, "travel target working");
     bool travelTargetTraveling = AI_VALUE(bool, "travel target traveling");
@@ -309,6 +311,19 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
                 continue;
             }
 
+            // Left alone if anything else will do, see below.
+            if (risk.Crowded())
+            {
+                if (ai->HasStrategy("debug grind", BotState::BOT_STATE_NON_COMBAT))
+                    ai->TellPlayer(GetMaster(), chat->formatWorldobject(unit) + " put off (has company).");
+                if (travelTargetWorking && (!crowdedResult || risk.weight < crowdedWeight) && !IsLongDetour(unit))
+                {
+                    crowdedResult = unit;
+                    crowdedWeight = risk.weight;
+                }
+                continue;
+            }
+
             detour = risk.Detour();
             newdistance += detour;
         }
@@ -354,6 +369,20 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
                 result = unit;
             }
         }
+    }
+
+    // Only on its way a bot never takes on a crowd. Where it has to be, it waits for something better to turn up, and then
+    // takes the mob with the least company for a while: some quests have nothing but camps.
+    if (result)
+        crowdedSince = 0;
+    else if (crowdedResult)
+    {
+        const time_t now = time(nullptr);
+        if (!crowdedSince || crowdedSeen + 60 < now || crowdedSince + 240 < now)
+            crowdedSince = now;
+        crowdedSeen = now;
+        if (crowdedSince + 30 <= now)
+            result = crowdedResult;
     }
 
     if (ai->HasStrategy("debug grind", BotState::BOT_STATE_NON_COMBAT))

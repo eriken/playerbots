@@ -1815,6 +1815,24 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Nothing but a camp in sight: the bot first waits half a minute for something better to turn up.
+    RegisterTest("grind_waits_before_camp", {
+        needAlive,
+        "monitor straight distance to 1;-6360;-3960;-58.5;0 > 8 => fail \"The bot went for the camp at once\"",
+        "monitor time > 38 => pass \"The bot waited for something better than a camp\"",
+        "require bot is level=14 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "co -solo pull",
+        "nc -solo pull",
+        "teleport 1;-6360;-3960;-58.5;0",
+        "wait 3",
+        "spawn mob 480 dist=26 toward camp_side level=12 still xp",
+        "spawn mob 480 dist=29 toward camp_side level=12 still xp",
+        "wait 12", // New spawns don't attack at first.
+        "nc +grind",
+        "observe"
+    });
+
     // In the sea off Scuttle Coast, over a hole in the mesh. Without a route the chase never began: Aivuhmi hung there for
     // twenty minutes, in plain sight of the crawlers it wanted to fight (2026-12-22).
     RegisterTest("fight_swims_over_mesh_hole", {

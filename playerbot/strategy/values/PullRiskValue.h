@@ -19,6 +19,8 @@ namespace ai
         // Of fights that brought three extras or more, nearly half killed the bot, one of level 17 by gnolls of level 11
         // (2026-12-22).
         bool TooMany() const { return weight >= 2.0f; }
+        // Company of about the bot's level is likely. Such fights were one in ten, and 37% of deaths in fights (2026-12-23).
+        bool Crowded() const { return weight >= 0.7f; }
 
         static std::list<Creature*> Around(Player* bot, float radius);
         static PullRisk Assess(PlayerbotAI* ai, Unit* target, std::list<Creature*> const& around);

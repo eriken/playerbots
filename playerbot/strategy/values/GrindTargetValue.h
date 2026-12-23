@@ -19,5 +19,7 @@ namespace ai
         bool IsLongDetour(Unit* unit);
 
         std::unordered_map<ObjectGuid, bool> longDetour; // answers for the current calculation
+        time_t crowdedSince = 0; // Nothing but mobs with company to fight since then
+        time_t crowdedSeen = 0;
     };
 }
