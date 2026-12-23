@@ -61,6 +61,14 @@ namespace ai
         std::string GetName() const override { return "not swimming"; }
     };
 
+    // "landed near <location> <yards>": it is within that distance of the place and not in flight.
+    class MonitorMovementLandedNear : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "landed near"; }
+    };
+
     // "npc hostile <entry>": the bot expects creatures of that kind to be hostile, without seeing one.
     class MonitorMovementNpcHostile : public TestMonitor
     {

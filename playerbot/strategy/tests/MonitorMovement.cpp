@@ -312,6 +312,16 @@ bool MonitorMovementFatigueLeft::IsConditionMet(const std::string& monitorStr, P
     return bot->IsInWorld() && sign != std::string::npos && bot->GetFatigueLeft() < uint32(atoi(monitorStr.c_str() + sign + 1)) * IN_MILLISECONDS;
 }
 
+bool MonitorMovementLandedNear::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    std::istringstream words(monitorStr);
+    std::string place;
+    float yards = 0.0f;
+    GuidPosition location;
+    return (words >> place >> yards) && TestRegistry::ParseLocation(place, location) && bot->IsInWorld() && !bot->IsTaxiFlying() &&
+        location.getMapId() == bot->GetMapId() && WorldPosition(bot).distance(location) < yards;
+}
+
 bool MonitorMovementNpcHostile::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     return bot->IsInWorld() && GuidPosition(HIGHGUID_UNIT, uint32(atoi(monitorStr.c_str()))).IsHostileTo(bot);

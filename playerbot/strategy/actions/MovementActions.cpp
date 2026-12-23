@@ -523,17 +523,43 @@ bool MovementAction::UseTaxi(PlayerbotAI* ai, uint32 entry, bool needNpc)
         }
     }
 
+    // Flights that follow each other on the route are one, as for a player: a bot got off at every stop on the way, and low
+    // level ones died in Winterspring, Azshara and the Burning Steppes (2026-12-23).
+    std::vector<uint32> stops = { tEntry->from, tEntry->to };
+    uint32 price = tEntry->price;
+    bool boarded = false;
+    uint32 lastLeg = entry;
+    for (PathNodePoint const& step : AI_VALUE(LastMovement&, "last movement").lastPath.getPath())
+    {
+        if (!boarded)
+        {
+            boarded = step.type == PathNodeType::NODE_FLIGHTPATH && step.entry == entry;
+            continue;
+        }
+
+        if (step.type == PathNodeType::NODE_FLIGHTPATH && step.entry == lastLeg)
+            continue;
+
+        TaxiPathEntry const* leg = step.type == PathNodeType::NODE_FLIGHTPATH ? sTaxiPathStore.LookupEntry(step.entry) : nullptr;
+        if (!leg || leg->from != stops.back())
+            break;
+
+        stops.push_back(leg->to);
+        price += leg->price;
+        lastLeg = step.entry;
+    }
+
     uint32 botMoney = bot->GetMoney();
     if (ai->HasCheat(BotCheatMask::gold) || ai->HasCheat(BotCheatMask::taxi))
     {
-        bot->SetMoney(botMoney + tEntry->price);
+        bot->SetMoney(botMoney + price);
     }
 
     bot->OnTaxiFlightEject(true);
 
     ai->Unmount();
 
-    bool goTaxi = bot->ActivateTaxiPathTo({tEntry->from, tEntry->to}, unit, 1);
+    bool goTaxi = bot->ActivateTaxiPathTo(stops, unit, 1);
 
     if (!goTaxi)
         bot->SetMoney(botMoney);

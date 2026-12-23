@@ -61,6 +61,21 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("movement_walk_long_redridge_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport redridge", "set destination stormwind", "observe", gmVisible});
     RegisterTest("movement_walk_long_duskwood_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport duskwood", "set destination stormwind", "observe", gmVisible});
 
+    // From Moonglade the route to Azshara leads through Everlook. A player flies on there, bots got off (2026-12-23).
+    RegisterTest("movement_flies_through_everlook", {
+        gmInvisible,
+        needAlive,
+        "monitor landed near 1;6815;-4610;710;0 300 => fail \"The bot got off at Everlook\"",
+        "monitor landed near 1;3664;-4390;114;0 60 => pass \"The bot flew on to Azshara, there after <time elapsed>\"",
+        "monitor time > 400 => fail \"The bot did not get to Azshara, it is at <current position>\"",
+        "require bot is level=60 race=tauren class=warrior",
+        "nc -bg,-rpg,-grind,-wander",
+        "teleport 1;7466;-2122;493;0",
+        "wait 3",
+        "set destination 1;3664;-4390;114;0",
+        "observe",
+        gmVisible});
+
     // Arantir in Redridge is of the Alliance, but not of a faction on the reputation screen. Doras flies the Horde.
     RegisterTest("npc_generic_faction_is_hostile", {
         "monitor npc hostile 3310 => fail \"A troll thinks the wind rider master of Orgrimmar hostile\"",
