@@ -76,6 +76,20 @@ void TestRegistry::RegisterMoveTests()
         "observe",
         gmVisible});
 
+    // The last trial of a shaman's Call of Fire. The manifestation is invisible to who has not drunk the Fire Sapta.
+    RegisterTest("quest_shaman_call_of_fire_1526", {
+        needAlive,
+        "monitor quest rewarded 1526 => pass \"The shaman lit the brazier after <time elapsed>\"",
+        "monitor time > 300 => fail \"The shaman did not finish Call of Fire, it is at <current position>\"",
+        "require bot is level=16 class=shaman race=orc",
+        "nc -bg",
+        "accept quest 1526",
+        "give 6636",
+        "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", // No shopping trip for a meal
+        "teleport 1;-245;-4012;187.4;0",
+        "observe"
+    });
+
     // Arantir in Redridge is of the Alliance, but not of a faction on the reputation screen. Doras flies the Horde.
     RegisterTest("npc_generic_faction_is_hostile", {
         "monitor npc hostile 3310 => fail \"A troll thinks the wind rider master of Orgrimmar hostile\"",

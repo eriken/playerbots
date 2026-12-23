@@ -989,6 +989,99 @@ namespace
 	}
 }
 
+namespace
+{
+	// The kinds of invisibility the creatures a quest wants dead have: quest -> creature -> kinds (a mask).
+	const std::map<uint32, std::map<uint32, uint32>>& VeiledTargets()
+	{
+		static const std::map<uint32, std::map<uint32, uint32>> quests = []()
+		{
+			std::map<uint32, uint32> veiled;
+			for (uint32 entry = 1; entry < sCreatureStorage.GetMaxEntry(); ++entry)
+			{
+				CreatureDataAddon const* addon = ObjectMgr::GetCreatureTemplateAddon(entry);
+				for (uint32 const* aura = addon ? addon->auras : nullptr; aura && *aura; ++aura)
+					if (SpellEntry const* spellInfo = sServerFacade.LookupSpellInfo(*aura))
+						for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+							if (spellInfo->EffectApplyAuraName[i] == SPELL_AURA_MOD_INVISIBILITY)
+								veiled[entry] |= 1 << (spellInfo->EffectMiscValue[i] & 31);
+			}
+
+			std::map<uint32, std::map<uint32, uint32>> found;
+			for (auto& [questId, questPtr] : sObjectMgr.GetQuestTemplates())
+				for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; objective++)
+				{
+					std::list<int32> targets = { questPtr->ReqCreatureOrGOId[objective] };
+					if (questPtr->ReqItemId[objective])
+						for (int32 source : GAI_VALUE2(std::list<int32>, "item drop list", questPtr->ReqItemId[objective]))
+							targets.push_back(source);
+
+					for (int32 target : targets)
+						if (target > 0 && veiled.count(target))
+							found[questId][target] = veiled[target];
+				}
+
+			return found;
+		}();
+
+		return quests;
+	}
+
+	// The spirits of a shaman's trials are only seen after drinking a sapta at their shrine. All six shamans stood beside the
+	// Minor Manifestation of Fire, sapta in their bags, and got no fire totem (2026-12-23).
+	Item* SaptaToDrink(PlayerbotAI* ai)
+	{
+		Player* bot = ai->GetBot();
+		if (bot->HasAuraType(SPELL_AURA_MOD_INVISIBILITY_DETECTION))
+			return nullptr;
+
+		for (auto& [questId, questStatus] : bot->getQuestStatusMap())
+		{
+			if (questStatus.m_status != QUEST_STATUS_INCOMPLETE)
+				continue;
+
+			auto quest = VeiledTargets().find(questId);
+			if (quest == VeiledTargets().end())
+				continue;
+
+			for (auto& [entry, kinds] : quest->second)
+			{
+				bool needed = false;
+				for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; objective++)
+					needed = needed || NeedQuestObjectiveValue::IsNeeded(ai, questId, objective, entry);
+
+				if (!needed || !NearestNeededUnit(bot, { int32(entry) }, 40.0f, {}, 0))
+					continue;
+
+				std::vector<Item*> items;
+				for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+					items.push_back(bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+				for (uint8 slot = INVENTORY_SLOT_BAG_START; slot < INVENTORY_SLOT_BAG_END; ++slot)
+					if (Bag* bag = dynamic_cast<Bag*>(bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot)))
+						for (uint32 i = 0; i < bag->GetBagSize(); ++i)
+							items.push_back(bag->GetItemByPos(i));
+
+				for (Item* item : items)
+				{
+					if (!item)
+						continue;
+
+					ItemPrototype const* proto = item->GetProto();
+					SpellEntry const* spellInfo = proto->Class == ITEM_CLASS_CONSUMABLE && proto->Spells[0].SpellId ? sServerFacade.LookupSpellInfo(proto->Spells[0].SpellId) : nullptr;
+					if (!spellInfo || spellInfo->EffectApplyAuraName[EFFECT_INDEX_0] != SPELL_AURA_MOD_INVISIBILITY_DETECTION ||
+						!(kinds & (1 << (spellInfo->EffectMiscValue[EFFECT_INDEX_0] & 31))))
+						continue;
+
+					if (sServerFacade.IsSpellReady(bot, spellInfo->Id, proto->ItemId) && bot->CanUseItem(proto) == EQUIP_ERR_OK && HasSpellFocusNearby(bot, spellInfo))
+						return item;
+				}
+			}
+		}
+
+		return nullptr;
+	}
+}
+
 bool IsTargetValidForItemUse(uint32 itemID, Unit* target);
 
 CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
@@ -1003,6 +1096,13 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 	// In combat only a Taming Rod (an item made for one kind of creature) on its own beast while that beast fights the bot:
 	// an Armored Scorpid attacks first, and Ohjosh then killed every one of them instead of taming it (2026-12-21).
 	const bool inCombat = bot->IsInCombat();
+
+	if (!inCombat)
+		if (Item* sapta = SaptaToDrink(ai))
+		{
+			result.item = sapta;
+			return result;
+		}
 
 	std::list<Item*> questItems = GetQuestSourceItems(ai);
 
