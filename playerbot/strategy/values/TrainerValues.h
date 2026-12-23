@@ -14,7 +14,10 @@ namespace ai
     inline bool IsRangedLesson(uint32 spell) { return spell == 15994 || spell == 15995 || spell == 15996; }
     inline bool IsThrownLesson(uint32 spell) { return spell == 15997; }
 
-    // The weapon masters who can teach a rogue or warrior its first bow, gun or crossbow, once it can pay for the lesson.
+    // First Aid and the bandages of it, but not the anti-venom. Every bot needs those since its bandages are real (2026-12-23).
+    inline bool IsFirstAidLesson(TrainerSpell const* lesson) { return (lesson->reqSkill == SKILL_FIRST_AID && lesson->spell != 7936) || lesson->spell == 3279; }
+
+    // Lessons worth a trip of their own: those in First Aid, and from the weapon masters who can teach a rogue or warrior its first bow, gun or crossbow, once it can pay for the lesson.
     class RangedTrainersValue : public CalculatedValue<std::vector<int32>>
     {
     public:

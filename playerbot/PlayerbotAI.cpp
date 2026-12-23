@@ -6433,7 +6433,7 @@ bool PlayerbotAI::PaysReagents(SpellEntry const* spell)
         if (spell->Reagent[i] == ItemUsageValue::FLASH_POWDER)
             return true;
 
-    return false;
+    return ItemUsageValue::MakesBandage(spell);
 }
 
 bool PlayerbotAI::HasSpellItems(uint32 spellId, const Item* castItem) const
@@ -8845,49 +8845,7 @@ Item* PlayerbotAI::FindConsumable(uint32 displayId) const
 
 Item* PlayerbotAI::FindBandage() const
 {
-   // list out items in main backpack
-   for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; slot++)
-   {
-      Item* const pItem = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
-      if (pItem)
-      {
-         const ItemPrototype* const pItemProto = pItem->GetProto();
-
-         if (!pItemProto || bot->CanUseItem(pItemProto) != EQUIP_ERR_OK)
-            continue;
-#ifdef MANGOSBOT_ZERO
-         if (pItemProto->Class == ITEM_CLASS_CONSUMABLE && pItemProto->SubClass == ITEM_SUBCLASS_FOOD)
-#else
-         if (pItemProto->Class == ITEM_CLASS_CONSUMABLE && pItemProto->SubClass == ITEM_SUBCLASS_BANDAGE)
-#endif
-            return pItem;
-      }
-   }
-   // list out items in other removable backpacks
-   for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
-   {
-      const Bag* const pBag = (Bag *)bot->GetItemByPos(INVENTORY_SLOT_BAG_0, bag);
-      if (pBag)
-         for (uint8 slot = 0; slot < pBag->GetBagSize(); ++slot)
-         {
-            Item* const pItem = bot->GetItemByPos(bag, slot);
-            if (pItem)
-            {
-               const ItemPrototype* const pItemProto = pItem->GetProto();
-
-               if (!pItemProto || bot->CanUseItem(pItemProto) != EQUIP_ERR_OK)
-                  continue;
-
-#ifdef MANGOSBOT_ZERO
-               if (pItemProto->Class == ITEM_CLASS_CONSUMABLE && pItemProto->SubClass == ITEM_SUBCLASS_FOOD)
-#else
-               if (pItemProto->Class == ITEM_CLASS_CONSUMABLE && pItemProto->SubClass == ITEM_SUBCLASS_BANDAGE)
-#endif
-                  return pItem;
-            }
-         }
-   }
-   return nullptr;
+    return ItemUsageValue::FindBandage(bot);
 }
 
 static const uint32 uPriorizedSharpStoneIds[8] =

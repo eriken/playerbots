@@ -205,7 +205,7 @@ bool RequiresItemToUse(const ItemPrototype* itemProto, PlayerbotAI* ai, Player* 
     if (ItemUsageValue::IsPotionToOwn(itemProto))
         return true;
 
-    if (ItemUsageValue::IsMeal(itemProto, false) || ItemUsageValue::IsMeal(itemProto, true))
+    if (ItemUsageValue::IsMeal(itemProto, false) || ItemUsageValue::IsMeal(itemProto, true) || ItemUsageValue::IsBandage(itemProto))
         return true;
 
     // If item must be equipped
@@ -1306,7 +1306,7 @@ bool UseItemIdAction::isPossible()
     if (HasItemCooldown(itemId))
         return false;
 
-    if ((!ai->HasCheat(BotCheatMask::item) || ItemUsageValue::IsPotionToOwn(proto)) && !bot->HasItemCount(itemId, 1))
+    if ((!ai->HasCheat(BotCheatMask::item) || ItemUsageValue::IsPotionToOwn(proto) || ItemUsageValue::IsBandage(proto)) && !bot->HasItemCount(itemId, 1))
         return false;
 
 
@@ -1712,5 +1712,47 @@ bool MealAction::Execute(Event& event)
     Player* master = ai->GetMaster();
     const bool hurry = bot->GetGroup() && ai->HasActivePlayerMaster() && master && master->IsMoving();
     SetDuration(hurry ? 3000 : std::max(1000u, std::max(TimeLeft(false), TimeLeft(true))));
+    return true;
+}
+
+bool MakeBandageAction::isUseful()
+{
+    if (!sServerFacade.IsAlive(bot) || sServerFacade.IsInCombat(bot) || bot->IsTaxiFlying() || bot->IsMounted() || bot->GetTransport() ||
+        bot->IsInWater() || bot->IsFalling() || bot->IsNonMeleeSpellCasted(true) || ai->HasStrategy("stealthed", BotState::BOT_STATE_NON_COMBAT))
+        return false;
+
+    // The wounded and the hungry have something better to do, and so has one with something to loot or a player to follow.
+    if (AI_VALUE(bool, "should eat") || AI_VALUE(bool, "should drink") || AI_VALUE(bool, "has available loot"))
+        return false;
+
+    Player* master = ai->GetMaster();
+    if (ai->HasActivePlayerMaster() && master && master->IsMoving())
+        return false;
+
+    return ItemUsageValue::BandageToMake(bot);
+}
+
+bool MakeBandageAction::Execute(Event& event)
+{
+    const uint32 spellId = ItemUsageValue::BandageToMake(bot);
+    if (!spellId)
+        return false;
+
+    if (sServerFacade.isMoving(bot))
+    {
+        ai->StopMoving();
+        SetDuration(500);
+        return true;
+    }
+
+    ai->RemoveShapeshift();
+    if (!bot->IsStandState())
+        bot->SetStandState(UNIT_STAND_STATE_STAND);
+
+    uint32 duration = sPlayerbotAIConfig.globalCoolDown;
+    if (!ai->CastSpell(spellId, bot, nullptr, false, &duration))
+        return false;
+
+    SetDuration(duration);
     return true;
 }

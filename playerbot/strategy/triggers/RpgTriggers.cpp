@@ -438,6 +438,9 @@ bool RpgTrainTrigger::IsActive()
             break;
         }
 
+        if (IsFirstAidLesson(tSpell))
+            budgetType = NeedMoneyFor::spells;
+
         if (IsMeleeShooter(bot))
         {
             if (IsThrownLesson(tSpell->spell))

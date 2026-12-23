@@ -76,15 +76,15 @@ std::vector<uint32> EnchantSpellsValue::Calculate()
 
 uint32 HasReagentsForValue::Calculate()
 {
-    if (ai->HasCheat(BotCheatMask::item))
-        return true;
-
     uint32 spellId = stoi(getQualifier());
 
     const SpellEntry* pSpellInfo = sServerFacade.LookupSpellInfo(spellId);
 
     if (!pSpellInfo)
         return false;
+
+    if (ai->HasCheat(BotCheatMask::item) && !PlayerbotAI::PaysReagents(pSpellInfo))
+        return true;
 
     uint32 craftCount = 9999;
 

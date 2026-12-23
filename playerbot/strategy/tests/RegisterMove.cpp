@@ -1075,18 +1075,80 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("bot_without_food_only_rests", {
         needAlive,
         "monitor has aura 24005 => fail \"The bot ate food it did not have\"",
+        "monitor has aura 11196 => fail \"The bot used a bandage it did not have\"",
         "monitor value uint8 health::self target > 80 => pass \"The bot rested without food and was well again after <time elapsed>\"",
         "monitor time > 120 => fail \"The bot did not rest\"",
         "require bot is level=20 class=warrior race=orc",
         "take food",
         "take potions",
-        // Bandages are still free.
-        "react -potions",
-        "co -potions",
         "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
         "teleport 1;1590;-4460;8;0",
         "wait 3",
         "wound 20",
+        "observe"
+    });
+
+    // A rare dagger with strength and agility is nothing to a mage, a common staff with intellect is.
+    RegisterTest("mage_prefers_caster_staff", {
+        needAlive,
+        "monitor wears 4437 => pass \"The mage wields the Channeler's Staff after <time elapsed>\"",
+        "monitor time > 90 => fail \"The mage kept the Assassin's Blade\"",
+        "require bot is level=21 class=mage race=human",
+        "learn 227",
+        "equip 1935",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "wait 3",
+        "give 4437",
+        "observe"
+    });
+
+    // Bandages are made of cloth, which they use up, and teach First Aid.
+    RegisterTest("bot_makes_bandages", {
+        needAlive,
+        "monitor has item 1251 > 9 => pass \"The bot has ten Linen Bandages after <time elapsed>\"",
+        "monitor time > 120 => fail \"The bot made too few bandages\"",
+        "require bot is level=20 class=warrior race=orc",
+        "learn 3273",
+        "learn 3275",
+        "unlearn 3276",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;1590;-4460;8;0",
+        "wait 3",
+        "give 2589 12",
+        "wait 40",
+        "monitor has item 2589 > 9 => fail \"The bandages cost no cloth\"",
+        "observe"
+    });
+
+    // A wounded bot uses the bandage it has.
+    RegisterTest("bot_uses_its_own_bandage", {
+        needAlive,
+        "monitor time > 60 => fail \"The bot did not use its bandage\"",
+        "require bot is level=20 class=warrior race=orc",
+        "take food",
+        "take potions",
+        "learn 3273",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;1590;-4460;8;0",
+        "wait 3",
+        "give 1251",
+        "wait 1",
+        "wound 25",
+        "monitor has item 1251 < 1 => pass \"The bot used its bandage after <time elapsed>\"",
+        "observe"
+    });
+
+    // First Aid is worth a walk to its trainer: Rawrk in Razor Hill.
+    RegisterTest("warrior_learns_first_aid", {
+        needAlive,
+        "monitor knows 3273 => pass \"The warrior learned First Aid after <time elapsed>\"",
+        "monitor time > 300 => fail \"The warrior learned no First Aid, it is at <current position>\"",
+        "require bot is level=12 class=warrior race=orc",
+        "learn 264",
+        "unlearn 3273",
+        "money 20000",
+        "nc -bg,-grind,-wander",
+        "teleport 1;305;-4740;10;0",
         "observe"
     });
 

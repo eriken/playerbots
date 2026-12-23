@@ -151,6 +151,12 @@ namespace ai
         // Hardly any left of what it needs.
         static bool IsOutOfMeals(Player* bot, bool drink) { return MealsWanted(bot, drink) && CountMeals(bot, drink) < 5; }
 
+        // Bandages: bots use only what they made (or looted), from cloth, as their First Aid allows (2026-12-23).
+        // The best in the bags, and the recipe to make one with now: for the skill, or to have some; 0 for none.
+        static Item* FindBandage(Player* bot);
+        static uint32 BandageToMake(Player* bot);
+        static bool MakesBandage(SpellEntry const* spell);
+
         // What Vanish uses up. Rogues who know it stock some, from the ammo budget.
         static constexpr int32 FLASH_POWDER = 5140;
         // A book that teaches the bot's demon, and whether the one it has out can learn from it.

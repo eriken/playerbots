@@ -254,6 +254,7 @@ namespace ai
             creators["dark rune"] = [](PlayerbotAI* ai) { return new UseDarkRuneAction(ai); };
             creators["throw grenade"] = [](PlayerbotAI* ai) { return new ThrowGrenadeAction(ai); };
             creators["bg banner"] = [](PlayerbotAI* ai) { return new UseBgBannerAction(ai); };
+            creators["make bandage"] = [](PlayerbotAI* ai) { return new MakeBandageAction(ai); };
             creators["use bandage"] = [](PlayerbotAI* ai) { return new UseBandageAction(ai); };
             creators["rocket boots"] = [](PlayerbotAI* ai) { return new UseRocketBootsAction(ai); };
             creators["fire protection potion"] = [](PlayerbotAI* ai) { return new UseFireProtectionPotionAction(ai); };

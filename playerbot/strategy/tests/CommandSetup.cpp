@@ -316,8 +316,11 @@ TestResult CommandSetupGiveItem::Execute(const std::string& params, Player* bot,
 
     if (itemId > 0)
     {
+        // "give <item> <count>"
+        const size_t space = param.find(' ');
+        const int count = space == std::string::npos ? 1 : std::max(1, atoi(param.c_str() + space));
 
-        Item* pItem = bot->StoreNewItemInInventorySlot(itemId, 1);
+        Item* pItem = bot->StoreNewItemInInventorySlot(itemId, count);
 
         if (!pItem)
         {

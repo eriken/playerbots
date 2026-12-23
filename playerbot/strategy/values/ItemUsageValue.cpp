@@ -78,6 +78,14 @@ uint32 ItemQualifier::GemId(Item* item, uint8 gemSlot)
 #endif
 }
 
+// The cloths bandages are made of, and the First Aid skill from which they are.
+static constexpr std::pair<uint32, uint32> BANDAGE_CLOTHS[] = { { 2589, 0 }, { 2592, 80 }, { 4306, 150 }, { 4338, 210 }, { 14047, 260 } };
+
+static bool IsClothForSkill(size_t cloth, uint32 skill, uint32 early)
+{
+    return skill + early >= BANDAGE_CLOTHS[cloth].second && (cloth + 1 == std::size(BANDAGE_CLOTHS) || skill < BANDAGE_CLOTHS[cloth + 1].second);
+}
+
 ItemUsage ItemUsageValue::Calculate()
 {
     ItemQualifier itemQualifier(qualifier, false);
@@ -230,6 +238,28 @@ ItemUsage ItemUsageValue::Calculate()
             if (count <= wanted + 20)
                 return ItemUsage::ITEM_USAGE_KEEP;
         }
+
+    // Two stacks of the best bandage. The lesser ones go once there are enough of those.
+    if (IsBandage(proto) && bot->CanUseItem(proto) == EQUIP_ERR_OK)
+    {
+        Item const* best = FindBandage(bot);
+        const bool isBest = !best || best->GetProto()->RequiredSkillRank <= proto->RequiredSkillRank;
+        if (isBest ? bot->GetItemCount(proto->ItemId) <= 40 : bot->GetItemCount(best->GetEntry()) < 10)
+            return ItemUsage::ITEM_USAGE_KEEP;
+    }
+
+    // The cloth for them: three stacks at most, some of the next kind a little early, and bought when there is nothing left.
+    if (const uint32 firstAid = bot->GetSkillValue(SKILL_FIRST_AID))
+        for (size_t i = 0; i < std::size(BANDAGE_CLOTHS); ++i)
+            if (proto->ItemId == BANDAGE_CLOTHS[i].first && IsClothForSkill(i, firstAid, 40))
+            {
+                const uint32 count = bot->GetItemCount(proto->ItemId);
+                Item const* best = FindBandage(bot);
+                if (count < 10 && IsClothForSkill(i, firstAid, 0) && (!best || bot->GetItemCount(best->GetEntry()) < 5))
+                    return ItemUsage::ITEM_USAGE_SKILL;
+                if (count <= 60)
+                    return ItemUsage::ITEM_USAGE_KEEP;
+            }
 
     const bool isPotion = IsPotion(proto);
     if (proto->Class == ITEM_CLASS_CONSUMABLE && (isPotion || !ai->HasCheat(BotCheatMask::item)))
@@ -1537,13 +1567,69 @@ bool ItemUsageValue::IsManaPotion(ItemPrototype const* proto)
 
 bool ItemUsageValue::IsBandage(ItemPrototype const* proto)
 {
-    if (proto->Class == ItemClass::ITEM_CLASS_CONSUMABLE
-        && proto->SubClass == ItemSubclassConsumable::ITEM_SUBCLASS_BANDAGE)
+    // By what it does: the 1.12 data puts bandages in the subclass of food.
+    if (proto->Class != ItemClass::ITEM_CLASS_CONSUMABLE)
+        return false;
+
+    SpellEntry const* spell = proto->Spells[0].SpellId ? sServerFacade.LookupSpellInfo(proto->Spells[0].SpellId) : nullptr;
+    return spell && spell->Mechanic == MECHANIC_BANDAGE;
+}
+
+Item* ItemUsageValue::FindBandage(Player* bot)
+{
+    Item* best = nullptr;
+    for (Item* item : bot->GetPlayerbotAI()->GetInventoryItems())
+        if (IsBandage(item->GetProto()) && bot->CanUseItem(item->GetProto()) == EQUIP_ERR_OK && !item->IsInTrade() &&
+            (!best || item->GetProto()->RequiredSkillRank > best->GetProto()->RequiredSkillRank))
+            best = item;
+
+    return best;
+}
+
+bool ItemUsageValue::MakesBandage(SpellEntry const* spell)
+{
+    ItemPrototype const* made = spell->Effect[0] == SPELL_EFFECT_CREATE_ITEM && spell->Reagent[0] > 0 ? sObjectMgr.GetItemPrototype(spell->EffectItemType[0]) : nullptr;
+    return made && IsBandage(made);
+}
+
+uint32 ItemUsageValue::BandageToMake(Player* bot)
+{
+    if (!bot->GetSkillValue(SKILL_FIRST_AID))
+        return 0;
+
+    uint32 forSkill = 0, forUse = 0, skillRank = 0, useRank = 0;
+    for (auto const& [spellId, known] : bot->GetSpellMap())
     {
-        return true;
+        SpellEntry const* spell = known.state != PLAYERSPELL_REMOVED && !known.disabled ? sServerFacade.LookupSpellInfo(spellId) : nullptr;
+        if (!spell || !MakesBandage(spell) || !bot->HasItemCount(spell->Reagent[0], spell->ReagentCount[0]))
+            continue;
+
+        ItemPrototype const* made = sObjectMgr.GetItemPrototype(spell->EffectItemType[0]);
+        const uint32 rank = made->RequiredSkillRank;
+        if (rank >= skillRank && ShouldCraftSpellValue::SpellGivesSkillUp(spellId, bot))
+        {
+            forSkill = spellId;
+            skillRank = rank;
+        }
+        if (rank >= useRank && bot->CanUseItem(made) == EQUIP_ERR_OK)
+        {
+            forUse = spellId;
+            useRank = rank;
+        }
     }
 
-    return false;
+    // Only as long as there is room for more.
+    auto fits = [&](uint32 spellId)
+    {
+        ItemPosCountVec dest;
+        return spellId && bot->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, sServerFacade.LookupSpellInfo(spellId)->EffectItemType[0], 1) == EQUIP_ERR_OK;
+    };
+    if (fits(forSkill))
+        return forSkill;
+
+    Item const* best = FindBandage(bot);
+    const uint32 enough = best && best->GetProto()->RequiredSkillRank >= useRank ? bot->GetItemCount(best->GetEntry()) : 0;
+    return enough < 20 && fits(forUse) ? forUse : 0;
 }
 
 bool ItemUsageValue::IsAntiVenom(ItemPrototype const* proto)

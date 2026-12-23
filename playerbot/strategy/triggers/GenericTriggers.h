@@ -1,4 +1,5 @@
 #pragma once
+#include "playerbot/strategy/values/ItemUsageValue.h"
 #include "playerbot/strategy/Trigger.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/ServerFacade.h"
@@ -850,6 +851,14 @@ namespace ai
         {
             return AI_VALUE(ObjectGuid, "new player nearby");
         }
+    };
+
+    // One bandage after the other, as long as there is cloth and a use for them.
+    class CanMakeBandageTrigger : public Trigger
+    {
+    public:
+        CanMakeBandageTrigger(PlayerbotAI* ai) : Trigger(ai, "can make bandage", 4) {}
+        virtual bool IsActive() override { return ItemUsageValue::BandageToMake(bot); }
     };
 
     class CollisionTrigger : public Trigger
