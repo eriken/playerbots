@@ -1467,6 +1467,8 @@ bool UseRandomRecipeAction::Execute(Event& event)
     {
         if (bot->HasSpell(ItemUsageValue::GetRecipeSpell(recipe->GetProto())))
             continue;
+        if (ItemUsageValue::IsPetBook(recipe->GetProto()) && !ItemUsageValue::PetCanLearnFrom(recipe->GetProto(), bot))
+            continue;
 
         recipeName = chat->formatItem(recipe);
         if (!urand(0, 10))

@@ -142,6 +142,9 @@ namespace ai
 
         // What Vanish uses up. Rogues who know it stock some, from the ammo budget.
         static constexpr int32 FLASH_POWDER = 5140;
+        // A book that teaches the bot's demon, and whether the one it has out can learn from it.
+        static bool IsPetBook(ItemPrototype const* proto);
+        static bool PetCanLearnFrom(ItemPrototype const* proto, Player* bot);
         static bool WantsFlashPowder(Player const* bot) { return bot->getClass() == CLASS_ROGUE && (bot->HasSpell(1856) || bot->HasSpell(1857)); }
         // Stacks of 200 arrows or bullets a bot likes to have with it.
         static uint32 AmmoStacksWanted(Player const* bot);

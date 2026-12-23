@@ -186,7 +186,9 @@ ItemUsage ItemUsageValue::Calculate()
                 needItem =!ai->HasCheat(BotCheatMask::item) && IsItemNeededForUsefullCraft(proto, lowBagSpace);
             else if (proto->Class == ITEM_CLASS_RECIPE)
             {
-                if (bot->HasSpell(GetRecipeSpell(proto)))
+                if (IsPetBook(proto))
+                    needItem = PetCanLearnFrom(proto, bot);
+                else if (bot->HasSpell(GetRecipeSpell(proto)))
                     needItem = false;
                 else
                     needItem = bot->CanUseItem(proto) == EQUIP_ERR_OK;
@@ -1489,6 +1491,45 @@ bool ItemUsageValue::IsAntiVenom(ItemPrototype const* proto)
             }
         }
     }
+
+    return false;
+}
+
+bool ItemUsageValue::IsPetBook(ItemPrototype const* proto)
+{
+    if (proto->Class != ITEM_CLASS_RECIPE)
+        return false;
+
+    SpellEntry const* lesson = sServerFacade.LookupSpellInfo(proto->Spells[0].SpellId);
+    return lesson && (lesson->Effect[0] == SPELL_EFFECT_LEARN_PET_SPELL ||
+        (lesson->Effect[0] == SPELL_EFFECT_LEARN_SPELL && lesson->EffectImplicitTargetA[0] == TARGET_UNIT_CASTER_PET));
+}
+
+// Asked whether the warlock itself knew the spell, the answer was always no: each had bought every grimoire there was for its
+// level and kept them all, and a voidwalker had learned an imp's Fire Shield (2026-12-23).
+bool ItemUsageValue::PetCanLearnFrom(ItemPrototype const* proto, Player* bot)
+{
+    Pet* pet = bot->GetPet();
+    if (!pet || !pet->IsAlive() || bot->CanUseItem(proto) != EQUIP_ERR_OK)
+        return false;
+
+    const uint32 spellId = sServerFacade.LookupSpellInfo(proto->Spells[0].SpellId)->EffectTriggerSpell[0];
+    SpellEntry const* spell = sServerFacade.LookupSpellInfo(spellId);
+    if (!spell || spell->spellLevel > pet->GetLevel() || !pet->CanTakeMoreActiveSpells(spellId) || !pet->HasTPForSpell(spellId))
+        return false;
+
+    for (auto const& [known, state] : pet->m_spells)
+        if (state.state != PETSPELL_REMOVED && (known == spellId || sSpellMgr.IsSpellHigherRankOfSpell(known, spellId)))
+            return false;
+
+    CreatureFamilyEntry const* family = sCreatureFamilyStore.LookupEntry(pet->GetCreatureInfo()->Family);
+    if (!family)
+        return false;
+
+    SkillLineAbilityMapBounds bounds = sSpellMgr.GetSkillLineAbilityMapBoundsBySpellId(spellId);
+    for (auto itr = bounds.first; itr != bounds.second; ++itr)
+        if (itr->second->skillId == family->skillLine[0] || itr->second->skillId == family->skillLine[1])
+            return true;
 
     return false;
 }
