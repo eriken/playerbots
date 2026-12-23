@@ -32,12 +32,17 @@ float SoloPullMultiplier::GetValue(Action* action)
         return 1.0f;
 
     const std::string name = action->getName();
-    return name == "solo pull" || name == "set combat state" || name == "set non combat state" || name == "set dead state" ? 1.0f : 0.0f;
+    return name == "solo pull" || name == "check stealth" || name == "set combat state" || name == "set non combat state" || name == "set dead state" ? 1.0f : 0.0f;
 }
 
 bool SoloPullTrigger::IsActive()
 {
-    return ai->GetSoloPull().IsActive();
+    // The action ends a pull after 40 seconds. If something kept it from running, the bot would stand there for good.
+    SoloPull& pull = ai->GetSoloPull();
+    if (pull.IsActive() && WorldTimer::getMSTimeDiff(pull.started, WorldTimer::getMSTime()) > 60 * IN_MILLISECONDS)
+        pull.End(ai, "held up", false);
+
+    return pull.IsActive();
 }
 
 bool SoloPullAction::Execute(Event& event)

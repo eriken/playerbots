@@ -1413,6 +1413,7 @@ public:
         const std::string& actionName = action->getName();
         if ((actionName == "unstealth") ||
             (actionName == "vanish escape") ||
+            (actionName == "solo pull") ||
             (actionName == "check stealth") ||
             (actionName == "cold blood") ||
             (actionName == "preparation") ||

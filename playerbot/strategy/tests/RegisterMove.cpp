@@ -1175,6 +1175,30 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // A pull begun in stealth: each let nothing else through, and eight of twelve rogues stood still, some for two hours
+    // (2026-12-23).
+    RegisterTest("rogue_pulls_out_of_stealth", {
+        needAlive,
+        "monitor mob any 36 is dead => pass \"The rogue pulled and killed a mob after <time elapsed>\"",
+        "monitor mob any 480 is dead => pass \"The rogue pulled and killed a mob after <time elapsed>\"",
+        "monitor time > 100 => fail \"The rogue killed nothing, it is at <current position>\"",
+        "require bot is level=16 class=rogue race=orc",
+        "learn 264",
+        "equip 2507",
+        "do action equip upgrades",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;-6360;-3960;-58.5;0",
+        "wait 3",
+        "spawn mob 36 dist=40 toward camp_side level=12 still xp",
+        "spawn mob 480 dist=52 toward camp_left level=12 still xp",
+        "spawn mob 480 dist=52 toward camp_right level=12 still xp",
+        "wait 12",
+        "do action stealth",
+        "do soon action attack anything",
+        "nc +grind",
+        "observe"
+    });
+
     // A better quiver goes in the place of the one it wears: only one can be worn.
     RegisterTest("hunter_changes_quiver", {
         needAlive,

@@ -150,6 +150,14 @@ void SoloPull::Begin(PlayerbotAI* ai, Unit* prey, Plan const& chosen)
     tries = 0;
     Enter(Phase::approach);
 
+    // The mob has to notice it, and the stealth mode lets hardly anything else through.
+    for (char const* hidden : { "stealth", "prowl" })
+        if (ai->HasAura(hidden, ai->GetBot()))
+            ai->RemoveAura(hidden);
+    for (BotState state : { BotState::BOT_STATE_COMBAT, BotState::BOT_STATE_NON_COMBAT })
+        if (ai->HasStrategy("stealthed", state))
+            ai->ChangeStrategy("-stealthed", state);
+
     // It would go for the mob right where that stands.
     petState = -1;
     if (Pet* pet = ai->GetBot()->GetPet())
