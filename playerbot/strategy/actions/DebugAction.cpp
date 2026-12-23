@@ -5635,9 +5635,12 @@ bool DebugAction::HandleWhy(Event& event, Player* requester, const std::string& 
         water << "water: breath=" << bot->GetBreathLeft() / IN_MILLISECONDS << "/" << bot->GetBreath() / IN_MILLISECONDS << "s"
               << " phase=" << (breath.phase == Breath::Phase::none ? "none" : breath.phase == Breath::Phase::air ? "air" : "fight")
               << " way=" << (open ? "open" : "blocked") << " " << uint32(distance) << "y next=" << next.getX() << "," << next.getY() << "," << next.getZ()
-              << " trail=" << breath.trail.size() << " from=" << breath.trail.front().getX() << "," << breath.trail.front().getY() << "," << breath.trail.front().getZ()
-              << " last=" << breath.trail.back().getX() << "," << breath.trail.back().getY() << "," << breath.trail.back().getZ()
-              << " swims=" << (bot->IsSwimming() ? "yes" : "no") << " gen=" << int(bot->GetMotionMaster()->GetCurrentMovementGeneratorType());
+              << " trail=" << breath.trail.size();
+        // None yet for a bot that logs in under water: this took the server down (2026-12-23).
+        if (!breath.trail.empty())
+            water << " from=" << breath.trail.front().getX() << "," << breath.trail.front().getY() << "," << breath.trail.front().getZ()
+                  << " last=" << breath.trail.back().getX() << "," << breath.trail.back().getY() << "," << breath.trail.back().getZ();
+        water << " swims=" << (bot->IsSwimming() ? "yes" : "no") << " gen=" << int(bot->GetMotionMaster()->GetCurrentMovementGeneratorType());
         ai->TellPlayerNoFacing(requester, water.str());
     }
 
