@@ -69,7 +69,8 @@ char * strstri (std::string str1, std::string str2);
 uint64 extractGuid(WorldPacket& packet);
 std::string &trim(std::string &s);
 
-std::set<std::string> PlayerbotAI::unsecuredCommands;
+// Filled from the start. At the first command two bots on different maps could fill it both at once, which crashed (2026-12-23).
+std::set<std::string> PlayerbotAI::unsecuredCommands = { "who", "where", "wts", "sendmail", "invite", "leave", "join", "lfg", "guild invite", "guild leave" };
 
 uint32 PlayerbotChatHandler::extractQuestId(std::string str)
 {
@@ -1985,24 +1986,13 @@ void PlayerbotAI::Reset(bool full)
     }
 }
 
-std::map<std::string,ChatMsg> chatMap;
+static const std::map<std::string, ChatMsg> chatMap =
+{
+    { "#w ", CHAT_MSG_WHISPER }, { "#p ", CHAT_MSG_PARTY }, { "#r ", CHAT_MSG_RAID }, { "#a ", CHAT_MSG_ADDON }, { "#g ", CHAT_MSG_GUILD }
+};
 
 bool PlayerbotAI::IsAllowedCommand(std::string text)
 {
-    if (unsecuredCommands.empty())
-    {
-        unsecuredCommands.insert("who");
-        unsecuredCommands.insert("where");
-        unsecuredCommands.insert("wts");
-        unsecuredCommands.insert("sendmail");
-        unsecuredCommands.insert("invite");
-        unsecuredCommands.insert("leave");
-        unsecuredCommands.insert("join");
-        unsecuredCommands.insert("lfg");
-        unsecuredCommands.insert("guild invite");
-        unsecuredCommands.insert("guild leave");
-    }
-
     for (std::set<std::string>::iterator i = unsecuredCommands.begin(); i != unsecuredCommands.end(); ++i)
     {
         if (text.find(*i) == 0)
@@ -2051,16 +2041,8 @@ void PlayerbotAI::HandleCommand(uint32 type, const std::string& text, Player& fr
         filtered = filtered.substr(sPlayerbotAIConfig.commandPrefix.size());
     }
 
-    if (chatMap.empty())
-    {
-        chatMap["#w "] = CHAT_MSG_WHISPER;
-        chatMap["#p "] = CHAT_MSG_PARTY;
-        chatMap["#r "] = CHAT_MSG_RAID;
-        chatMap["#a "] = CHAT_MSG_ADDON;
-        chatMap["#g "] = CHAT_MSG_GUILD;
-    }
     currentChat = std::pair<ChatMsg, time_t>(CHAT_MSG_WHISPER, 0);
-    for (std::map<std::string,ChatMsg>::iterator i = chatMap.begin(); i != chatMap.end(); ++i)
+    for (std::map<std::string,ChatMsg>::const_iterator i = chatMap.begin(); i != chatMap.end(); ++i)
     {
         if (filtered.find(i->first) == 0)
         {
