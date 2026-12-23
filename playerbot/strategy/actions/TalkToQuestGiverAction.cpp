@@ -3,6 +3,7 @@
 #include "playerbot/playerbot.h"
 #include "TalkToQuestGiverAction.h"
 #include "playerbot/strategy/values/ItemUsageValue.h"
+#include "playerbot/RandomItemMgr.h"
 #include "playerbot/strategy/values/QuestValues.h"
 #include "playerbot/strategy/values/GuildValues.h"
 
@@ -194,6 +195,28 @@ ItemIds TalkToQuestGiverAction::BestRewards(Quest const* quest)
             {
                 returnIds.insert(i);
             }
+        }
+
+        // Of several it would wear the one that gains it most, not the first on the list.
+        if (bestUsage == ItemUsage::ITEM_USAGE_EQUIP && returnIds.size() > 1)
+        {
+            uint32 best = *returnIds.begin();
+            int64 bestGain = std::numeric_limits<int64>::min();
+            for (uint32 i : returnIds)
+            {
+                ItemQualifier qualifier(quest->RewChoiceItemId[i]);
+                if (!qualifier.GetProto())
+                    continue;
+
+                Item* worn = ItemUsageValue::CurrentItemInSlot(qualifier.GetProto(), bot);
+                const int64 gain = int64(sRandomItemMgr.ItemStatWeight(bot, qualifier)) - (worn ? int64(sRandomItemMgr.ItemStatWeight(bot, worn)) : 0);
+                if (gain > bestGain)
+                {
+                    bestGain = gain;
+                    best = i;
+                }
+            }
+            return { best };
         }
         return returnIds;
     }
