@@ -119,6 +119,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // From the entrance of Gnomeregan, 180 yards from its teleporter to Booty Bay, which takes only who carries a Goblin
+    // Transponder. A bot without rode against it for good.
+    RegisterTest("movement_not_by_gnomeregan_teleporter", {
+        needAlive,
+        "monitor straight distance to 0;-5096.8;750.2;256.5;0 < 12 => fail \"The bot went to the teleporter\"",
+        "monitor straight distance to 0;-5096.8;750.2;256.5;0 > 250 => pass \"The bot took another way, after <time elapsed>\"",
+        "monitor time > 300 => fail \"The bot did not set out, it is at <current position>\"",
+        "require bot is level=60 class=warrior race=dwarf",
+        "money 200000",
+        "nc -bg,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 0;-5162.6;927.8;257.2;0",
+        "wait 3",
+        "set destination 0;-14460;463.3;15.2;0",
+        "observe"
+    });
+
     // Arantir in Redridge is of the Alliance, but not of a faction on the reputation screen. Doras flies the Horde.
     RegisterTest("npc_generic_faction_is_hostile", {
         "monitor npc hostile 3310 => fail \"A troll thinks the wind rider master of Orgrimmar hostile\"",

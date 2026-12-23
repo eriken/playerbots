@@ -146,7 +146,9 @@ float TravelNodePath::getCost(Unit* unit, uint32 cGold)
             AreaTrigger const* at = sObjectMgr.GetAreaTrigger(pathObject);
             if (atEntry && at && atEntry->mapid == bot->GetMapId())
             {
-                Map* map = WorldPosition(atEntry->mapid, atEntry->box_x, atEntry->box_y, atEntry->box_z).getMap(bot->GetInstanceId());
+                // By its place: the box is all zero for a round trigger, which left it unchecked. Bots rode against the teleporter in
+                // Gnomeregan that takes only who carries a Goblin Transponder (2026-12-23).
+                Map* map = WorldPosition(atEntry->mapid, atEntry->x, atEntry->y, atEntry->z).getMap(bot->GetInstanceId());
                 if (map)
                     if (at && at->conditionId && !sObjectMgr.IsConditionSatisfied(at->conditionId, bot, map, nullptr, CONDITION_FROM_AREATRIGGER_TELEPORT))
                         return -1;
