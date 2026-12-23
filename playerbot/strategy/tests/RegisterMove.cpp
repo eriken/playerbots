@@ -1547,6 +1547,44 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // New casters also have a wand for when they are level 5.
+    RegisterTest("new_caster_has_wand", {
+        needAlive,
+        "monitor has item 11287 > 0 => pass \"The new caster has its wand\"",
+        "monitor time > 20 => fail \"The new caster lacks its wand\"",
+        "require bot is level=1 class=priest race=undead",
+        "observe"
+    });
+
+    // At level 1 the wand is kept, not sold to the vendor or thrown out.
+    RegisterTest("new_caster_keeps_wand", {
+        gmInvisible,
+        needAlive,
+        "monitor time > 30 => pass \"The wand is still there\"",
+        "monitor has item 11287 < 1 => fail \"The wand is gone\"",
+        "require bot is level=1 class=warlock race=undead",
+        "set destination 0;2253;270;34.3;0",
+        "do sell vendor",
+        "wait 3",
+        "do destroy all gray",
+        "observe",
+        gmVisible
+    });
+
+    // From level 5 on it wears the wand.
+    RegisterTest("caster_wears_wand_at_level_5", {
+        gmInvisible,
+        needAlive,
+        "monitor time > 20 => pass \"It wears the wand\"",
+        "require bot is level=5 class=mage gear=empty",
+        "give 11287",
+        "do equip upgrades",
+        "wait 3",
+        "require equip ranged=11287",
+        "observe",
+        gmVisible
+    });
+
     // A rogue with Vanish and no Flash Powder, at the Crossroads where Hula'mahi sells it: it stocks up. Until 2026-12-22
     // bots needed none.
     RegisterTest("rogue_goes_for_flash_powder", {

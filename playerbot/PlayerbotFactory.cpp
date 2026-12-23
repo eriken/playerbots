@@ -3817,6 +3817,9 @@ void PlayerbotFactory::Outfit(Player* bot)
 #else
             bot->StoreNewItemInBestSlots(23162, 1);
 #endif
+    // A wand for later: the lowest uncommon one there is (level 5). ItemUsageValue keeps it until it can be used.
+    if (bot->getClass() == CLASS_PRIEST || bot->getClass() == CLASS_MAGE || bot->getClass() == CLASS_WARLOCK)
+        bot->StoreNewItemInBestSlots(11287, 1); // Lesser Magic Wand
     bot->SetMoney(4 * GOLD);
 }
 

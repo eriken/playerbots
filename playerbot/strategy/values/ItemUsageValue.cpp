@@ -155,6 +155,13 @@ ItemUsage ItemUsageValue::Calculate()
     if (proto->ItemId == 6948 || proto->ItemId == 40582)
         return ItemUsage::ITEM_USAGE_KEEP;
 
+    // A first wand it will soon have the level for, such as the one new casters start with, is not for sale.
+    if (proto->Class == ITEM_CLASS_WEAPON && proto->SubClass == ITEM_SUBCLASS_WEAPON_WAND &&
+        (bot->getClass() == CLASS_PRIEST || bot->getClass() == CLASS_MAGE || bot->getClass() == CLASS_WARLOCK) &&
+        proto->RequiredLevel > bot->GetLevel() && proto->RequiredLevel <= bot->GetLevel() + 5 &&
+        !bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_RANGED))
+        return ItemUsage::ITEM_USAGE_KEEP;
+
     //WARLOCKS GOT TO KEEP SOULSHARDS (keep at least 10)
     if (bot->getClass() == CLASS_WARLOCK && proto->ItemId == 6265 && CurrentStacks(ai, proto) <= 10)
         return ItemUsage::ITEM_USAGE_KEEP;
