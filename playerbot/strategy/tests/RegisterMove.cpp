@@ -580,9 +580,11 @@ void TestRegistry::RegisterMoveTests()
         "monitor has item 414 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
         "monitor has item 4604 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
         "monitor has item 4605 > 0 => pass \"The hunter went and bought food for its pet after <time elapsed>\"",
+        "monitor has item 4592 > 0 => pass \"The hunter went and bought food for both after <time elapsed>\"",
         "monitor has item 21072 > 0 => pass \"The hunter went and bought food for both after <time elapsed>\"",
         "monitor time > 300 => fail \"The hunter bought no food for its pet, it is at <current position>\"",
         "require bot is level=12 class=hunter race=troll",
+        "take food", // it is created with some, which its pet may eat
         "release pet keep spells",
         "nc -bg,-travel,-rpg,-grind,-wander",
         "gm on",
