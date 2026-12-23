@@ -76,6 +76,34 @@ void TestRegistry::RegisterMoveTests()
         "observe",
         gmVisible});
 
+    // Flight points are for those who have been there (2026-12-23): 250 yards from the Crossroads the bot has yet to meet Devrak.
+    RegisterTest("flight_point_is_discovered", {
+        needAlive,
+        "monitor knows flight 25 => pass \"The bot learned the flight point after <time elapsed>\"",
+        "monitor time > 240 => fail \"The bot did not go to the flight master, it is at <current position>\"",
+        "require bot is level=12 class=druid race=tauren",
+        "nc -bg,-grind,-wander,-loot,-gather",
+        "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", // No shopping trip for a meal
+        "teleport 1;-381.6;-2349.3;95;0",
+        "forget flights",
+        "observe"
+    });
+
+    // And without the one there, a bot at Orgrimmar's flight master walks to the Crossroads.
+    RegisterTest("flight_not_to_unknown_point", {
+        needAlive,
+        "monitor in flight => fail \"The bot flew to a place it does not know\"",
+        "monitor straight distance to 1;1676;-4313;61.7;0 > 150 => pass \"The bot went on foot, after <time elapsed>\"",
+        "monitor time > 120 => fail \"The bot did not set out, it is at <current position>\"",
+        "require bot is level=12 class=warrior race=orc",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 1;1676;-4313;61.7;0",
+        "forget flights",
+        "wait 3",
+        "set destination 1;-437;-2596;95.9;0",
+        "observe"
+    });
+
     // The last trial of a shaman's Call of Fire. The manifestation is invisible to who has not drunk the Fire Sapta.
     RegisterTest("quest_shaman_call_of_fire_1526", {
         needAlive,
@@ -852,6 +880,7 @@ void TestRegistry::RegisterMoveTests()
         "require bot is level=11 class=druid race=tauren",
         "nc -bg",
         "accept quest 6002",
+        "give 4541 20", "give 1179 20", // No shopping trip for a meal
         "teleport 1;-2508;-1616;99;0",
         "observe"
     });

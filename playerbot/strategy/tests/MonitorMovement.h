@@ -69,6 +69,21 @@ namespace ai
         std::string GetName() const override { return "landed near"; }
     };
 
+    // "knows flight <node>": it has learned that flight point. "in flight": it sits on a flight master's beast.
+    class MonitorMovementKnowsFlight : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "knows flight"; }
+    };
+
+    class MonitorMovementInFlight : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "in flight"; }
+    };
+
     // "npc hostile <entry>": the bot expects creatures of that kind to be hostile, without seeing one.
     class MonitorMovementNpcHostile : public TestMonitor
     {

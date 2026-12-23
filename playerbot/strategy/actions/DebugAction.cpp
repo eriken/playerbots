@@ -1,4 +1,5 @@
 #include "playerbot/playerbot.h"
+#include "playerbot/FlightPoints.h"
 #include "DebugAction.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include <playerbot/TravelNode.h>
@@ -216,6 +217,45 @@ bool DebugAction::Execute(Event& event)
         return HandleHistory(event, requester, text);
     else if (text.find("stuck") == 0)
         return HandleStuck(event, requester, text);
+    else if (text.find("flights") == 0)
+    {
+        // flights [reset]: the flight points this bot knows (+ those it would gain, - those it would lose with "reset", which
+        // leaves it with FlightPoints::Earned).
+        if (!isMod)
+            return false;
+
+        std::set<uint32> earned, listed;
+        std::vector<std::string> kept, gained, lost;
+        for (FlightPoints::Point const* point : FlightPoints::Earned(bot))
+            earned.insert(point->node);
+
+        for (FlightPoints::Point const& point : FlightPoints::ForTeam(bot->GetTeam()))
+        {
+            const bool knows = FlightPoints::IsKnown(bot, point.node);
+            if (!listed.insert(point.node).second || (!knows && !earned.count(point.node)))
+                continue;
+
+            const std::string name = std::string(sTaxiNodesStore.LookupEntry(point.node)->name[0]) + " (" + std::to_string(point.level) + ")";
+            (!knows ? gained : earned.count(point.node) ? kept : lost).push_back(name);
+        }
+
+        std::ostringstream out;
+        out << "level " << bot->GetLevel() << (bot->isTaxiCheater() ? " cheat" : "");
+        for (auto& [sign, names] : { std::make_pair("=", kept), std::make_pair("+", gained), std::make_pair("-", lost) })
+            for (std::string const& name : names)
+                out << "|" << sign << name;
+
+        if (text.find(" reset") != std::string::npos)
+        {
+            bot->InitTaxiNodes();
+            for (uint32 node : earned)
+                bot->m_taxi.SetTaximaskNode(node);
+            out << "|done";
+        }
+
+        ai->TellPlayerNoFacing(requester, out.str());
+        return true;
+    }
     else if (text.find("weapons") == 0)
     {
         // weapons [<levels ahead>] [animals] [any]: the uncommon bind on equip weapons this bot has the skill for, the best for its spec first,

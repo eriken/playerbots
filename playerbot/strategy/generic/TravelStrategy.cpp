@@ -91,6 +91,9 @@ void TravelStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
         {"val::and::{has strategy::rpg quest,has class quest work}","request quest travel target", 6.88f},    //100%
         // Then a pet for a hunter that has learned Tame Beast and found none nearby (2026-12-21).
         {"val::should travel named::tame beast","request named travel target::tame beast", 6.879f},          //100%
+        // A flight master nearby whose flight point the bot does not have yet (2026-12-23). After class quests: a shaman left
+        // its trial for Ratchet's.
+        {"val::should travel named::flight master","request named travel target::flight master", 6.878f},    //100%
         {"val::should travel named::trainer mount","request named travel target::trainer mount", 6.87f},      // 25%
         {"val::should travel named::mount","request named travel target::mount", 6.86f},                      // 25%
         {"val::should travel named::city","request named travel target::city", 6.85f},                        // 10%

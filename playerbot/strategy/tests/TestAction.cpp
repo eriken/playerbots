@@ -82,6 +82,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandTakeHearthstone>());
     commands.push_back(std::make_unique<CommandTakeRanged>());
     commands.push_back(std::make_unique<CommandTakeAmmo>());
+    commands.push_back(std::make_unique<CommandForgetFlights>());
     commands.push_back(std::make_unique<CommandUnlearn>());
     commands.push_back(std::make_unique<CommandSetupMail>());
     commands.push_back(std::make_unique<CommandFollowFocus>());
@@ -137,6 +138,8 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorMovementNotSwimming>());
     monitors.push_back(std::make_unique<MonitorMovementLandedNear>());
     monitors.push_back(std::make_unique<MonitorMovementNpcHostile>());
+    monitors.push_back(std::make_unique<MonitorMovementKnowsFlight>());
+    monitors.push_back(std::make_unique<MonitorMovementInFlight>());
     monitors.push_back(std::make_unique<MonitorMovementUnderWater>());
     monitors.push_back(std::make_unique<MonitorMovementFatigueLeft>());
     monitors.push_back(std::make_unique<MonitorMovementCanNotReachNodes>());

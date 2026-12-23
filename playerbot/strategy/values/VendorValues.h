@@ -59,6 +59,14 @@ namespace ai
         std::vector<int32> ForShield();
     };
 
+    // The flight masters around who can teach the bot a flight point.
+    class NewFlightMastersValue : public CalculatedValue<std::vector<int32>>
+    {
+    public:
+        NewFlightMastersValue(PlayerbotAI* ai) : CalculatedValue<std::vector<int32>>(ai, "new flight masters", 30) {}
+        virtual std::vector<int32> Calculate() override;
+    };
+
     // The vendors who sell the best arrows or bullets a bot can use and pay for, once it runs low, and the powder for Vanish.
     class AmmoVendorsValue : public CalculatedValue<std::vector<int32>>
     {

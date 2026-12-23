@@ -1175,6 +1175,12 @@ void TravelTarget::CheckStatus()
         else if(IsForced()) return; //While traveling do not go into cooldown
     }
 
+    // Whatever draws a bot away from the flight master it came for, it goes back: one that began with another npc went from
+    // one to the next, and was 260 yards off with the flight point still not learned (2026-12-23).
+    if (GetStatus() == TravelStatus::TRAVEL_STATUS_WORK && Distance(bot) > 100.0f &&
+        std::find(travelConditions.begin(), travelConditions.end(), "should travel named::flight master") != travelConditions.end())
+        SetStatus(TravelStatus::TRAVEL_STATUS_TRAVEL);
+
     if (GetStatus() != TravelStatus::TRAVEL_STATUS_COOLDOWN)
     {
         bool destinationInactive = !IsDestinationActive() && !IsForced();

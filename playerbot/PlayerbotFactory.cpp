@@ -5863,29 +5863,22 @@ void PlayerbotFactory::InitGems() //WIP
 void PlayerbotFactory::InitTaxiNodes()
 {
     auto pmo = sPerformanceMonitor.start(PERF_MON_RNDBOT, "PlayerbotFactory_TaxiNodes");
+    bot->InitTaxiNodes();
+
+    // One that starts at a higher level also has those it would have come by on the way, on its own continent.
+    if (bot->GetLevel() <= 1)
+        return;
+
     uint32 startMap = bot->GetMapId();
 
     if (startMap == 530) //BE=EK, DREA=KAL
         startMap = bot->GetTeam() == ALLIANCE ? 1 : 0;
 
-    TaxiNodeLevelContainer const& overworldTaxiNodeLevels = bot->GetTeam() == ALLIANCE ? overworldTaxiNodeLevelsA : overworldTaxiNodeLevelsH;
-
-    for (TaxiNodeLevelContainer::const_iterator itr = overworldTaxiNodeLevels.begin(); itr != overworldTaxiNodeLevels.end(); ++itr)
+    for (TaxiNodeLevel const& taxiNodeLevel : bot->GetTeam() == ALLIANCE ? overworldTaxiNodeLevelsA : overworldTaxiNodeLevelsH)
     {
-        TaxiNodeLevel const& taxiNodeLevel = *itr;
-
-        if (taxiNodeLevel.MapId == 571 && bot->GetLevel() < 66) //Don't learn nodes in northrend before level 66.
-            continue;
-
-        if (taxiNodeLevel.MapId == 530 && bot->GetLevel() < 58) //Don't learn nodes in outland before level 58.
-            continue;
-
-        if (taxiNodeLevel.Level > bot->GetLevel() && urand(0, 20)) //Limit nodes in high level area's.
-            continue;
-
-        if (taxiNodeLevel.MapId != startMap && taxiNodeLevel.Level + 20 > bot->GetLevel() && urand(0, 4)) //Limit nodes on other map.
-            continue;
-
-        bot->m_taxi.SetTaximaskNode(taxiNodeLevel.Index);
+        // Both continents from level 40 on.
+        const bool ownMap = taxiNodeLevel.MapId == startMap || (taxiNodeLevel.MapId < 2 && bot->GetLevel() >= 40);
+        if (ownMap && taxiNodeLevel.Level <= bot->GetLevel())
+            bot->m_taxi.SetTaximaskNode(taxiNodeLevel.Index);
     }
 }

@@ -145,10 +145,7 @@ void RpgVendorStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
 
 void RpgExploreStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
 {
-    triggers.push_back(new TriggerNode(
-        "rpg taxi",
-        NextAction::array(0, new NextAction("rpg taxi", 1.005f), NULL)));
-
+    // No "rpg taxi": it took a bot to any flight point there is a flight to, for free and for no reason (2026-12-23).
     triggers.push_back(new TriggerNode(
         "rpg discover",
         NextAction::array(0, new NextAction("rpg discover", 1.110f), NULL)));

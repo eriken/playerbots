@@ -480,6 +480,10 @@ bool ShouldTravelNamedValue::Calculate()
 
         return false;
     }
+    else if (name == "flight master")
+    {
+        return !AI_VALUE(std::vector<int32>, "new flight masters").empty();
+    }
     else if (name == "ammo vendor")
     {
         return !AI_VALUE(std::vector<int32>, "ammo vendors").empty();

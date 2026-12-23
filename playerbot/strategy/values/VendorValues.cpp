@@ -5,6 +5,7 @@
 #include "playerbot/PlayerbotAI.h"
 #include "SharedValueContext.h"
 #include "Entities/Pet.h"
+#include "playerbot/FlightPoints.h"
 
 using namespace ai;
 
@@ -115,6 +116,14 @@ std::vector<int32> RangedVendorsValue::ForShield()
     }
 
     return entries;
+}
+
+std::vector<int32> NewFlightMastersValue::Calculate()
+{
+    if (bot->GetGroup() || !bot->IsInWorld() || !bot->IsAlive() || bot->IsTaxiFlying() || !WorldPosition(bot).isOverworld())
+        return {};
+
+    return FlightPoints::ToDiscover(bot, 800.0f);
 }
 
 std::vector<int32> AmmoVendorsValue::Calculate()

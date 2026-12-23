@@ -1,5 +1,6 @@
 
 #include "playerbot/playerbot.h"
+#include "playerbot/FlightPoints.h"
 #include "playerbot/strategy/values/TrainerValues.h"
 #include "RpgTriggers.h"
 #include "playerbot/strategy/actions/RpgSubActions.h"
@@ -64,15 +65,7 @@ bool RpgDiscoverTrigger::IsActive()
     if (!guidP.HasNpcFlag(UNIT_NPC_FLAG_FLIGHTMASTER))
         return false;
 
-    if (bot->isTaxiCheater())
-        return false;
-
-    uint32 node = sObjectMgr.GetNearestTaxiNode(guidP.getX(), guidP.getY(), guidP.getZ(), guidP.getMapId(), bot->GetTeam());
-
-    if (bot->m_taxi.IsTaximaskNodeKnown(node))
-        return false;
-
-    return true;
+    return FlightPoints::NewFrom(bot, guidP.GetEntry()) != 0;
 }
 
 bool RpgStartQuestTrigger::IsActive()

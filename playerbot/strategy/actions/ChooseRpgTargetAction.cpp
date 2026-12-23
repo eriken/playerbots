@@ -5,6 +5,7 @@
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/strategy/values/PossibleRpgTargetsValue.h"
 #include "playerbot/TravelMgr.h"
+#include "playerbot/FlightPoints.h"
 #include "playerbot/strategy/values/BudgetValues.h"
 #include "GuildCreateActions.h"
 #include "RpgSubActions.h"
@@ -252,13 +253,16 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
             }
         }
 
-        if (potionsHere || shootingHere)
+        //Nor does any bot pass by a flight master who can teach it a flight point.
+        const bool flightHere = guidP.HasNpcFlag(UNIT_NPC_FLAG_FLIGHTMASTER) && FlightPoints::NewFrom(bot, guidP.GetEntry());
+
+        if (potionsHere || shootingHere || flightHere)
             relevance *= 100.0f;
 
         //If this rpg target is our travel target increase the relevance by 50% to make it more likely to be picked.
         if (isTravelTarget)
         {
-            if (needsRepairHere)
+            if (needsRepairHere || flightHere)
                 relevance *= 1000.0f;
             else if (focusList.empty() && !travelHasQuest && !buysHere)
                 relevance *= 1.5f;
@@ -274,7 +278,7 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
             //Scale relevance based on distance
             hasGoodRelevance = true;
 
-            bool skipDistanceScaling = needsRepairHere || (isTravelTarget && (!focusList.empty() || travelHasQuest || buysHere));
+            bool skipDistanceScaling = needsRepairHere || (isTravelTarget && flightHere) || (isTravelTarget && (!focusList.empty() || travelHasQuest || buysHere));
             if (!skipDistanceScaling)
             {
                 newRelevance = newRelevance / (1 + sqrt(guidP.sqDistance(bot)) / 30);

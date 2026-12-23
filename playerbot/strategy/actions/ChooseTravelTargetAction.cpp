@@ -1309,6 +1309,25 @@ bool RequestNamedTravelTargetAction::Execute(Event& event)
                 return sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)TravelDestinationPurpose::Vendor, entries, false);
             });
     }
+    else if (travelName == "flight master")
+    {
+        std::vector<int32> flightMasters = AI_VALUE(std::vector<int32>, "new flight masters");
+        if (flightMasters.empty())
+            return false;
+
+        // Without the zone level check of GetPartitions: these are close by, and FlightPoints has a limit of its own. A bot of
+        // level 12 in the Barrens was kept from the Crossroads (15).
+        *AI_VALUE(FutureDestinations*, "future travel destinations") = std::async(std::launch::async, [entries = flightMasters, travelInfo = PlayerTravelInfo(bot), center]()
+            {
+                PartitionedTravelList list;
+                std::list<uint8> nearest = { 0 };
+                for (TravelDestination* destination : sTravelMgr.GetDestinations(travelInfo, (uint32)TravelDestinationPurpose::GenericRpg, entries, false, 1000.0f))
+                    if (WorldPosition* point = destination->GetNextPoint(center, nearest))
+                        list[0].push_back(TravelPoint(destination, point, point->distance(center)));
+
+                return list;
+            });
+    }
     else if (travelName == "pet food vendor")
     {
         // Vendors that sell food the hunter's pet eats and still gains happiness from.
@@ -1483,7 +1502,7 @@ bool RequestNamedTravelTargetAction::isAllowed() const
     }
     else if (name == "guild meeting")
         return true;
-    else if (name == "reagent vendor" || name == "ranged vendor" || name == "ammo vendor" || name == "pet food vendor" || name == "tame beast")
+    else if (name == "reagent vendor" || name == "ranged vendor" || name == "ammo vendor" || name == "pet food vendor" || name == "tame beast" || name == "flight master")
         return true;
     else if (name == "guild order")
         return true;

@@ -322,6 +322,16 @@ bool MonitorMovementLandedNear::IsConditionMet(const std::string& monitorStr, Pl
         location.getMapId() == bot->GetMapId() && WorldPosition(bot).distance(location) < yards;
 }
 
+bool MonitorMovementKnowsFlight::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    return bot->IsInWorld() && !bot->isTaxiCheater() && bot->m_taxi.IsTaximaskNodeKnown(uint32(atoi(monitorStr.c_str())));
+}
+
+bool MonitorMovementInFlight::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    return bot->IsTaxiFlying();
+}
+
 bool MonitorMovementNpcHostile::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     return bot->IsInWorld() && GuidPosition(HIGHGUID_UNIT, uint32(atoi(monitorStr.c_str()))).IsHostileTo(bot);
