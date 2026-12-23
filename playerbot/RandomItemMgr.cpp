@@ -17,6 +17,31 @@
 
 char * strstri (const char* str1, const char* str2);
 
+namespace
+{
+    // The levelling scale in use while an item is scored, instead of the one from the database. One per thread: maps update in parallel.
+    thread_local std::map<std::string, uint32> const* levellingScale = nullptr;
+
+    struct UseLevellingScale
+    {
+        explicit UseLevellingScale(std::map<std::string, uint32> const* scale) : before(levellingScale) { levellingScale = scale; }
+        ~UseLevellingScale() { levellingScale = before; }
+        std::map<std::string, uint32> const* before;
+    };
+
+    // What a point of it takes from the stats an item can have, in points of strength, agility and so on.
+    std::map<std::string, float> const STAT_BUDGET =
+    {
+        { "str", 1.0f }, { "agi", 1.0f }, { "int", 1.0f }, { "spi", 1.0f }, { "sta", 1.0f },
+        { "splpwr", 0.86f }, { "splheal", 0.45f }, { "atkpwr", 0.5f }, { "feratkpwr", 0.5f }, { "manargn", 2.5f },
+        { "arcsplpwr", 0.7f }, { "firsplpwr", 0.7f }, { "frosplpwr", 0.7f }, { "natsplpwr", 0.7f }, { "shasplpwr", 0.7f },
+        { "critstrkrtng", 14.0f }, { "hitrtng", 10.0f }, { "spellcritstrkrtng", 14.0f }, { "spellhitrtng", 8.0f }, { "spellpenrtng", 0.8f },
+        { "dodgertng", 12.0f }, { "parryrtng", 20.0f }, { "blockrtng", 5.0f }, { "defrtng", 1.5f }, { "block", 0.65f }, { "armor", 0.1f }
+    };
+
+    uint32 const LEVELLING_POINT = 40; // a point of stamina or of the main stat
+}
+
 uint64 BotEquipKey::GetKey()
 {
     return level + 100 * clazz + 10000 * spec + 1000000 * slot + 100000000 * quality;
@@ -917,6 +942,7 @@ void RandomItemMgr::BuildItemInfoCache()
         }
 
         sLog.outString("Loaded %d weightscale stat weights", statcount);
+        BuildLevellingScales();
     }
 
     if (m_weightScales[1].stats.empty())
@@ -2018,7 +2044,7 @@ uint32 RandomItemMgr::CalculateStatWeight(uint8 playerclass, uint8 spec, ItemPro
 
 #ifdef MANGOSBOT_ZERO
     // skip all 1h Maces for feral druids if they have no feral AP
-    if (!isWhitelist && !isFeral && playerclass == CLASS_DRUID && proto->IsWeapon() && proto->SubClass == ITEM_SUBCLASS_WEAPON_MACE && (spec == 30 || spec == 32))
+    if (!levellingScale && !isWhitelist && !isFeral && playerclass == CLASS_DRUID && proto->IsWeapon() && proto->SubClass == ITEM_SUBCLASS_WEAPON_MACE && (spec == 30 || spec == 32))
         return 0;
 #endif
 
@@ -2109,8 +2135,9 @@ uint32 RandomItemMgr::CalculateStatWeight(uint8 playerclass, uint8 spec, ItemPro
     if (!isWhitelist && spec == 5 && proto->IsWeapon() && proto->Delay > 2400)
         return 0;
 
+    // While levelling an item with a stat of no use counts for its stamina and whatever else is.
     // check for caster item
-    if (isCasterItem || hasInt || spellHeal || spellPower || isSpellDamageItem || isHealingItem)
+    if (!levellingScale && (isCasterItem || hasInt || spellHeal || spellPower || isSpellDamageItem || isHealingItem))
     {
         if (!isWhitelist && (!hasMana || (noCaster && !(spec == 6 || spec == 30 || spec == 32 || spec == 21))) && (spellHeal || isHealingItem || isSpellDamageItem || spellPower))
             return 0;
@@ -2146,7 +2173,7 @@ uint32 RandomItemMgr::CalculateStatWeight(uint8 playerclass, uint8 spec, ItemPro
     }
 
     // check for caster item
-    if (isAttackItem)
+    if (!levellingScale && isAttackItem)
     {
         if (!isWhitelist && hasMana && !noCaster && !(hasInt || spellPower || spellHeal || isHealingItem || isSpellDamageItem))
             return 0;
@@ -2497,8 +2524,168 @@ uint32 RandomItemMgr::CalculateSocketWeight(uint8 playerclass, ItemQualifier& qu
 }
 
 
+bool RandomItemMgr::IsLevelling(Player* player) const
+{
+#ifdef MANGOSBOT_ZERO
+    return player->GetLevel() < sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL) && !m_levellingScales.empty();
+#else
+    return false; // the scales are in points and percents, not in ratings
+#endif
+}
+
+// The weights in the database are for raiders of level 60: only 3 of the 28 specs there want any stamina at all (2026-12-23).
+// While levelling a point of stamina and one of the main stat are worth the same and the other stats their spec cares for a
+// quarter of it, or three quarters once a bot wears enough of the first two. Weapon damage counts as before against the main stat.
+void RandomItemMgr::BuildLevellingScales()
+{
+    m_levellingScales.clear();
+    for (auto const& [id, scale] : m_weightScales)
+    {
+        if (!scale.info.id)
+            continue;
+
+        std::string const& name = scale.info.name;
+        LevellingScale levelling;
+        switch (scale.info.classId)
+        {
+            case CLASS_WARRIOR: levelling.main = "str"; break;
+            case CLASS_PALADIN: levelling.main = name == "holy" ? "int" : "str"; break;
+            case CLASS_HUNTER:
+            case CLASS_ROGUE: levelling.main = "agi"; break;
+            case CLASS_SHAMAN: levelling.main = name == "enhance" ? "str" : "int"; break;
+            case CLASS_DRUID: levelling.main = name.find("feral") == 0 ? "agi" : "int"; break;
+            default: levelling.main = "int"; break;
+        }
+
+        // Bears and cats are one spec here: they change with the forms they know, not with their gear.
+        std::map<std::string, uint32> values;
+        for (auto const& [otherId, other] : m_weightScales)
+            if (otherId == id || (other.info.id && other.info.classId == CLASS_DRUID && scale.info.classId == CLASS_DRUID &&
+                name.find("feral") == 0 && other.info.name.find("feral") == 0))
+                for (WeightScaleStat const& stat : other.stats)
+                    values[stat.stat] = std::max(values[stat.stat], uint32(stat.weight));
+
+        // Mana comes back by it between fights.
+        if (levelling.main == "int")
+            values["spi"] = std::max(values["spi"], 1u);
+
+        const uint32 mainValue = std::max(values[levelling.main], 1u);
+        for (auto const& [stat, value] : values)
+        {
+            if (!value || stat == "sta" || stat == levelling.main)
+                continue;
+
+            if (stat == "mledps" || stat == "rgddps")
+            {
+                levelling.focused[stat] = levelling.wide[stat] = value * LEVELLING_POINT / mainValue;
+                continue;
+            }
+
+            auto budget = STAT_BUDGET.find(stat);
+            if (budget == STAT_BUDGET.end())
+                continue;
+
+            levelling.focused[stat] = std::max(uint32(budget->second * LEVELLING_POINT / 4), 1u);
+            levelling.wide[stat] = std::max(uint32(budget->second * LEVELLING_POINT * 3 / 4), 1u);
+        }
+        levelling.focused["sta"] = levelling.wide["sta"] = LEVELLING_POINT;
+        levelling.focused[levelling.main] = levelling.wide[levelling.main] = LEVELLING_POINT;
+        m_levellingScales[id] = levelling;
+    }
+}
+
+// Wide once stamina and the main stat are three quarters of all the stats it wears, and at least a point for each level.
+// What it wears where this item would go is left out, so that both are judged alike and it can't go back and forth between them.
+std::map<std::string, uint32> const* RandomItemMgr::GetLevellingScale(Player* player, uint32 spec, ItemPrototype const* proto) const
+{
+    auto found = m_levellingScales.find(spec);
+    if (!proto || !IsLevelling(player) || found == m_levellingScales.end())
+        return nullptr;
+
+    LevellingScale const& scale = found->second;
+    const auto group = [](uint32 type) -> uint32
+    {
+        switch (type)
+        {
+            case INVTYPE_WEAPON:
+            case INVTYPE_2HWEAPON:
+            case INVTYPE_WEAPONMAINHAND:
+            case INVTYPE_WEAPONOFFHAND:
+            case INVTYPE_SHIELD:
+            case INVTYPE_HOLDABLE: return INVTYPE_WEAPON;
+            case INVTYPE_ROBE: return INVTYPE_CHEST;
+            case INVTYPE_RANGEDRIGHT:
+            case INVTYPE_THROWN: return INVTYPE_RANGED;
+            default: return type;
+        }
+    };
+
+    float wanted = 0.0f, all = 0.0f;
+    const auto add = [&](std::string const& stat, float amount)
+    {
+        auto budget = STAT_BUDGET.find(stat);
+        if (budget == STAT_BUDGET.end() || amount <= 0.0f)
+            return;
+
+        all += amount * budget->second;
+        if (stat == "sta" || stat == scale.main)
+            wanted += amount;
+    };
+    const auto addSpell = [&](uint32 spellId)
+    {
+        SpellEntry const* spell = spellId ? sSpellTemplate.LookupEntry<SpellEntry>(spellId) : nullptr;
+        for (uint8 i = 0; spell && i < MAX_EFFECT_INDEX; ++i)
+        {
+            if (spell->Effect[i] != SPELL_EFFECT_APPLY_AURA)
+                continue;
+
+            const float amount = spell->EffectBasePoints[i] + 1;
+            switch (spell->EffectApplyAuraName[i])
+            {
+                case SPELL_AURA_MOD_STAT:
+                {
+                    auto stat = ItemStatLink.find(spell->EffectMiscValue[i]);
+                    if (stat != ItemStatLink.end())
+                        add(stat->second, amount);
+                    break;
+                }
+                case SPELL_AURA_MOD_DAMAGE_DONE: add("splpwr", amount); break;
+                case SPELL_AURA_MOD_HEALING_DONE: add("splheal", amount); break;
+                case SPELL_AURA_MOD_ATTACK_POWER: add("atkpwr", amount); break;
+                case SPELL_AURA_MOD_CRIT_PERCENT: add("critstrkrtng", amount); break;
+                case SPELL_AURA_MOD_HIT_CHANCE: add("hitrtng", amount); break;
+                default: break;
+            }
+        }
+    };
+
+    for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+    {
+        Item const* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
+        if (!item || group(item->GetProto()->InventoryType) == group(proto->InventoryType))
+            continue;
+
+        for (auto const& stat : item->GetProto()->ItemStat)
+            for (auto const& [name, type] : weightStatLink)
+                if (type == stat.ItemStatType && stat.ItemStatValue > 0)
+                    add(name, stat.ItemStatValue);
+        for (auto const& spell : item->GetProto()->Spells)
+            if (spell.SpellTrigger == ITEM_SPELLTRIGGER_ON_EQUIP)
+                addSpell(spell.SpellId);
+        if (ItemRandomPropertiesEntry const* suffix = item->GetItemRandomPropertyId() ? sItemRandomPropertiesStore.LookupEntry(abs(item->GetItemRandomPropertyId())) : nullptr)
+            for (uint32 enchantId : suffix->enchant_id)
+                if (SpellItemEnchantmentEntry const* enchant = enchantId ? sSpellItemEnchantmentStore.LookupEntry(enchantId) : nullptr)
+                    for (uint8 i = 0; i < 3; ++i)
+                        if (enchant->type[i] == ITEM_ENCHANTMENT_TYPE_EQUIP_SPELL)
+                            addSpell(enchant->spellid[i]);
+    }
+
+    return wanted >= player->GetLevel() && wanted >= all * 0.75f ? &scale.wide : &scale.focused;
+}
+
 uint32 RandomItemMgr::ItemStatWeight(Player* player, ItemQualifier& qualifier)
 {
+    UseLevellingScale use(GetLevellingScale(player, GetPlayerSpecId(player), qualifier.GetProto()));
     ItemSpecType itSpec;
     uint32 weight = CalculateStatWeight(player->getClass(), GetPlayerSpecId(player), qualifier.GetProto(), itSpec);
     if(qualifier.GetEnchantId())
@@ -2528,6 +2715,12 @@ uint32 RandomItemMgr::ItemStatWeight(Player* player, Item* item)
 uint32 RandomItemMgr::CalculateSingleStatWeight(uint8 playerclass, uint8 spec, std::string stat, uint32 value)
 {
     uint32 statWeight = 0;
+    if (levellingScale)
+    {
+        auto found = levellingScale->find(stat);
+        return found == levellingScale->end() ? 0 : found->second * value;
+    }
+
     for (std::vector<WeightScaleStat>::iterator i = m_weightScales[spec].stats.begin(); i != m_weightScales[spec].stats.end(); ++i)
     {
         if (stat == i->stat)
@@ -2669,9 +2862,8 @@ std::string RandomItemMgr::GetPlayerSpecName(Player* player)
             specName = "balance";
         else if (tab == 1)
         {
-            specName = "feraltank";
-            if (player->GetLevel() > 19 && urand(0, 100) > 50)
-                specName = "feraldps";
+            // As it fights. By the toss of a coin the two items it compared were scored for a bear and for a cat (2026-12-23).
+            specName = AiFactory::DruidFightsAsBear(player) ? "feraltank" : "feraldps";
         }
         else if (tab == 2)
             specName = "resto";

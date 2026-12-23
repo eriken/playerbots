@@ -176,6 +176,8 @@ class RandomItemMgr
         uint32 CalculateStatWeight(uint8 playerclass, uint8 spec, ItemPrototype const* proto, ItemSpecType &itSpec);
         uint32 ItemStatWeight(Player* player, ItemQualifier& qualifier);
         uint32 ItemStatWeight(Player* player, Item* item);
+        // Below the top level gear is judged by stamina and the main stat before all else, see ItemStatWeight.
+        bool IsLevelling(Player* player) const;
 
         uint32 CalculateSingleStatWeight(uint8 playerclass, uint8 spec, std::string stat, uint32 value);
         bool CanEquipArmor(uint8 clazz, uint8 spec, uint32 level, ItemPrototype const* proto);
@@ -216,6 +218,16 @@ class RandomItemMgr
         std::map<uint32, std::vector<uint32> > tradeCache;
         std::map<uint32, float> rarityCache;
         std::map<uint32, WeightScale> m_weightScales;
+        // What a stat is worth to a spec while levelling, once with an eye for little but stamina and the main stat and once wider.
+        struct LevellingScale
+        {
+            std::string main;
+            std::map<std::string, uint32> focused;
+            std::map<std::string, uint32> wide;
+        };
+        std::map<uint32, LevellingScale> m_levellingScales;
+        void BuildLevellingScales();
+        std::map<std::string, uint32> const* GetLevellingScale(Player* player, uint32 spec, ItemPrototype const* proto) const;
         std::map<std::string, uint32 > weightStatLink;
         std::map<uint32, std::string > ItemStatLink;
         std::map<std::string, uint32 > weightRatingLink;

@@ -861,10 +861,15 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
     else if (statWeight == oldStatWeight && itemProto->Quality == oldItemProto->Quality && itemProto->ItemLevel > oldItemProto->ItemLevel)
         isBetter = true;
 
+    // While levelling the scores shift with what else it wears: a small gain is not worth the change, nor the money.
+    if (sRandomItemMgr.IsLevelling(bot) && oldStatWeight && statWeight > oldStatWeight && statWeight * 10 < oldStatWeight * 11)
+        isBetter = false;
+
     Item* item = CurrentItem(itemProto, bot);
     bool itemIsBroken = item && item->GetUInt32Value(ITEM_FIELD_DURABILITY) == 0 && item->GetUInt32Value(ITEM_FIELD_MAXDURABILITY) > 0;
     bool oldItemIsBroken = oldItem->GetUInt32Value(ITEM_FIELD_DURABILITY) == 0 && oldItem->GetUInt32Value(ITEM_FIELD_MAXDURABILITY) > 0;
-    if (itemProto->ItemId != oldItemProto->ItemId && (shouldEquip || !existingShouldEquip) && isBetter)
+    // The same item can be the better one by its suffix.
+    if ((itemProto->ItemId != oldItemProto->ItemId || statWeight > oldStatWeight) && (shouldEquip || !existingShouldEquip) && isBetter)
     {
         switch (itemProto->Class)
         {

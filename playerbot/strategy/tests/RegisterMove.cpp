@@ -1838,6 +1838,118 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Four intellect and two stamina are more to a mage of level 20 than five intellect (the belts Wise Man's Belt and Jewel-encrusted Sash).
+    RegisterTest("gear_levelling_mage_wants_stamina", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=20 class=mage gear=empty",
+        "monitor time > 25 => pass \"It wears what suits it\"",
+        "give 4786",
+        "do equip upgrades",
+        "wait 3",
+        "require equip waist=4786",
+        "give 4436",
+        "do equip upgrades",
+        "wait 3",
+        "require equip waist=4436",
+        "observe",
+        gmVisible
+    });
+
+    // Four strength and four stamina rather than six strength.
+    RegisterTest("gear_levelling_warrior_wants_stamina", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=20 class=warrior gear=empty",
+        "monitor time > 25 => pass \"It wears what suits it\"",
+        "give 5975",
+        "do equip upgrades",
+        "wait 3",
+        "require equip waist=5975",
+        "give 6382",
+        "do equip upgrades",
+        "wait 3",
+        "require equip waist=6382",
+        "observe",
+        gmVisible
+    });
+
+    // At level 60 the weights for raids hold: intellect only.
+    RegisterTest("gear_top_level_mage_wants_intellect", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=60 class=mage gear=empty",
+        "monitor time > 25 => pass \"It wears what suits it\"",
+        "give 4786",
+        "do equip upgrades",
+        "wait 3",
+        "require equip waist=4786",
+        "give 4436",
+        "do equip upgrades",
+        "wait 3",
+        "require equip waist=4786",
+        "observe",
+        gmVisible
+    });
+
+    // With little on, a priest keeps three intellect and two stamina against six spirit and three intellect.
+    RegisterTest("gear_levelling_priest_first_stamina_and_intellect", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=20 class=priest gear=empty",
+        "monitor time > 25 => pass \"It wears what suits it\"",
+        "give 2970",
+        "do equip upgrades",
+        "wait 3",
+        "require equip legs=2970",
+        "give 4316",
+        "do equip upgrades",
+        "wait 3",
+        "require equip legs=2970",
+        "observe",
+        gmVisible
+    });
+
+    // With enough intellect and stamina on, the spirit counts as well.
+    RegisterTest("gear_levelling_priest_then_other_stats", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=20 class=priest gear=empty",
+        "monitor time > 25 => pass \"It wears what suits it\"",
+        "give 2911",
+        "give 1974",
+        "give 2970",
+        "do equip upgrades",
+        "wait 3",
+        "require equip legs=2970",
+        "require equip waist=2911",
+        "require equip wrist=1974",
+        "give 4316",
+        "do equip upgrades",
+        "wait 3",
+        "require equip legs=4316",
+        "observe",
+        gmVisible
+    });
+
+    // Six spirit and three intellect against five spirit and three stamina: a gain of a twentieth is not worth a change.
+    RegisterTest("gear_levelling_small_gain_is_no_change", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=20 class=priest gear=empty",
+        "monitor time > 25 => pass \"It wears what suits it\"",
+        "give 2982",
+        "do equip upgrades",
+        "wait 3",
+        "require equip legs=2982",
+        "give 4316",
+        "do equip upgrades",
+        "wait 3",
+        "require equip legs=2982",
+        "observe",
+        gmVisible
+    });
+
     RegisterTest("scenario_follow_cross_zone_default", {
         gmInvisible,
         needAlive,
