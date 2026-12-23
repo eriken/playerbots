@@ -498,6 +498,10 @@ bool MovementAction::UseTaxi(PlayerbotAI* ai, uint32 entry, bool needNpc)
         return goClick;
     }
 
+    // No flight master even talks to a cat or a bear: druids stood in front of one for good (2026-12-23).
+    if (bot->IsInDisallowedMountForm())
+        ai->RemoveShapeshift();
+
     Creature* unit = nullptr;
 
     if (needNpc)
@@ -558,10 +562,6 @@ bool MovementAction::UseTaxi(PlayerbotAI* ai, uint32 entry, bool needNpc)
     bot->OnTaxiFlightEject(true);
 
     ai->Unmount();
-
-    // No flight master takes a cat or a bear: druids stood in front of one for good (2026-12-23).
-    if (bot->IsInDisallowedMountForm())
-        ai->RemoveShapeshift();
 
     bool goTaxi = bot->ActivateTaxiPathTo(stops, unit, 1);
 
