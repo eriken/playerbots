@@ -161,6 +161,9 @@ namespace ai
         static constexpr int32 FLASH_POWDER = 5140;
         // What a shaman's Water Breathing uses up. Nobody sells them: murlocs, naga, frenzies and the like drop them.
         static constexpr int32 FISH_SCALES = 17057;
+        // And its Water Walking, and a priest's Levitate. These too are only looted.
+        static constexpr int32 FISH_OIL = 17058;
+        static constexpr int32 LIGHT_FEATHER = 17056;
         // A book that teaches the bot's demon, and whether the one it has out can learn from it.
         static bool IsPetBook(ItemPrototype const* proto);
         static bool PetCanLearnFrom(ItemPrototype const* proto, Player* bot);

@@ -285,6 +285,12 @@ bool CheckMountStateAction::isUseful()
     if (!bot->GetPlayerbotAI()->HasStrategy("mount", BotState::BOT_STATE_NON_COMBAT) && !bot->IsMounted())
         return false;
 
+    // Mounting ends Water Walking: not on the water, and not on the last steps to it.
+    if (!bot->IsMounted())
+        if (SpellAuraHolder const* walk = bot->GetSpellAuraHolder(546))
+            if (walk->GetAuraMaxDuration() - walk->GetAuraDuration() < 10 * IN_MILLISECONDS || bot->IsInSwimmableWater())
+                return false;
+
     if (!bot->IsMounted() && bot->IsInWater())
         return false;
 

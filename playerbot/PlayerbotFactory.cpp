@@ -5055,12 +5055,9 @@ void PlayerbotFactory::InitReagents()
         break;
     case CLASS_SHAMAN:
         regCount = 1;
-        if (bot->GetLevel() > 22)
-            items = {}; // Fish scales they find for themselves
-        if (bot->GetLevel() > 28)
-            items = { 17058 };
+        // No fish scales or fish oil: those they loot (2026-12-23).
         if (bot->GetLevel() > 29)
-            items = { 17058, 17030 };
+            items = { 17030 };
         break;
     case CLASS_WARLOCK:
         regCount = 10;

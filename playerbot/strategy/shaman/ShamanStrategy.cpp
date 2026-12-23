@@ -414,9 +414,6 @@ void ShamanBuffStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers
         "water walking",
         NextAction::array(0, new NextAction("water walking", ACTION_NORMAL), NULL)));
 
-    triggers.push_back(new TriggerNode(
-        "water walking on party",
-        NextAction::array(0, new NextAction("water walking on party", ACTION_NORMAL), NULL)));
 }
 
 void ShamanBuffPvpStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)

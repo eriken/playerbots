@@ -366,12 +366,18 @@ namespace ai
     class WaterWalkingTrigger : public BuffTrigger 
     {
     public:
-        WaterWalkingTrigger(PlayerbotAI* ai) : BuffTrigger(ai, "water walking", 7) {}
+        WaterWalkingTrigger(PlayerbotAI* ai) : BuffTrigger(ai, "water walking", 2) {}
 
-        virtual bool IsActive() override
-        {
-            return BuffTrigger::IsActive() && AI_VALUE2(bool, "swimming", "self target");
-        }
+        // Each takes one of its fish oils, so only for a long swim, and never for others. Routes go around water where they
+        // can: they count it several times over.
+        virtual bool IsActive() override;
+
+        // From the ferry dock of Booty Bay to the island in its bay, Janeiro's Point, it is 128 yards.
+        static constexpr float LONG_SWIM = 125.0f;
+
+    private:
+        // How far it has to swim from here, or from the shore it is about to reach, on the way it is going.
+        float GetSwimAhead();
     };
 
     class WaterBreathingTrigger : public BuffTrigger 

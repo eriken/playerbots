@@ -40,3 +40,59 @@ bool FlameShockTrigger::IsActive()
 {
     return SpellTrigger::IsActive() && !ai->HasAnyAuraOf(GetTarget(), "flame shock", NULL) && !HasMaxDebuffs();
 }
+
+bool WaterWalkingTrigger::IsActive()
+{
+    return bot->HasItemCount(ItemUsageValue::FISH_OIL, 1) && !bot->IsMounted() && !bot->IsTaxiFlying() && !bot->GetTransport() &&
+        BuffTrigger::IsActive() && GetSwimAhead() >= LONG_SWIM;
+}
+
+float WaterWalkingTrigger::GetSwimAhead()
+{
+    std::vector<PathNodePoint>& path = AI_VALUE(LastMovement&, "last movement").lastPath.getPath();
+    if (path.empty())
+        return 0.0f;
+
+    // Down there Water Walking is of no use.
+    WorldPosition end = path.back().point;
+    if (end.getMapId() == bot->GetMapId() && end.isUnderWater())
+        return 0.0f;
+
+    TerrainInfo const* terrain = bot->GetTerrain();
+    auto isDeep = [&](float x, float y, float z)
+    {
+        GridMapLiquidData liquid;
+        return terrain->getLiquidStatus(x, y, z, MAP_LIQUID_TYPE_WATER | MAP_LIQUID_TYPE_OCEAN, &liquid) != LIQUID_MAP_NO_WATER &&
+            liquid.level - liquid.depth_level > 1.6f && z - liquid.level < 5.0f;
+    };
+
+    constexpr float step = 4.0f;
+    float swim = 0.0f, dry = 0.0f;
+    WorldPosition last(bot);
+    for (PathNodePoint const& node : path)
+    {
+        WorldPosition const& next = node.point;
+        if (next.getMapId() != last.getMapId() || (node.type != PathNodeType::NODE_PATH && node.type != PathNodeType::NODE_NODE && node.type != PathNodeType::NODE_PREPATH))
+            break;
+
+        const uint32 steps = std::max(1u, uint32(std::ceil(last.distance(next) / step)));
+        const float length = last.distance(next) / steps;
+        for (uint32 i = 1; i <= steps; ++i)
+        {
+            const float part = float(i) / steps;
+            if (isDeep(last.getX() + (next.getX() - last.getX()) * part, last.getY() + (next.getY() - last.getY()) * part,
+                last.getZ() + (next.getZ() - last.getZ()) * part))
+            {
+                swim += length;
+                dry = 0.0f;
+                if (swim >= LONG_SWIM)
+                    return swim;
+            }
+            else if ((dry += length) > 12.0f) // Not there yet, or ashore again.
+                return swim;
+        }
+        last = next;
+    }
+
+    return swim;
+}

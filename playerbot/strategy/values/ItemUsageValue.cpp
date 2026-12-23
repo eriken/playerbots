@@ -350,8 +350,9 @@ ItemUsage ItemUsageValue::Calculate()
             return ItemUsage::ITEM_USAGE_KEEP;
     }
 
-    // From the start, a while before it learns Water Breathing at 22.
-    if (proto->ItemId == FISH_SCALES && bot->getClass() == CLASS_SHAMAN && bot->GetItemCount(FISH_SCALES) <= 20)
+    // From the start, a while before they learn the spells: Water Breathing at 22, Water Walking at 28, Levitate at 34.
+    if (((bot->getClass() == CLASS_SHAMAN && (proto->ItemId == FISH_SCALES || proto->ItemId == FISH_OIL)) ||
+        (bot->getClass() == CLASS_PRIEST && proto->ItemId == LIGHT_FEATHER)) && bot->GetItemCount(proto->ItemId) <= 20)
         return ItemUsage::ITEM_USAGE_KEEP;
 
     if (proto->Class == ITEM_CLASS_REAGENT && SpellsUsingItem(proto->ItemId, bot).size())
