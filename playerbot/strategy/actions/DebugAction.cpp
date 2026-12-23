@@ -216,6 +216,131 @@ bool DebugAction::Execute(Event& event)
         return HandleHistory(event, requester, text);
     else if (text.find("stuck") == 0)
         return HandleStuck(event, requester, text);
+    else if (text.find("weapons") == 0)
+    {
+        // weapons [<levels ahead>] [animals] [any]: the uncommon bind on equip weapons this bot has the skill for, the best for its spec first,
+        // by the scores it chooses its gear with: score|entry|property|name|level|dps|skill|slot. "worn" is what it has now.
+        // "animals" leaves only the likes of "of the Monkey", "any" also weapons its spec has no use for.
+        if (!isMod)
+            return false;
+
+        const uint32 ahead = text.size() > 8 ? atoi(text.substr(8).c_str()) : 0;
+        const bool animals = text.find(" animals") != std::string::npos, any = text.find(" any") != std::string::npos;
+        const uint32 spec = sRandomItemMgr.GetPlayerSpecId(bot);
+        const auto weaponSkill = [](ItemPrototype const* proto) -> uint32
+        {
+            static const uint32 skills[] = { SKILL_AXES, SKILL_2H_AXES, SKILL_BOWS, SKILL_GUNS, SKILL_MACES, SKILL_2H_MACES, SKILL_POLEARMS, SKILL_SWORDS,
+                SKILL_2H_SWORDS, 0, SKILL_STAVES, 0, 0, SKILL_FIST_WEAPONS, 0, SKILL_DAGGERS, SKILL_THROWN, SKILL_ASSASSINATION, SKILL_CROSSBOWS, SKILL_WANDS, SKILL_FISHING };
+            return proto->Class == ITEM_CLASS_WEAPON && proto->SubClass < std::size(skills) ? skills[proto->SubClass] : 0;
+        };
+        const auto line = [&](std::string const& what, uint32 score, ItemPrototype const* proto, int32 property)
+        {
+            ItemRandomPropertiesEntry const* suffix = property ? sItemRandomPropertiesStore.LookupEntry(property) : nullptr;
+            std::ostringstream out;
+            out << what << "|" << score << "|" << proto->ItemId << "|" << property << "|" << proto->Name1 << (suffix ? std::string(" ") + suffix->nameSuffix[0] : "")
+                << "|" << proto->RequiredLevel << "|" << (proto->Delay ? (proto->Damage[0].DamageMin + proto->Damage[0].DamageMax) * 500.0f / proto->Delay : 0.0f) << "|" << bot->GetSkillValue(weaponSkill(proto)) << "|" << proto->InventoryType << "|" << proto->SubClass;
+            ai->TellPlayer(requester, out.str());
+        };
+
+        ai->TellPlayer(requester, "spec " + sRandomItemMgr.GetPlayerSpecName(bot) + " level " + std::to_string(bot->GetLevel()));
+        for (uint8 slot : { EQUIPMENT_SLOT_MAINHAND, EQUIPMENT_SLOT_OFFHAND, EQUIPMENT_SLOT_RANGED })
+            if (Item* item = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+                line("worn" + std::to_string(slot), sRandomItemMgr.ItemStatWeight(bot, item), item->GetProto(), item->GetItemRandomPropertyId());
+
+        std::vector<std::tuple<uint32, ItemPrototype const*, int32>> found;
+        for (uint32 id = 0; id < sItemStorage.GetMaxEntry(); ++id)
+        {
+            ItemPrototype const* proto = sItemStorage.LookupEntry<ItemPrototype>(id);
+            if (!proto || proto->Class != ITEM_CLASS_WEAPON || proto->Quality != ITEM_QUALITY_UNCOMMON || proto->Bonding != BIND_WHEN_EQUIPPED || !proto->RandomProperty ||
+                proto->RequiredLevel > bot->GetLevel() + ahead || proto->RequiredLevel + 8 < bot->GetLevel() || !bot->HasSkill(weaponSkill(proto)) ||
+                (!any && !sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), spec, proto)))
+                continue;
+
+            if (auto result = WorldDatabase.PQuery("SELECT ench FROM item_enchantment_template WHERE entry = %u", proto->RandomProperty))
+            {
+                uint32 best = 0;
+                int32 bestProperty = 0;
+                do
+                {
+                    const int32 property = result->Fetch()[0].GetInt32();
+                    ItemRandomPropertiesEntry const* suffix = sItemRandomPropertiesStore.LookupEntry(property);
+                    if (!suffix || (animals && std::string(suffix->nameSuffix[0]).find("of the ") != 0))
+                        continue;
+
+                    ItemQualifier qualifier(id, property);
+                    const uint32 score = sRandomItemMgr.ItemStatWeight(bot, qualifier);
+                    if (score > best)
+                    {
+                        best = score;
+                        bestProperty = property;
+                    }
+                } while (result->NextRow());
+                if (best)
+                    found.push_back({ best, proto, bestProperty });
+            }
+        }
+        std::sort(found.begin(), found.end(), [](auto const& a, auto const& b) { return std::get<0>(a) > std::get<0>(b); });
+        for (size_t i = 0; i < found.size() && i < 14; ++i)
+            line("could", std::get<0>(found[i]), std::get<1>(found[i]), std::get<2>(found[i]));
+        return true;
+    }
+    else if (text.find("resuffix ") == 0)
+    {
+        // resuffix <item> <old random property> <new random property> [<other item>]: the same item, or another in its place, with another suffix, worn or in the bags as before.
+        if (!isMod)
+            return false;
+
+        uint32 itemId = 0;
+        int32 before = 0, after = 0;
+        std::istringstream in(text.substr(9));
+        std::ostringstream out;
+        const bool complete = bool(in >> itemId >> before >> after);
+        uint32 newId = 0;
+        if (!(in >> newId))
+            newId = itemId;
+        out << "resuffix " << itemId << ": ";
+        if (!complete || !sItemRandomPropertiesStore.LookupEntry(after) || !ObjectMgr::GetItemPrototype(itemId) || !ObjectMgr::GetItemPrototype(newId))
+        {
+            ai->TellPlayer(requester, out.str() + "no such item or property");
+            return true;
+        }
+
+        Item* old = nullptr;
+        for (uint8 slot = EQUIPMENT_SLOT_MAINHAND; slot <= EQUIPMENT_SLOT_RANGED; ++slot)
+            if (Item* item = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+                if (item->GetEntry() == itemId && item->GetItemRandomPropertyId() == before)
+                    old = item;
+        if (!old)
+            for (Item* item : ai->InventoryParseItems(ChatHelper::formatItem(ObjectMgr::GetItemPrototype(itemId)), IterateItemsMask::ITERATE_ITEMS_IN_BAGS))
+                if (item->GetItemRandomPropertyId() == before)
+                    old = item;
+
+        ItemPosCountVec dest;
+        if (!old)
+            out << "has none";
+        else if (bot->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, newId, 1) != EQUIP_ERR_OK)
+            out << "no room in the bags";
+        else if (Item* item = bot->StoreNewItem(dest, newId, true, after))
+        {
+            const bool worn = old->IsEquipped();
+            const uint8 slot = old->GetSlot();
+            if (worn)
+                bot->SwapItem(item->GetPos(), (INVENTORY_SLOT_BAG_0 << 8) | slot);
+            // Kept when the new one could not take its place: a bot in the middle of a fight or dead goes on with what it has.
+            if (old->IsEquipped())
+            {
+                bot->DestroyItem(item->GetBagSlot(), item->GetSlot(), true);
+                out << "could not be put on, nothing changed";
+            }
+            else
+            {
+                bot->DestroyItem(old->GetBagSlot(), old->GetSlot(), true);
+                out << "changed, " << (worn ? "worn" : "in the bags");
+            }
+        }
+        ai->TellPlayer(requester, out.str());
+        return true;
+    }
     else if (text.find("give ") == 0)
     {
         // give <item> [<random property>] [<equipment slot>]: puts the item in the bot's bags, or on, such as "give 2632 584 15"
@@ -260,6 +385,12 @@ bool DebugAction::Execute(Event& event)
                 bot->SwapItem(item->GetPos(), (INVENTORY_SLOT_BAG_0 << 8) | slot);
                 Item* worn = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
                 out << (worn == item ? ", put on" : ", but could not be put on");
+            }
+            // Not to the bank, the auction house or a disenchanter until then. It is put on as soon as the level is there.
+            if (item->GetProto()->RequiredLevel > bot->GetLevel())
+            {
+                SET_AI_VALUE2(ForceItemUsage, "force item usage", itemId, ForceItemUsage::FORCE_USAGE_KEEP);
+                out << ", kept until level " << item->GetProto()->RequiredLevel;
             }
         }
         ai->TellPlayer(requester, out.str());
