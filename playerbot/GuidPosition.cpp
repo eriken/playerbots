@@ -145,7 +145,9 @@ const ReputationRank GuidPosition::GetReactionTo(const GuidPosition& other, uint
 #ifdef MANGOSBOT_ZERO
                 const FactionEntry* unitFactionEntry = sFactionStore.LookupEntry(thisTemplate->faction);
 
-                if (unitFactionEntry)
+                // Only a faction on the reputation screen can be at war: Alliance Generic never is, and trolls went to talk to
+                // an Alliance quest giver in Redridge (2026-12-23).
+                if (unitFactionEntry && unitFactionEntry->HasReputation())
                     return unitPlayer->GetReputationMgr().IsAtWar(unitFactionEntry) ? REP_HOSTILE : REP_FRIENDLY;
 #else
                 if (!other.GetUnit(instanceId)->HasFlag(UNIT_FIELD_FLAGS_2, UNIT_FLAG2_IGNORE_REPUTATION))

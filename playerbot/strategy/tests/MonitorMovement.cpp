@@ -312,6 +312,11 @@ bool MonitorMovementFatigueLeft::IsConditionMet(const std::string& monitorStr, P
     return bot->IsInWorld() && sign != std::string::npos && bot->GetFatigueLeft() < uint32(atoi(monitorStr.c_str() + sign + 1)) * IN_MILLISECONDS;
 }
 
+bool MonitorMovementNpcHostile::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    return bot->IsInWorld() && GuidPosition(HIGHGUID_UNIT, uint32(atoi(monitorStr.c_str()))).IsHostileTo(bot);
+}
+
 bool MonitorMovementNotSwimming::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     if (!bot->IsInWorld())

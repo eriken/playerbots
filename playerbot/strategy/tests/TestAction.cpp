@@ -135,6 +135,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorNotOnMap>());
     monitors.push_back(std::make_unique<MonitorMovementUnderground>());
     monitors.push_back(std::make_unique<MonitorMovementNotSwimming>());
+    monitors.push_back(std::make_unique<MonitorMovementNpcHostile>());
     monitors.push_back(std::make_unique<MonitorMovementUnderWater>());
     monitors.push_back(std::make_unique<MonitorMovementFatigueLeft>());
     monitors.push_back(std::make_unique<MonitorMovementCanNotReachNodes>());

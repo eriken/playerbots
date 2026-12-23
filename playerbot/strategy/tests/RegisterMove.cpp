@@ -61,6 +61,14 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("movement_walk_long_redridge_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport redridge", "set destination stormwind", "observe", gmVisible});
     RegisterTest("movement_walk_long_duskwood_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "teleport duskwood", "set destination stormwind", "observe", gmVisible});
 
+    // Arantir in Redridge is of the Alliance, but not of a faction on the reputation screen. Doras flies the Horde.
+    RegisterTest("npc_generic_faction_is_hostile", {
+        "monitor npc hostile 3310 => fail \"A troll thinks the wind rider master of Orgrimmar hostile\"",
+        "monitor npc hostile 7009 => pass \"A troll knows that Arantir is hostile\"",
+        "monitor time > 10 => fail \"A troll thinks that Arantir is not hostile\"",
+        "require bot is level=18 class=rogue race=troll",
+        "observe"});
+
     // At the edge of the lava in Ragefire Chasm, where a bot that backed off from an enemy ran in.
     RegisterTest("movement_stops_before_lava", {
         gmInvisible,

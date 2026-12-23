@@ -61,6 +61,14 @@ namespace ai
         std::string GetName() const override { return "not swimming"; }
     };
 
+    // "npc hostile <entry>": the bot expects creatures of that kind to be hostile, without seeing one.
+    class MonitorMovementNpcHostile : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "npc hostile"; }
+    };
+
     // "under water > <n>": without air for n seconds on end; "under water < <n>": it has had air within n seconds.
     class MonitorMovementUnderWater : public TestMonitor
     {
