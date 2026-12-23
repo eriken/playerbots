@@ -133,6 +133,24 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The last step of Call of Fire, done but for the way to Kranal Fiss, 350 yards off, with other quests in the log.
+    RegisterTest("quest_shaman_hands_in_call_of_fire_1527", {
+        needAlive,
+        "monitor quest rewarded 1527 => pass \"The shaman has its fire totem after <time elapsed>\"",
+        "monitor time > 240 => fail \"The shaman did not go to Kranal Fiss, it is at <current position>\"",
+        "require bot is level=16 class=shaman race=orc",
+        "nc -bg,-grind,-gather,-travel",
+        "accept quest 844", // Plainstrider Menace
+        "accept quest 845", // The Zhevra
+        "accept quest 869", // Raptor Thieves
+        "accept quest 1527",
+        "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", // No shopping trip for a meal
+        "teleport 1;-52.6;-2885.6;91.8;0",
+        "wait 11", // Whether there is class quest work is looked up every 10 seconds. Without wander, a bot does no quests.
+        "nc +travel",
+        "observe"
+    });
+
     // From the entrance of Gnomeregan, 180 yards from its teleporter to Booty Bay, which takes only who carries a Goblin
     // Transponder. A bot without rode against it for good.
     RegisterTest("movement_not_by_gnomeregan_teleporter", {

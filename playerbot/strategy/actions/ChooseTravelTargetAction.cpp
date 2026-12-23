@@ -1607,6 +1607,18 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
         bool onlyClassQuest = bot == player && urand(0, 3);
         bool classMode = false;
 
+        // Open to one class only: quests for several (Vile Familiars) are ordinary ones.
+        const auto isClassQuest = [](Quest const* quest) { return quest->GetRequiredClasses() && !(quest->GetRequiredClasses() & (quest->GetRequiredClasses() - 1)); };
+
+        // One that is finished is handed in before anything else, nine times in ten in case the bot can't get there: two shamans
+        // went about with the last step of Call of Fire done, and no fire totem (2026-12-23).
+        bool onlyHandIn = false;
+        if (bot == player && urand(0, 9))
+            for (auto& [questId, questStatus] : questMap)
+                if (Quest const* quest = questStatus.m_rewarded ? nullptr : sObjectMgr.GetQuestTemplate(questId))
+                    onlyHandIn = onlyHandIn || (isClassQuest(quest) && player->CanRewardQuest(quest, false));
+        onlyClassQuest = onlyClassQuest || onlyHandIn;
+
         //Find destinations related to the active quests.
         for (auto& [questId, questStatus] : questMap)
         {
@@ -1634,7 +1646,7 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
                 }
             }
 
-            if (!flag)
+            if (!flag || (onlyHandIn && flag != (uint32)TravelDestinationPurpose::QuestTaker))
                 continue;
 
             // Only class quests, when the bot has any: they alone go on the list, without the nearby quest givers
@@ -1642,9 +1654,7 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
             // choice, so a quest giver nearby always came first and brought more ordinary quests.
             if (onlyClassQuest)
             {
-                // Open to one class only: quests for several (Vile Familiars) are ordinary ones.
-                const uint32 classes = questTemplate->GetRequiredClasses();
-                const bool classQuest = classes && !(classes & (classes - 1));
+                const bool classQuest = isClassQuest(questTemplate);
                 if (classMode && !classQuest)
                     continue;
                 if (!classMode && classQuest)
@@ -1658,7 +1668,7 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
         }
 
         // Givers of class quests the player can pick up now count as class quests as well.
-        if (onlyClassQuest)
+        if (onlyClassQuest && !onlyHandIn)
         {
             std::vector<uint32> available = PAI_VALUE(std::vector<uint32>, "available class quests");
             if (!available.empty() && !classMode)
