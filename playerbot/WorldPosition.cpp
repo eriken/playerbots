@@ -1255,10 +1255,13 @@ std::vector<WorldPosition> WorldPosition::getPathFromPath(const std::vector<Worl
         subPath = getPathStepFrom(currentPos, pathfinder, bot, true);
         pathfinder->setLongSearch(false);
 
-        if (isPathTo(subPath))
+        // Often the mesh ends a little short of the goal. The steps below see whether they get closer from there.
+        if (isPathTo(subPath, 5.0f, 5.0f))
         {
             fullPath.insert(fullPath.end(), std::next(subPath.begin(), 1), subPath.end());
-            return fullPath;
+            if (isPathTo(subPath))
+                return fullPath;
+            currentPos = subPath.back();
         }
     }
 
