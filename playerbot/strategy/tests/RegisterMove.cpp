@@ -119,6 +119,20 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The same for a healer, which on its own has to fight as well: three restoration shamans stood before the spirit.
+    RegisterTest("quest_shaman_healer_fights_alone", {
+        needAlive,
+        "monitor has item 6655 => pass \"The shaman has the ember after <time elapsed>\"",
+        "monitor time > 300 => fail \"The shaman did not fight for the ember, it is at <current position>\"",
+        "require bot is level=16 class=shaman race=tauren",
+        "nc -bg,-travel,-wander,+restoration",
+        "accept quest 1526",
+        "give 6636",
+        "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", // No shopping trip for a meal
+        "teleport 1;-245;-4012;187.4;0",
+        "observe"
+    });
+
     // From the entrance of Gnomeregan, 180 yards from its teleporter to Booty Bay, which takes only who carries a Goblin
     // Transponder. A bot without rode against it for good.
     RegisterTest("movement_not_by_gnomeregan_teleporter", {

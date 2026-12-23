@@ -51,7 +51,9 @@ bool AttackAnythingAction::isUseful()
     if (pinnedByOrder && target->GetDistance(bot) >= ai->GetRange("spell"))
         return false;
 
-    if (ai->ContainsStrategy(STRATEGY_TYPE_HEAL) && !ai->HasStrategy("offdps", BotState::BOT_STATE_COMBAT))
+    // Only in a group is a healer there for the others. Alone, holy paladins and restoration shamans never started a fight,
+    // not even with the creature their quest wanted (2026-12-23).
+    if (bot->GetGroup() && ai->ContainsStrategy(STRATEGY_TYPE_HEAL) && !ai->HasStrategy("offdps", BotState::BOT_STATE_COMBAT))
         return false;
 
     if(!target->IsPlayer() && bot->isInFront(target,target->GetAttackDistance(bot)*1.5f, M_PI_F*0.5f) && target->CanAttackOnSight(bot) && target->GetLevel() < bot->GetLevel() + 3.0) //Attack before being attacked.
