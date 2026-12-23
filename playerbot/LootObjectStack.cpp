@@ -325,6 +325,12 @@ bool LootObject::IsLootPossible(Player* bot)
     if (reqSkillValue > skillValue)
         return false;
 
+    // A practice box holds nothing: without a chance of skill it is no use. The same limit as in Player::UpdateGatherSkill.
+    if (skillId == SKILL_LOCKPICKING && skillValue >= std::max(reqSkillValue, 5u) + 100)
+        if (GameObject* go = ai->GetGameObject(guid))
+            if (go->GetGoType() == GAMEOBJECT_TYPE_CHEST && !go->GetGOInfo()->GetLootId())
+                return false;
+
     if (skillId == SKILL_MINING && !bot->HasItemCount(2901, 1))
         return false;
 
@@ -411,8 +417,15 @@ std::vector<LootObject> LootObjectStack::OrderByDistance(float maxDistance)
             continue;
 
         float distance = bot->GetDistance(wo);
-        if (!maxDistance || distance <= maxDistance)
-            sortedMap[distance] = lootObject;
+        if (maxDistance && distance > maxDistance)
+            continue;
+
+        // What a quest needs goes first. Jagyl opened the practice boxes next to him over and over, and never got to the
+        // one with his quest item a few yards on (2026-12-23).
+        if (wo->IsGameObject() && sObjectMgr.IsGameObjectForQuests(guid.GetEntry()) && static_cast<GameObject*>(wo)->ActivateToQuest(bot))
+            distance -= 1000.0f;
+
+        sortedMap[distance] = lootObject;
     }
 
     std::vector<LootObject> result;

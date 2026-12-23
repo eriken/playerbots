@@ -305,6 +305,12 @@ uint32 OpenLootAction::GetOpeningSpell(LootObject& lootObject)
 
 uint32 OpenLootAction::GetOpeningSpell(LootObject& lootObject, GameObject* go)
 {
+    // Pick Lock itself. Its ranks (Journeyman and up) are spells for the same lock, but their strength does not grow with the
+    // level: a rogue with skill 120 failed at a box of 25 (2026-12-23).
+    static const uint32 PICK_LOCK = 1804;
+    if (lootObject.skillId == SKILL_LOCKPICKING && bot->HasSpell(PICK_LOCK) && CanOpenLock(lootObject, sServerFacade.LookupSpellInfo(PICK_LOCK), go))
+        return PICK_LOCK;
+
     for (PlayerSpellMap::iterator itr = bot->GetSpellMap().begin(); itr != bot->GetSpellMap().end(); ++itr)
     {
         uint32 spellId = itr->first;

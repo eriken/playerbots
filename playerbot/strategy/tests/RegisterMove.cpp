@@ -1118,6 +1118,19 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Jagyl picked the practice boxes in Alther's Mill for half a day and never got the token out of the one it had come for.
+    RegisterTest("rogue_picks_quest_lockbox", {
+        needAlive,
+        "monitor has item 7871 > 0 => pass \"The rogue has the Token of Thievery after <time elapsed>\"",
+        "monitor time > 120 => fail \"The rogue has no token, it is at <current position>\"",
+        "require bot is level=24 class=rogue race=human",
+        "learn 1804",
+        "accept quest 2282",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "teleport 0;-9228;-2700;89.2;0",
+        "observe"
+    });
+
     // A new bot's outfit: four Traveler's Backpacks (and 4 gold).
     RegisterTest("new_bot_outfit", {
         needAlive,
