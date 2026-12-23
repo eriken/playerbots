@@ -2077,6 +2077,8 @@ bool MovementAction::MoveTo2(const WorldPosition& endPos, bool idle, bool react,
     // resolve another map's terrain/VMap. (The old front-map guard did not imply the bot's map.)
     // Keep the "don't surface a deliberate dive" rule, but only for a destination on our own map.
     bool endUnderwater = endPos.getMapId() == bot->GetMapId() && endPos.isUnderWater();
+    if (endUnderwater)
+        bot->RemoveAurasDueToSpell(546); // Water Walking would keep it on top
     for (auto& p : movePath.getPath())
     {
         if (p.point.getMapId() == bot->GetMapId() && p.point.isUnderWater() && !endUnderwater)
@@ -5316,6 +5318,21 @@ bool JumpAction::DoJump(const WorldPosition &dest, const WorldPosition& highestP
         float oz = dest.getZ() + 0.5f;
         bot->UpdateAllowedPositionZ(ox, oy, oz);
         landing = WorldPosition(dest.getMapId(), ox, oy, oz);
+    }
+
+    // Falls hurt: nothing that would cost half its health. Deep water breaks them.
+    WorldPosition ground = landing;
+    if (!goodLanding)
+        bot->UpdateAllowedPositionZ(ground.coord_x, ground.coord_y, ground.coord_z);
+    if (!ground.isInWater() && !ground.isUnderWater())
+    {
+        bot->SetFallInformation(0, maxHeight);
+        if (bot->GetFallDamage(ground.getZ()) > bot->GetHealth() / 2)
+        {
+            sLog.outDetail("%s: Jump Fail! Too far down: %f", bot->GetName(), maxHeight - ground.getZ());
+            bot->SetFallInformation(0, bot->GetPositionZ());
+            return false;
+        }
     }
 
     if (!goodLanding)

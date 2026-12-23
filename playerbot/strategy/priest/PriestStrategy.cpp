@@ -425,11 +425,7 @@ void PriestBuffStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers
         "often",
         NextAction::array(0, new NextAction("apply oil", ACTION_NORMAL), NULL)));
 
-    /*
-    triggers.push_back(new TriggerNode(
-        "swimming",
-        NextAction::array(0, new NextAction("levitate", ACTION_NORMAL), NULL)));
-    */
+    // Levitate is only for a fall that would kill it: PlayerbotAI::SaveFromFall.
 }
 
 void PriestBuffPvpStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)

@@ -752,6 +752,8 @@ public:
     bool IsAvoidedDroppedTarget(Unit* unit) const;
 
     bool IsJumping() { return jumpTime; }
+    // A priest falling to its death casts Levitate, and drops it once it is down.
+    void SaveFromFall();
     void SetFallAfterJump() { fallAfterJump = true; }
     void SetJumpTime(uint32 time) { jumpTime = time; }
     bool CanMove();
@@ -880,6 +882,7 @@ protected:
     WorldPosition jumpDestination;
     uint32 jumpTime;
     bool fallAfterJump;
+    uint32 levitatedAt = 0;
     uint32 faceTargetUpdateDelay;
     time_t lastTickResetStrategies = 0;
     bool tickResetStrategiesPending = false;

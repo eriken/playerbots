@@ -893,6 +893,94 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A fall of eighty yards is deadly. A priest with a feather casts Levitate on the way down, but not for a lesser fall.
+    RegisterTest("fall_kills", {
+        "monitor bot dead => pass \"The fall killed the warrior\"",
+        "monitor time > 15 => fail \"The warrior survived the fall\"",
+        "require bot is level=60 class=warrior race=orc",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 1;172;-4700;19;0",
+        "wait 3",
+        "fall 80",
+        "observe"
+    });
+
+    RegisterTest("fall_into_water", {
+        "monitor bot dead => fail \"The fall into the Loch killed the warrior\"",
+        "monitor value uint8 health::self target < 90 => fail \"The fall into the Loch hurt the warrior\"",
+        "monitor time > 12 => pass \"The water broke the fall\"",
+        "require bot is level=60 class=warrior race=human",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 0;-5220;-3320;297.6;1.5",
+        "wait 3",
+        "fall 80",
+        "observe"
+    });
+
+    for (auto const& [name, yards] : std::vector<std::pair<std::string, std::string>>{ { "fall_priest_levitates", "80" }, { "fall_priest_saves_feather", "35" } })
+    {
+        const bool deadly = yards == "80";
+        RegisterTest(name, {
+            "monitor bot dead => fail \"The fall killed the priest\"",
+            "monitor time > 15 => " + std::string(deadly ? "fail \"The priest used no feather\"" : "pass \"The priest took the fall without Levitate\""),
+            "require bot is level=60 class=priest race=troll",
+            "learn 1706",
+            "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+            "teleport 1;172;-4700;19;0",
+            "give 17056",
+            "wait 3",
+            "fall " + yards,
+            "wait 8",
+            "monitor has item 17056 < 1 => " + std::string(deadly ? "pass \"Levitate saved the priest\"" : "fail \"The priest wasted its feather\""),
+            "observe"
+        });
+    }
+
+    // Out of the middle of the Loch it is 200 yards: a shaman with fish oil walks them, which takes half the time. It swims
+    // the last seventy, and from the dock of Booty Bay it walks to the island in the bay.
+    RegisterTest("water_shaman_walks_far", {
+        needAlive,
+        "monitor straight distance to 0;-5218;-3112;301.2;0 < 15 => pass \"The shaman walked ashore after <time elapsed>\"",
+        "monitor time > 48 => fail \"The shaman is not ashore, it is at <current position>\"",
+        "require bot is level=60 class=shaman race=orc",
+        "learn 546",
+        "give 17058",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 0;-5220;-3320;298;1.5",
+        "wait 3",
+        "set destination 0;-5218;-3112;301.2;0",
+        "observe"
+    });
+
+    RegisterTest("water_shaman_swims_near", {
+        needAlive,
+        "monitor has aura 546 => fail \"The shaman spent its fish oil on a short swim\"",
+        "monitor straight distance to 0;-5218;-3112;301.2;0 < 15 => pass \"The shaman swam ashore after <time elapsed>\"",
+        "monitor time > 60 => fail \"The shaman is not ashore, it is at <current position>\"",
+        "require bot is level=60 class=shaman race=orc",
+        "learn 546",
+        "give 17058",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 0;-5218;-3190;298;1.5",
+        "wait 3",
+        "set destination 0;-5218;-3112;301.2;0",
+        "observe"
+    });
+
+    RegisterTest("water_shaman_to_janeiros_point", {
+        needAlive,
+        "monitor not swimming => pass \"The shaman walks over the water after <time elapsed>, at <current position>\"",
+        "monitor time > 60 => fail \"The shaman does not walk on water, it is at <current position>\"",
+        "require bot is level=60 class=shaman race=orc",
+        "learn 546",
+        "give 17058",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 0;-14279.5;571.2;6.1;0",
+        "wait 3",
+        "set destination 0;-14204;700;18.5;0",
+        "observe"
+    });
+
     // The threshadons of the Loch live thirty yards down: bots fetch one and fight it at the surface.
     for (auto const& [name, who, where] : std::vector<std::tuple<std::string, std::string, std::string>>{
         { "breath_warrior_fights_at_surface", "class=warrior race=human", "0;-5290;-3400;" },

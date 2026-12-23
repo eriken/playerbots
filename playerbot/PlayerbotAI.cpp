@@ -463,6 +463,18 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
             bot->m_movementInfo.AddMovementFlag(MOVEFLAG_PENDINGSTOP);
 #endif
 
+            // Deep water breaks the fall, as for players
+            if (bot->IsInSwimmableWater())
+                bot->SetFallInformation(0, bot->GetPositionZ());
+
+            // First the landing: a stop makes the server forget how high the fall was, and no bot was ever hurt (2026-12-23).
+            WorldPacket land(MSG_MOVE_FALL_LAND);
+#ifdef MANGOSBOT_TWO
+            land << bot->GetObjectGuid().WriteAsPacked();
+#endif
+            land << bot->m_movementInfo;
+            QueuePacket(land);
+
             WorldPacket stop(MSG_MOVE_STOP);
 #ifdef MANGOSBOT_TWO
             stop << bot->GetObjectGuid().WriteAsPacked();
@@ -472,13 +484,6 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
 
             bot->m_movementInfo.SetMovementFlags(MOVEFLAG_NONE);
             bot->m_movementInfo.jump = MovementInfo::JumpInfo();
-
-            WorldPacket land(MSG_MOVE_FALL_LAND);
-#ifdef MANGOSBOT_TWO
-            land << bot->GetObjectGuid().WriteAsPacked();
-#endif
-            land << bot->m_movementInfo;
-            QueuePacket(land);
             sLog.outDetail("%s: Jump: Landed, landTime: %u", bot->GetName(), curTime);
 
             jumpTime = 0;
@@ -532,6 +537,8 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
             }
         }
     }
+
+    SaveFromFall();
 
     fightWatch.Update(this);
 
@@ -675,6 +682,40 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
 
         YieldAIInternalThread(min);
     }
+}
+
+void PlayerbotAI::SaveFromFall()
+{
+    constexpr uint32 LEVITATE = 1706;
+    if (bot->getClass() != CLASS_PRIEST || !bot->HasSpell(LEVITATE))
+        return;
+
+    const uint32 now = WorldTimer::getMSTime();
+    if (!jumpTime)
+    {
+        // The landing itself is handled a moment later.
+        if (levitatedAt && WorldTimer::getMSTimeDiff(levitatedAt, now) > 2 * IN_MILLISECONDS)
+        {
+            bot->RemoveAurasDueToSpell(LEVITATE);
+            levitatedAt = 0;
+        }
+        return;
+    }
+
+    if (levitatedAt)
+    {
+        levitatedAt = now;
+        return;
+    }
+
+    // Until fallAfterJump is worked out, where it lands isn't known yet.
+    if (fallAfterJump || !jumpDestination || !bot->IsAlive() || jumpDestination.isInWater() || jumpDestination.isUnderWater() || bot->GetFallDamage(jumpDestination.getZ()) < bot->GetHealth())
+        return;
+
+    if (bot->IsNonMeleeSpellCasted(true))
+        InterruptSpell(false);
+    if (CanCastSpell(LEVITATE, bot, 0) && CastSpell(LEVITATE, bot))
+        levitatedAt = now;
 }
 
 bool PlayerbotAI::TryMountWithGroupMaster(Group const& group)
@@ -6430,7 +6471,8 @@ bool PlayerbotAI::IsHerb(const GameObject* go)
 bool PlayerbotAI::PaysReagents(SpellEntry const* spell)
 {
     for (uint32 i = 0; i < MAX_SPELL_REAGENTS; ++i)
-        if (spell->Reagent[i] == ItemUsageValue::FLASH_POWDER || spell->Reagent[i] == ItemUsageValue::FISH_SCALES)
+        if (spell->Reagent[i] == ItemUsageValue::FLASH_POWDER || spell->Reagent[i] == ItemUsageValue::FISH_SCALES ||
+            spell->Reagent[i] == ItemUsageValue::FISH_OIL || spell->Reagent[i] == ItemUsageValue::LIGHT_FEATHER)
             return true;
 
     return ItemUsageValue::MakesBandage(spell);

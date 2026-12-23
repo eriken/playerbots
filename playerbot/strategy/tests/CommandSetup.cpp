@@ -1100,6 +1100,20 @@ TestResult CommandWound::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandFall::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    // As after a jump that ends in the air: the bot works out where it lands from there.
+    const float top = bot->GetPositionZ() + std::atof(params.c_str());
+    ai->StopMoving();
+    bot->Relocate(bot->GetPositionX(), bot->GetPositionY(), top);
+    bot->SetFallInformation(0, top);
+    ai->ResetJumpDestination();
+    ai->SetFallAfterJump();
+    ai->SetJumpTime(sWorld.GetCurrentMSTime() + 1);
+    return TestResult::PASS;
+}
+
 TestResult CommandUnlearn::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

@@ -188,6 +188,15 @@ namespace ai
         std::string GetName() const override { return "wound"; }
     };
 
+    // fall <yards>: drops the bot from that high above where it stands.
+    class CommandFall : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot,
+                          PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+        std::string GetName() const override { return "fall"; }
+    };
+
     // unlearn <spell>: test bots come with weapon skills that others have to learn.
     class CommandUnlearn : public TestCommand
     {
