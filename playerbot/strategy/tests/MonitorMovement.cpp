@@ -295,6 +295,17 @@ bool MonitorMovementUnderground::IsConditionMet(const std::string& monitorStr, P
     return ctx.undergroundCount > 10;
 }
 
+bool MonitorMovementUnderWater::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    const size_t sign = monitorStr.find_first_of("<>");
+    if (!bot->IsInWorld() || sign == std::string::npos)
+        return false;
+
+    const int32 limit = atoi(monitorStr.c_str() + sign + 1);
+    const int32 seconds = bot->IsUnderwater() ? WorldTimer::getMSTimeDiff(bot->GetPlayerbotAI()->GetBreath().airAt, WorldTimer::getMSTime()) / IN_MILLISECONDS : 0;
+    return monitorStr[sign] == '>' ? seconds > limit : seconds < limit;
+}
+
 bool MonitorMovementNotSwimming::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     if (!bot->IsInWorld())

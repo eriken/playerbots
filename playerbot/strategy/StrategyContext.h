@@ -43,6 +43,7 @@
 #include "generic/GuildStrategy.h"
 #include "generic/FocusTargetStrategy.h"
 #include "playerbot/strategy/generic/SoloPullStrategy.h"
+#include "playerbot/strategy/generic/BreathStrategy.h"
 #include "generic/AvoidMobsStrategy.h"
 #include "generic/WanderStrategy.h"
 #include "generic/ConsumableStrategy.h"
@@ -82,6 +83,7 @@ namespace ai
             creators["ready check"] = [](PlayerbotAI* ai) { return new ReadyCheckStrategy(ai); };
             creators["dead"] = [](PlayerbotAI* ai) { return new DeadStrategy(ai); };
             creators["flee"] = [](PlayerbotAI* ai) { return new FleeStrategy(ai); };
+            creators["breath"] = [](PlayerbotAI* ai) { return new BreathStrategy(ai); };
             creators["solo pull"] = [](PlayerbotAI* ai) { return new SoloPullStrategy(ai); };
             creators["avoid mobs"] = [](PlayerbotAI* ai) { return new AvoidMobsStrategy(ai); };
             creators["duel"] = [](PlayerbotAI* ai) { return new DuelStrategy(ai); };

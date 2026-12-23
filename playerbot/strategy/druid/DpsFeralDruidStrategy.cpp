@@ -1578,6 +1578,7 @@ public:
         const std::string& actionName = action->getName();
         if ((actionName == "unstealth") ||
             (actionName == "solo pull") ||
+            (actionName == "surface") ||
             (actionName == "check stealth") ||
             (actionName == "feral charge - cat") ||
             (actionName == "claw") ||

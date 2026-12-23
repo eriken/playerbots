@@ -1414,6 +1414,7 @@ public:
         if ((actionName == "unstealth") ||
             (actionName == "vanish escape") ||
             (actionName == "solo pull") ||
+            (actionName == "surface") ||
             (actionName == "check stealth") ||
             (actionName == "cold blood") ||
             (actionName == "preparation") ||

@@ -64,6 +64,7 @@
 #include "WaitForAttackAction.h"
 #include "PullActions.h"
 #include "playerbot/strategy/generic/SoloPullStrategy.h"
+#include "playerbot/strategy/generic/BreathStrategy.h"
 #include "ResetAiAction.h"
 #include "ShareQuestAction.h"
 #include "UpdateGearAction.h"
@@ -153,6 +154,7 @@ namespace ai
             creators["attack enemy player"] = [](PlayerbotAI* ai) { return new AttackEnemyPlayerAction(ai); };
             creators["pull my target"] = [](PlayerbotAI* ai) { return new PullMyTargetAction(ai); };
             creators["pull rti target"] = [](PlayerbotAI* ai) { return new PullRTITargetAction(ai); };
+            creators["surface"] = [](PlayerbotAI* ai) { return new SurfaceAction(ai); };
             creators["solo pull"] = [](PlayerbotAI* ai) { return new SoloPullAction(ai); };
             creators["pull start"] = [](PlayerbotAI* ai) { return new PullStartAction(ai); };
             creators["pull action"] = [](PlayerbotAI* ai) { return new PullAction(ai); };

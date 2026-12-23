@@ -139,7 +139,7 @@ float VanishEscapeMultiplier::GetValue(Action* action)
         return 1.0f;
 
     const std::string name = action->getName();
-    return name == "vanish escape" || name == "set combat state" || name == "set non combat state" || name == "set dead state" ? 1.0f : 0.0f;
+    return name == "vanish escape" || name == "surface" || name == "set combat state" || name == "set non combat state" || name == "set dead state" ? 1.0f : 0.0f;
 }
 
 bool VanishEscapeTrigger::IsActive()

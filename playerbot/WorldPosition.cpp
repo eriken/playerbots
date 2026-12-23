@@ -1119,7 +1119,7 @@ bool WorldPosition::isPathTo(const std::vector<WorldPosition>& path, float const
     return !path.empty() && path.back().getMapId() == getMapId() && sqDistance2d(path.back()) < realMaxDistance * realMaxDistance && abs(path.back().getZ() - getZ()) < maxZDistance;
 };
 
-bool WorldPosition::setAtWaterSurface()
+bool WorldPosition::setAtWaterSurface(const Unit* swimmer)
 {
     if (!isInWater() && !isUnderWater())
         return false;
@@ -1128,8 +1128,8 @@ bool WorldPosition::setAtWaterSurface()
     float waterLevel = getTerrain()->GetWaterLevel(coord_x, coord_y, coord_z, &ground);
     if (waterLevel > -100000.0f)
     {
-        // Where the feet of a swimmer are; in shallow water, on the ground
-        coord_z = std::max(waterLevel - 1.6f, ground);
+        // Where the feet of a swimmer are, with the head above the water, also a gnome's; in shallow water, on the ground
+        coord_z = std::max(waterLevel - (swimmer ? std::min(1.6f, swimmer->GetCollisionHeight() * 0.9f) : 1.6f), ground);
         return true;
     }
     return false;

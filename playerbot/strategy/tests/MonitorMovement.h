@@ -61,6 +61,14 @@ namespace ai
         std::string GetName() const override { return "not swimming"; }
     };
 
+    // "under water > <n>": without air for n seconds on end; "under water < <n>": it has had air within n seconds.
+    class MonitorMovementUnderWater : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "under water"; }
+    };
+
     class MonitorMovementUnderground : public TestMonitor
     {
     private:

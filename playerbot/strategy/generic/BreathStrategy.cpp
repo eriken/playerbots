@@ -1,0 +1,184 @@
+#include "playerbot/playerbot.h"
+#include "BreathStrategy.h"
+#include "playerbot/ServerFacade.h"
+#include "playerbot/strategy/actions/AttackAction.h"
+
+using namespace ai;
+
+void BreathStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode(
+        "surface",
+        NextAction::array(0, new NextAction("surface", ACTION_EMERGENCY + 6.0f), NULL)));
+}
+
+void BreathStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
+{
+    InitCombatTriggers(triggers);
+}
+
+void BreathStrategy::InitCombatMultipliers(std::list<Multiplier*>& multipliers)
+{
+    multipliers.push_back(new BreathMultiplier(ai));
+}
+
+void BreathStrategy::InitNonCombatMultipliers(std::list<Multiplier*>& multipliers)
+{
+    InitCombatMultipliers(multipliers);
+}
+
+float BreathMultiplier::GetValue(Action* action)
+{
+    if (ai->GetBreath().phase == Breath::Phase::none)
+        return 1.0f;
+
+    const std::string name = action->getName();
+    if (name == "surface" || name == "check stealth" || name == "set combat state" || name == "set non combat state" || name == "set dead state")
+        return 1.0f;
+
+    // On the way up nothing else. While it catches its breath it may fight, but not dive.
+    if (ai->GetBot()->IsUnderwater())
+        return 0.0f;
+
+    return dynamic_cast<MovementAction*>(action) && !dynamic_cast<AttackAction*>(action) ? 0.0f : 1.0f;
+}
+
+bool SurfaceTrigger::IsActive()
+{
+    Breath& breath = ai->GetBreath();
+    breath.Track(bot);
+
+    if (!bot->IsAlive() || bot->IsTaxiFlying() || bot->GetTransport() || !bot->GetBreath())
+    {
+        breath.End();
+        return false;
+    }
+
+    // Should something keep the action from running, the bot must not hang there for good.
+    if (breath.phase != Breath::Phase::none && WorldTimer::getMSTimeDiff(breath.since, WorldTimer::getMSTime()) > 90 * IN_MILLISECONDS)
+        breath.End();
+    if (breath.phase == Breath::Phase::air)
+        return true;
+    if (!bot->IsUnderwater())
+        return breath.phase != Breath::Phase::none;
+
+    // In time to get there, with some to spare: a spell or a look around can take ten seconds.
+    const float left = bot->GetBreathLeft() / 1000.0f;
+    if (left < 60.0f)
+    {
+        WorldPosition next;
+        float distance = 0.0f;
+        breath.FindAir(bot, next, distance);
+        if (left < distance / bot->GetSpeed(MOVE_SWIM) + 14.0f)
+        {
+            breath.Begin(Breath::Phase::air);
+            return true;
+        }
+    }
+
+    if (breath.phase == Breath::Phase::fight)
+        return true;
+
+    // Something is at the bot: fight it up there, where air is no concern. Not with breath for minutes, as the undead have,
+    // and not for the last blow.
+    Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
+    if (!target || !target->IsCreature() || !target->IsAlive() || target->GetVictim() != bot || bot->GetBreath() > 120 * IN_MILLISECONDS ||
+        ai->HasActivePlayerMaster() || ai->GetSoloPull().IsActive() || target->GetObjectGuid() == breath.staysDown ||
+        !static_cast<Creature*>(target)->CanSwim() || target->IsImmobilizedState() || (target->GetHealthPercent() < 20.0f && left > 30.0f))
+        return false;
+
+    WorldPosition top(bot);
+    if (!top.setAtWaterSurface(bot) || top.getZ() - bot->GetPositionZ() < 4.0f || !WorldPosition(bot).IsInLineOfSight(top, 0.5f, UnitPhaseMask(bot)))
+        return false;
+
+    if (breath.target != target->GetObjectGuid())
+    {
+        breath.target = target->GetObjectGuid();
+        breath.rises = 0;
+    }
+    if (++breath.rises > 3)
+    {
+        breath.staysDown = breath.target;
+        return false;
+    }
+
+    breath.Begin(Breath::Phase::fight);
+    return true;
+}
+
+bool SurfaceAction::Execute(Event& event)
+{
+    Breath& breath = ai->GetBreath();
+    if (breath.phase == Breath::Phase::none)
+        return false;
+
+    const uint32 now = WorldTimer::getMSTime();
+    const bool forAir = breath.phase == Breath::Phase::air;
+    Unit* target = forAir ? nullptr : ai->GetUnit(breath.target);
+    if (!forAir && (!target || !target->IsAlive() || target->GetVictim() != bot))
+    {
+        breath.End();
+        return false;
+    }
+
+    if (bot->IsUnderwater())
+    {
+        breath.surfacedAt = 0;
+        if (!forAir && WorldTimer::getMSTimeDiff(breath.since, now) > 20 * IN_MILLISECONDS)
+        {
+            breath.staysDown = breath.target;
+            breath.End();
+            return false;
+        }
+
+        if (!breath.movedAt || !sServerFacade.isMoving(bot) || WorldTimer::getMSTimeDiff(breath.movedAt, now) > 1500)
+        {
+            WorldPosition next;
+            float distance = 0.0f;
+            const bool straight = breath.FindAir(bot, next, distance);
+            if (!next)
+                return false;
+
+            if (bot->IsNonMeleeSpellCasted(true, false, true))
+                ai->InterruptSpell();
+
+            breath.movedAt = now;
+            MoveTo(next, false, false, straight, true);
+        }
+
+        SetDuration(300);
+        return true;
+    }
+
+    if (!breath.surfacedAt)
+    {
+        breath.surfacedAt = now;
+        ai->StopMoving();
+    }
+
+    if (forAir)
+    {
+        if (bot->GetBreathLeft() >= bot->GetBreath() / 10 * 9)
+            breath.End();
+        return false; // It may fight or heal itself meanwhile.
+    }
+
+    if (ai->IsRanged(bot) || bot->GetDistance(target, true, DIST_CALC_COMBAT_REACH) < 3.0f)
+    {
+        breath.End();
+        return false;
+    }
+
+    // One that shoots from below does not come. Then the bot goes down after all, and comes up when it needs air.
+    if (WorldTimer::getMSTimeDiff(breath.surfacedAt, now) > 6 * IN_MILLISECONDS || static_cast<Creature*>(target)->GetCombatManager().IsInEvadeMode())
+    {
+        breath.staysDown = breath.target;
+        breath.End();
+        return false;
+    }
+
+    if (!sServerFacade.IsInFront(bot, target, sPlayerbotAIConfig.sightDistance, CAST_ANGLE_IN_FRONT))
+        sServerFacade.SetFacingTo(bot, target);
+    SetDuration(200);
+    return true;
+}

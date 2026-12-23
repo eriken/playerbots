@@ -2081,7 +2081,7 @@ bool MovementAction::MoveTo2(const WorldPosition& endPos, bool idle, bool react,
     {
         if (p.point.getMapId() == bot->GetMapId() && p.point.isUnderWater() && !endUnderwater)
         {
-            p.point.setAtWaterSurface();
+            p.point.setAtWaterSurface(bot);
         }
     }
 
@@ -2930,7 +2930,7 @@ bool MovementAction::MoveTo(uint32 mapId, float x, float y, float z, bool idle, 
 
     if (movePosition.getMapId() == endPosition.getMapId() && movePosition.isUnderWater() && !endPosition.isUnderWater()) //Try to swim on the surface.
     {
-        movePosition.setAtWaterSurface();
+        movePosition.setAtWaterSurface(bot);
 
         if (ai->HasStrategy("debug move", BotState::BOT_STATE_NON_COMBAT))
             ai->TellPlayerNoFacing(GetMaster(), "Setting movePosition to water surface.");

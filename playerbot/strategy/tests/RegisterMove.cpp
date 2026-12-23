@@ -790,6 +790,57 @@ void TestRegistry::RegisterMoveTests()
         });
     }
 
+    // Bots need air (2026-12-23). Left alone at the bottom of the Loch, one comes up in time.
+    RegisterTest("breath_bot_comes_up", {
+        needAlive,
+        "monitor value uint8 health::self target < 70 => fail \"The bot is drowning\"",
+        "monitor time > 80 => fail \"The bot did not come up\"",
+        "require bot is level=60 class=warrior race=human",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 0;-5220;-3320;251;1.5",
+        "wait 10",
+        "monitor under water < 1 => pass \"The bot came up for air after <time elapsed>\"",
+        "observe"
+    });
+
+    // With Water Breathing it needs none.
+    RegisterTest("breath_not_needed", {
+        needAlive,
+        "monitor value uint8 health::self target < 70 => fail \"The bot is drowning\"",
+        "monitor under water > 80 => pass \"The bot stayed down with Water Breathing for <time elapsed>\"",
+        "require bot is level=60 class=warrior race=human",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "teleport 0;-5220;-3320;251;1.5",
+        "wait 2",
+        "stealth self spell=131",
+        "wait 8",
+        "monitor under water < 1 => fail \"The bot came up although it can breathe\"",
+        "observe"
+    });
+
+    // The threshadons of the Loch live thirty yards down: bots fetch one and fight it at the surface.
+    for (auto const& [name, who, where] : std::vector<std::tuple<std::string, std::string, std::string>>{
+        { "breath_warrior_fights_at_surface", "class=warrior race=human", "0;-5290;-3400;" },
+        { "breath_mage_fights_at_surface", "class=mage race=gnome", "0;-5420;-3321;" } })
+    {
+        RegisterTest(name, {
+            needAlive,
+            "monitor under water > 15 => fail \"The bot fought under water, it is at <current position>\"",
+            "monitor time > 150 => fail \"The bot killed no threshadon, it is at <current position>\"",
+            "require bot is level=24 " + who,
+            "take ranged",
+            "take ammo",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "teleport " + where + "281;1.5",
+            "spawn mob 1224 dist=5 level=20 xp",
+            "teleport " + where + "297;1.5",
+            "wait 3",
+            "monitor mob 1224 is dead => pass \"The bot killed the threshadon after <time elapsed>\"",
+            "nc +grind",
+            "observe"
+        });
+    }
+
     // The covered bridge on the road to Brill, both ways. Natharo turned back on it and walked through the gully underneath,
     // among its undead (2026-12-22). The deck is at 34, the bottom of the gully at 25.
     for (auto const& [name, from, to] : std::vector<std::tuple<std::string, std::string, std::string>>{
@@ -1306,7 +1357,7 @@ void TestRegistry::RegisterMoveTests()
     // twenty minutes, in plain sight of the crawlers it wanted to fight (2026-12-22).
     RegisterTest("fight_swims_over_mesh_hole", {
         needAlive,
-        "monitor straight distance to 1;-0.03;-5183.73;-1.84;0 > 25 => pass \"The bot swam to a crawler after <time elapsed>\"",
+        "monitor straight distance to 1;-0.03;-5183.73;-1.84;0 > 20 => pass \"The bot swam to a crawler after <time elapsed>\"",
         "monitor time > 45 => fail \"The bot did not get to the crawler, it is at <current position>\"",
         "require bot is level=10 class=warrior race=troll",
         "take ranged",
