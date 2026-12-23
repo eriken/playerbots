@@ -176,7 +176,7 @@ void TestRegistry::RegisterMoveTests()
         needAlive,
         "monitor straight distance to 0;-5096.8;750.2;256.5;0 < 12 => fail \"The bot went to the teleporter\"",
         "monitor straight distance to 0;-5096.8;750.2;256.5;0 > 250 => pass \"The bot took another way, after <time elapsed>\"",
-        "monitor time > 300 => fail \"The bot did not set out, it is at <current position>\"",
+        "monitor time > 480 => fail \"The bot did not set out, it is at <current position>\"",  // the lepers on the way to the lift can take minutes
         "require bot is level=60 class=warrior race=dwarf",
         "money 200000",
         "nc -bg,-rpg,-grind,-wander,-loot,-gather",
