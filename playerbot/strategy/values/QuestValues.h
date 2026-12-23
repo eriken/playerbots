@@ -212,10 +212,7 @@ namespace ai
     public:
         CanRepeatQuestValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "can repeat quest npc"), Qualified() {}
 
-        virtual bool Calculate() override
-        {
-            return AI_VALUE2(uint32, "dialog status", getQualifier()) == DIALOG_STATUS_REWARD_REP;
-        };
+        virtual bool Calculate() override;
     };
 
     //Need objective

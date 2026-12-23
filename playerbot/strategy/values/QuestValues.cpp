@@ -1788,3 +1788,31 @@ bool HasNearbyQuestTakerValue::Calculate()
 
 	return false;
 };
+
+// Only for a reward the bot has room for: a shaman with the one Fire Sapta it can carry asked Telf Joolam for another without
+// end, instead of going on with its trial (2026-12-23).
+bool CanRepeatQuestValue::Calculate()
+{
+	if (AI_VALUE2(uint32, "dialog status", getQualifier()) != DIALOG_STATUS_REWARD_REP)
+		return false;
+
+	auto bounds = sObjectMgr.GetCreatureQuestInvolvedRelationsMapBounds(uint32(atoi(getQualifier().c_str())));
+	for (auto itr = bounds.first; itr != bounds.second; ++itr)
+	{
+		Quest const* quest = sObjectMgr.GetQuestTemplate(itr->second);
+		if (!quest || !quest->IsAutoComplete() || !bot->CanTakeQuest(quest, false) || !bot->CanRewardQuest(quest, false))
+			continue;
+
+		bool room = true;
+		for (uint32 i = 0; i < quest->GetRewItemsCount() && room; ++i)
+		{
+			ItemPosCountVec dest;
+			room = !quest->RewItemId[i] || bot->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, quest->RewItemId[i], quest->RewItemCount[i]) == EQUIP_ERR_OK;
+		}
+
+		if (room)
+			return true;
+	}
+
+	return false;
+}
