@@ -1,5 +1,6 @@
 #include "playerbot/playerbot.h"
 #include "CommandSetup.h"
+#include "playerbot/strategy/values/ItemUsageValue.h"
 #include "playerbot/AiFactory.h"
 #include "playerbot/WorldPosition.h"
 #include "playerbot/TravelMgr.h"
@@ -1134,6 +1135,14 @@ TestResult CommandTakePotions::Execute(const std::string& params, Player* bot,
             potions.insert(item->GetEntry());
     for (uint32 potion : potions)
         bot->DestroyItemCount(potion, bot->GetItemCount(potion), true);
+    return TestResult::PASS;
+}
+
+TestResult CommandTakeOffhand::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    if (bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND))
+        bot->DestroyItem(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND, true);
     return TestResult::PASS;
 }
 

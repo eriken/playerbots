@@ -624,6 +624,10 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
     if (shootsOnly && itemProto->Class == ITEM_CLASS_WEAPON && itemProto->SubClass == ITEM_SUBCLASS_WEAPON_THROWN)
         return ItemUsage::ITEM_USAGE_NONE;
 
+    // An orb went into every empty hand until something better came, also a warrior's.
+    if (IsIdleOffhand(itemProto, bot))
+        return ItemUsage::ITEM_USAGE_NONE;
+
     uint16 dest;
 
     std::list<Item*> items = AI_VALUE2(std::list<Item*>, "inventory items", chat->formatItem(itemQualifier));
@@ -732,7 +736,7 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
     if (!oldItem)
     {
         // A plain bow, gun or crossbow has no stats a rogue or warrior cares for, but pulls as well as any (2026-12-22).
-        if (shouldEquip || (shootsOnly && slot == EQUIPMENT_SLOT_RANGED))
+        if (shouldEquip || (shootsOnly && slot == EQUIPMENT_SLOT_RANGED) || (itemProto->InventoryType == INVTYPE_SHIELD && WantsShield(bot)))
             return ItemUsage::ITEM_USAGE_EQUIP;
         else
             return ItemUsage::ITEM_USAGE_BAD_EQUIP;
@@ -742,6 +746,9 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
 
     // What the slot takes besides is a bow, gun or crossbow, and any of those will do.
     if (shootsOnly && oldItemProto->Class == ITEM_CLASS_WEAPON && oldItemProto->SubClass == ITEM_SUBCLASS_WEAPON_THROWN)
+        return ItemUsage::ITEM_USAGE_EQUIP;
+
+    if (IsIdleOffhand(oldItemProto, bot) && !MustEquipForQuest(oldItemProto, bot))
         return ItemUsage::ITEM_USAGE_EQUIP;
 
     if(MustEquipForQuest(itemProto, bot) && !MustEquipForQuest(oldItemProto, bot))
@@ -1532,6 +1539,26 @@ bool ItemUsageValue::PetCanLearnFrom(ItemPrototype const* proto, Player* bot)
             return true;
 
     return false;
+}
+
+bool ItemUsageValue::IsIdleOffhand(ItemPrototype const* proto, Player* bot)
+{
+    // A druid has no better use for that hand.
+    return proto->InventoryType == INVTYPE_HOLDABLE && bot->getClass() != CLASS_DRUID &&
+        !sRandomItemMgr.ShouldEquipArmorForSpec(bot->getClass(), sRandomItemMgr.GetPlayerSpecId(bot), proto);
+}
+
+bool ItemUsageValue::WantsShield(Player* bot)
+{
+    if (!bot->HasSkill(SKILL_SHIELD) || bot->CanDualWield())
+        return false;
+
+    Item const* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+    if (!weapon || weapon->GetProto()->InventoryType == INVTYPE_2HWEAPON)
+        return false;
+
+    Item const* other = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
+    return !other || IsIdleOffhand(other->GetProto(), bot);
 }
 
 uint32 ItemUsageValue::GetRecipeSpell(ItemPrototype const* proto)

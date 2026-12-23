@@ -224,6 +224,15 @@ namespace ai
         std::string GetName() const override { return "take potions"; }
     };
 
+    // take offhand: whatever is in the off-hand goes.
+    class CommandTakeOffhand : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "take offhand"; }
+    };
+
     // talents <tab>: puts the talent points into the first row of that tab (0-2), and picks the strategies again.
     class CommandTalents : public TestCommand
     {

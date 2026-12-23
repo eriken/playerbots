@@ -61,7 +61,7 @@ std::list<int32> ItemVendorListValue::Calculate()
 
 std::vector<int32> RangedVendorsValue::Calculate()
 {
-    std::vector<int32> entries;
+    std::vector<int32> entries = ForShield();
     if (!IsMeleeShooter(bot))
         return entries;
 
@@ -85,6 +85,32 @@ std::vector<int32> RangedVendorsValue::Calculate()
         ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId);
         if (proto && proto->Class == ITEM_CLASS_WEAPON && kinds.count(proto->SubClass) && proto->BuyPrice <= money &&
             bot->CanUseItem(proto) == EQUIP_ERR_OK && std::find(entries.begin(), entries.end(), vendor) == entries.end())
+            entries.push_back(vendor);
+    }
+
+    return entries;
+}
+
+std::vector<int32> RangedVendorsValue::ForShield()
+{
+    std::vector<int32> entries;
+    if (!ItemUsageValue::WantsShield(bot))
+        return entries;
+
+    // The best it can pay for: they come at about one for every three levels.
+    const uint32 money = AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::gear);
+    uint32 best = 0;
+    for (auto& [itemId, vendor] : *GAI_VALUE(VendorMap*, "vendor map"))
+    {
+        ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId);
+        if (!proto || proto->InventoryType != INVTYPE_SHIELD || proto->BuyPrice > money || proto->ItemLevel < best ||
+            bot->CanUseItem(proto) != EQUIP_ERR_OK)
+            continue;
+
+        if (proto->ItemLevel > best + 8)
+            entries.clear();
+        best = std::max(best, proto->ItemLevel);
+        if (std::find(entries.begin(), entries.end(), vendor) == entries.end())
             entries.push_back(vendor);
     }
 

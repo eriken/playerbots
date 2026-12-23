@@ -53,6 +53,10 @@ namespace ai
     public:
         RangedVendorsValue(PlayerbotAI* ai) : CalculatedValue<std::vector<int32>>(ai, "ranged vendors", 30) {}
         virtual std::vector<int32> Calculate() override;
+
+    private:
+        // And, for one that fights one-handed with nothing of use in the other hand, a shield.
+        std::vector<int32> ForShield();
     };
 
     // The vendors who sell the best arrows or bullets a bot can use and pay for, once it runs low, and the powder for Vanish.

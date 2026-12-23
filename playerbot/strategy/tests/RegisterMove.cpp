@@ -1031,6 +1031,25 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A warrior who fights one-handed with an orb in the other hand, in Orgrimmar where Sana sells shields (2026-12-23).
+    RegisterTest("warrior_goes_for_shield", {
+        needAlive,
+        "monitor has item 2445 > 0 => pass \"The warrior bought a Large Metal Shield after <time elapsed>\"",
+        "monitor has item 17188 > 0 => pass \"The warrior bought a Ringed Buckler after <time elapsed>\"",
+        "monitor has item 1202 > 0 => pass \"The warrior bought a Wall Shield after <time elapsed>\"",
+        "monitor time > 240 => fail \"The warrior bought no shield, it is at <current position>\"",
+        "require bot is level=17 class=warrior race=orc",
+        "equip 2028",
+        "take offhand",
+        "equip 15912",
+        "money 50000",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;1590;-4460;8;0",
+        "wait 10",
+        "nc +rpg",
+        "observe"
+    });
+
     // A rogue with Vanish and no Flash Powder, at the Crossroads where Hula'mahi sells it: it stocks up. Until 2026-12-22
     // bots needed none.
     RegisterTest("rogue_goes_for_flash_powder", {

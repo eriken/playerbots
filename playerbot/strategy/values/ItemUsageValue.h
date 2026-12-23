@@ -145,6 +145,10 @@ namespace ai
         // A book that teaches the bot's demon, and whether the one it has out can learn from it.
         static bool IsPetBook(ItemPrototype const* proto);
         static bool PetCanLearnFrom(ItemPrototype const* proto, Player* bot);
+        // Something to hold in the off-hand that gives this class nothing, where a shield or weapon could be.
+        static bool IsIdleOffhand(ItemPrototype const* proto, Player* bot);
+        // Fights one-handed with nothing of use in the other hand, and can carry a shield.
+        static bool WantsShield(Player* bot);
         static bool WantsFlashPowder(Player const* bot) { return bot->getClass() == CLASS_ROGUE && (bot->HasSpell(1856) || bot->HasSpell(1857)); }
         // Stacks of 200 arrows or bullets a bot likes to have with it.
         static uint32 AmmoStacksWanted(Player const* bot);
