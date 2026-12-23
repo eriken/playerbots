@@ -24,6 +24,12 @@ public:
 
         for (std::vector<std::string>::iterator i = auras.begin(); i != auras.end(); ++i)
         {
+            // Of use only around water: when either of them is in it.
+            if (*i == "unending breath" &&
+                (!unit->IsPlayer() || unit->HasAuraType(SPELL_AURA_WATER_BREATHING) || !unit->IsWithinDistInMap(ai->GetBot(), 28.0f) ||
+                    (!unit->IsInSwimmableWater() && !ai->GetBot()->IsInSwimmableWater())))
+                return false;
+
 #ifdef MANGOSBOT_ZERO
             // Ignore mana buff spells for non mana users
             if (*i == "arcane intellect" || *i == "arcane brilliance" || *i == "divine spirit" || *i == "prayer of spirit")

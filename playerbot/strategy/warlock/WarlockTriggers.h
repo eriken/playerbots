@@ -12,6 +12,23 @@ namespace ai
 		virtual bool IsActive() override;
 	};
 
+    // For itself in the water, and for others when either of them is.
+    class UnendingBreathTrigger : public BuffTrigger
+    {
+    public:
+        UnendingBreathTrigger(PlayerbotAI* ai) : BuffTrigger(ai, "unending breath", 3) {}
+        virtual bool IsActive() override
+        {
+            return bot->IsInSwimmableWater() && !bot->HasAuraType(SPELL_AURA_WATER_BREATHING) && BuffTrigger::IsActive();
+        }
+    };
+
+    class UnendingBreathOnPartyTrigger : public BuffOnPartyTrigger
+    {
+    public:
+        UnendingBreathOnPartyTrigger(PlayerbotAI* ai) : BuffOnPartyTrigger(ai, "unending breath", 3) {}
+    };
+
     class SpellstoneTrigger : public BuffTrigger
     {
     public:

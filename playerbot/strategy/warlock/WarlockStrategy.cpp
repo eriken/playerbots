@@ -248,6 +248,14 @@ void WarlockBuffStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& trigger
     triggers.push_back(new TriggerNode(
         "often",
         NextAction::array(0, new NextAction("apply oil", ACTION_NORMAL), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "unending breath",
+        NextAction::array(0, new NextAction("unending breath", ACTION_NORMAL + 1), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "unending breath on party",
+        NextAction::array(0, new NextAction("unending breath on party", ACTION_NORMAL), NULL)));
 }
 
 void WarlockBuffPvpStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)

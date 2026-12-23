@@ -28,6 +28,18 @@ namespace ai
 		CastFelArmorAction(PlayerbotAI* ai) : CastBuffSpellAction(ai, "fel armor") {}
 	};
 
+	class CastUnendingBreathAction : public CastBuffSpellAction
+	{
+	public:
+		CastUnendingBreathAction(PlayerbotAI* ai) : CastBuffSpellAction(ai, "unending breath") {}
+	};
+
+	class CastUnendingBreathOnPartyAction : public BuffOnPartyAction
+	{
+	public:
+		CastUnendingBreathOnPartyAction(PlayerbotAI* ai) : BuffOnPartyAction(ai, "unending breath") {}
+	};
+
     BEGIN_RANGED_SPELL_ACTION(CastShadowBoltAction, "shadow bolt")
     END_SPELL_ACTION()
 
