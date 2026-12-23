@@ -38,3 +38,21 @@ bool CanLootTrigger::IsActive()
 {
     return AI_VALUE(bool, "can loot");
 }
+
+bool QuestLootNearTrigger::IsActive()
+{
+    if (bot->IsInCombat() || AI_VALUE(bool, "has available loot") || !AI_VALUE(LootObject, "loot target").IsEmpty())
+        return false;
+
+    for (ObjectGuid const& guid : AI_VALUE(std::list<ObjectGuid>, "nearest game objects no los"))
+    {
+        if (!sObjectMgr.IsGameObjectForQuests(guid.GetEntry()))
+            continue;
+
+        GameObject* go = ai->GetGameObject(guid);
+        if (go && go->GetGoType() == GAMEOBJECT_TYPE_CHEST && bot->IsWithinDist(go, 10.0f) && LootObject(bot, guid).IsLootPossible(bot))
+            return true;
+    }
+
+    return false;
+}

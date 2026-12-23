@@ -1093,6 +1093,18 @@ void TestRegistry::RegisterMoveTests()
         });
     }
 
+    // Tetklack floated beside the box, on the right quest, and never opened it.
+    RegisterTest("loot_box_in_wreck", {
+        "monitor bot dead => fail \"The bot died, at <current position>\"",
+        "monitor has item 12192 > 0 => pass \"The bot has Mist Veil's Lockbox after <time elapsed>\"",
+        "monitor time > 25 => fail \"The bot has no lockbox, it is at <current position>\"",
+        "require bot is level=30 class=warrior race=gnome",
+        "accept quest 982",
+        "nc -bg,-rpg,-grind,-wander,-travel,-gather",
+        "teleport 1;7137.3;342.1;-41.9;2.2",
+        "observe"
+    });
+
     // Without having swum in: resurrected there, or after a restart of the server
     RegisterTest("breath_starts_in_wreck", {
         "monitor bot dead => fail \"The bot died, at <current position>\"",

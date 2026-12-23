@@ -21,6 +21,10 @@ void LootNonCombatStrategy::InitNonCombatTriggers(std::list<TriggerNode*> &trigg
     triggers.push_back(new TriggerNode(
         "often",
         NextAction::array(0, new NextAction("add all loot", 1.0f), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "quest loot near",
+        NextAction::array(0, new NextAction("add all loot", 5.5f), NULL)));
 }
 
 void GatherStrategy::InitNonCombatTriggers(std::list<TriggerNode*> &triggers)

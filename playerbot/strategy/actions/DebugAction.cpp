@@ -5616,6 +5616,15 @@ bool DebugAction::HandleWhy(Event& event, Player* requester, const std::string& 
            << " invalid-target=" << (invalidTarget ? "yes" : "no");
     ai->TellPlayerNoFacing(requester, combat.str());
 
+    LootObject loot = AI_VALUE(LootObject, "loot target");
+    std::ostringstream lootState;
+    lootState << "loot: target=" << (loot.IsEmpty() ? "none" : std::to_string(loot.guid.GetEntry()))
+              << " distance=" << AI_VALUE2(float, "distance", "loot target")
+              << " available=" << (AI_VALUE(bool, "has available loot") ? "yes" : "no")
+              << " can=" << (AI_VALUE(bool, "can loot") ? "yes" : "no")
+              << " given-up=" << AI_VALUE(LootObjectStack*, "available loot")->CountGivenUp();
+    ai->TellPlayerNoFacing(requester, lootState.str());
+
     if (bot->IsUnderwater())
     {
         Breath const& breath = ai->GetBreath();

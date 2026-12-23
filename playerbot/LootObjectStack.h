@@ -54,6 +54,7 @@ namespace ai
         bool Add(ObjectGuid guid);
         void Remove(ObjectGuid guid);
         void GiveUp(ObjectGuid guid); // Out of reach: not added again for five minutes
+        size_t CountGivenUp() const { return outOfReach.size(); }
         void Clear();
         bool CanLoot(float maxDistance);
         LootObject GetLoot(float maxDistance = 0);

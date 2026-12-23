@@ -27,4 +27,12 @@ namespace ai
 
         virtual bool IsActive() override;
     };
+
+    // Something a quest needs is right here. "often" looks around only every 25 seconds or so: a diver is out of breath by then.
+    class QuestLootNearTrigger : public Trigger
+    {
+    public:
+        QuestLootNearTrigger(PlayerbotAI* ai) : Trigger(ai, "quest loot near", 2) {}
+        virtual bool IsActive() override;
+    };
 }

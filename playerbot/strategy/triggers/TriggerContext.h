@@ -163,6 +163,7 @@ namespace ai
 
             creators["far from loot target"] = [](PlayerbotAI* ai) { return new FarFromCurrentLootTrigger(ai); };
             creators["can loot"] = [](PlayerbotAI* ai) { return new CanLootTrigger(ai); };
+            creators["quest loot near"] = [](PlayerbotAI* ai) { return new QuestLootNearTrigger(ai); };
             creators["swimming"] = [](PlayerbotAI* ai) { return new IsSwimmingTrigger(ai); };
             creators["target changed"] = [](PlayerbotAI* ai) { return new TargetChangedTrigger(ai); };
 
