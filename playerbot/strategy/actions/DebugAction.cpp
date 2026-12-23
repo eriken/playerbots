@@ -5616,6 +5616,22 @@ bool DebugAction::HandleWhy(Event& event, Player* requester, const std::string& 
            << " invalid-target=" << (invalidTarget ? "yes" : "no");
     ai->TellPlayerNoFacing(requester, combat.str());
 
+    if (bot->IsUnderwater())
+    {
+        Breath const& breath = ai->GetBreath();
+        WorldPosition next;
+        float distance = 0.0f;
+        const bool open = breath.FindAir(bot, next, distance);
+        std::ostringstream water;
+        water << "water: breath=" << bot->GetBreathLeft() / IN_MILLISECONDS << "/" << bot->GetBreath() / IN_MILLISECONDS << "s"
+              << " phase=" << (breath.phase == Breath::Phase::none ? "none" : breath.phase == Breath::Phase::air ? "air" : "fight")
+              << " way=" << (open ? "open" : "blocked") << " " << uint32(distance) << "y next=" << next.getX() << "," << next.getY() << "," << next.getZ()
+              << " trail=" << breath.trail.size() << " from=" << breath.trail.front().getX() << "," << breath.trail.front().getY() << "," << breath.trail.front().getZ()
+              << " last=" << breath.trail.back().getX() << "," << breath.trail.back().getY() << "," << breath.trail.back().getZ()
+              << " swims=" << (bot->IsSwimming() ? "yes" : "no") << " gen=" << int(bot->GetMotionMaster()->GetCurrentMovementGeneratorType());
+        ai->TellPlayerNoFacing(requester, water.str());
+    }
+
     // travel
     if (facts.hasTravel)
     {

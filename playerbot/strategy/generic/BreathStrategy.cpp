@@ -202,6 +202,24 @@ bool LeaveDeepSeaAction::Execute(Event& event)
     return true;
 }
 
+// MoveTo plans along the ground, also when told not to. In a wreck that leads nowhere, or on to where the bot was going.
+void SurfaceAction::SwimTo(WorldPosition const& there)
+{
+    if (!ai->CanMove())
+        return;
+
+    AI_VALUE(LastMovement&, "last movement").clear();
+    UpdateMovementState();
+    if (!bot->IsStandState())
+        bot->SetStandState(UNIT_STAND_STATE_STAND);
+    bot->GetMotionMaster()->Clear();
+#ifdef MANGOSBOT_ZERO
+    bot->GetMotionMaster()->MovePoint(there.getMapId(), there.getX(), there.getY(), there.getZ(), FORCED_MOVEMENT_RUN, false);
+#else
+    bot->GetMotionMaster()->MovePoint(there.getMapId(), Position(there.getX(), there.getY(), there.getZ(), 0.f), FORCED_MOVEMENT_RUN, 0.f, false);
+#endif
+}
+
 bool SurfaceAction::Execute(Event& event)
 {
     Breath& breath = ai->GetBreath();
@@ -239,7 +257,11 @@ bool SurfaceAction::Execute(Event& event)
                 ai->InterruptSpell();
 
             breath.movedAt = now;
-            MoveTo(next, false, false, straight, true);
+            breath.GoTo(next);
+            if (straight)
+                SwimTo(next);
+            else
+                MoveTo(next, false, false, true, true);
         }
 
         SetDuration(300);

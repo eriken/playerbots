@@ -1,20 +1,30 @@
 #include "playerbot/playerbot.h"
 #include "Breath.h"
 
+#include <queue>
+
 using namespace ai;
 
 void Breath::Track(Player* bot)
 {
     const WorldPosition here(bot);
     const uint32 now = WorldTimer::getMSTime();
-    if (!bot->IsUnderwater() || trail.empty() || trail.back().getMapId() != here.getMapId() || trail.back().distance(here) > 60.0f)
+    const auto cameFrom = [&](WorldPosition const& last)
+    {
+        const float way = last.distance(here);
+        return last.getMapId() == here.getMapId() && way < 60.0f && (way < 20.0f || here.IsInLineOfSight(last, 0.5f, UnitPhaseMask(bot)));
+    };
+    if (!bot->IsUnderwater() || trail.empty() || !cameFrom(trail.back()))
     {
         trail.assign(1, here);
         airAt = now;
+        // Not swum here: resurrected, or the server has restarted
+        knowsAir = !bot->IsUnderwater() || Explore(bot);
         return;
     }
 
-    if (trail.back().distance(here) < 4.0f)
+    // Going back it leaves no trail, see GoTo.
+    if (phase != Phase::none || trail.back().distance(here) < 4.0f)
         return;
 
     // Back where it has been before: leave out the round.
@@ -57,17 +67,91 @@ bool Breath::FindAir(Player* bot, WorldPosition& next, float& distance) const
     }
 
     // Out of a cave the way it came in.
-    for (size_t i = 0; i < trail.size(); ++i)
-        if (open(trail[i]))
+    if (trail.empty() || !knowsAir)
+        return false;
+
+    size_t i = 0;
+    while (i + 1 < trail.size() && !open(trail[i]))
+        ++i;
+
+    // There already, and around the corner nothing else is in sight: one further back, it did come from there.
+    while (i > 0 && trail[i].distance(here) < 2.0f)
+        --i;
+    if (trail[i].distance(here) < 2.0f)
+        return false;
+
+    next = trail[i];
+    distance = here.distance(next);
+    for (size_t j = i; j > 0; --j)
+        distance += trail[j].distance(trail[j - 1]);
+    return true;
+}
+
+bool Breath::Explore(Player* bot)
+{
+    const WorldPosition here(bot);
+    const float step = 3.0f;
+    const int reach = 10;                 // steps to each side
+    const int size = 2 * reach + 1;
+    const auto index = [&](int x, int y, int z) { return ((x + reach) * size + y + reach) * size + z + reach; };
+
+    // Breadth first over a grid around the bot, from one spot to the next in sight, to where nothing bars the way up
+    std::vector<int> from(size * size * size, -1);
+    std::queue<int> open;
+    from[index(0, 0, 0)] = index(0, 0, 0);
+    open.push(index(0, 0, 0));
+    const auto at = [&](int i)
+    {
+        return WorldPosition(here.getMapId(), here.getX() + (i / size / size - reach) * step, here.getY() + (i / size % size - reach) * step, here.getZ() + (i % size - reach) * step);
+    };
+
+    while (!open.empty())
+    {
+        const int i = open.front();
+        open.pop();
+        const WorldPosition spot = at(i);
+
+        WorldPosition top = spot;
+        if (top.setAtWaterSurface(bot) && spot.IsInLineOfSight(top, 0.5f, UnitPhaseMask(bot)))
         {
-            next = trail[i];
-            distance = here.distance(next);
-            for (size_t j = i; j > 0; --j)
-                distance += trail[j].distance(trail[j - 1]);
+            trail.assign(1, top);
+            for (int back = i; ; back = from[back])
+            {
+                trail.push_back(at(back));
+                if (from[back] == back)
+                    break;
+            }
             return true;
         }
 
+        const int x = i / size / size - reach, y = i / size % size - reach, z = i % size - reach;
+        for (auto const& [dx, dy, dz] : { std::array<int, 3>{ 0, 0, 1 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, -1 } })
+        {
+            if (std::abs(x + dx) > reach || std::abs(y + dy) > reach || std::abs(z + dz) > reach)
+                continue;
+            const int next = index(x + dx, y + dy, z + dz);
+            if (from[next] >= 0)
+                continue;
+            const WorldPosition there = at(next);
+            if (!there.isUnderWater() || there.getZ() < there.getTerrain()->GetHeightStatic(there.getX(), there.getY(), there.getZ(), false) ||
+                !spot.IsInLineOfSight(there, 0.5f, UnitPhaseMask(bot)))
+                continue;
+            from[next] = i;
+            open.push(next);
+        }
+    }
+
     return false;
+}
+
+void Breath::GoTo(WorldPosition const& next)
+{
+    for (size_t i = 0; i < trail.size(); ++i)
+        if (trail[i].distance(next) < 0.1f)
+        {
+            trail.resize(i + 1);
+            return;
+        }
 }
 
 bool Breath::FindShore(Player* bot, WorldPosition& shore)

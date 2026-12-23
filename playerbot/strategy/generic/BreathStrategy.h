@@ -57,5 +57,8 @@ namespace ai
         SurfaceAction(PlayerbotAI* ai) : MovementAction(ai, "surface") {}
         bool Execute(Event& event) override;
         bool isUseful() override { return true; }
+
+    private:
+        void SwimTo(WorldPosition const& there);
     };
 }

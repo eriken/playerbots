@@ -1073,6 +1073,37 @@ void TestRegistry::RegisterMoveTests()
         });
     }
 
+    // To Mist Veil's Lockbox, in a sunken ship full of murlocs off Darkshore, 42 yards down. Tetklack, a gnome, drowned there
+    // four times in an hour (2026-12-23): the decks bar the way up.
+    for (auto const& [name, who] : std::vector<std::pair<std::string, std::string>>{
+        { "breath_gnome_in_wreck", "class=warrior race=gnome" },
+        { "breath_human_in_wreck", "class=warrior race=human" } })
+    {
+        RegisterTest(name, {
+            "monitor has aura 131 => abort \"It can breathe there\"",
+            "monitor bot dead => fail \"The bot died, at <current position>\"",
+            "monitor value uint8 health::self target < 15 => fail \"The bot is drowning, at <current position>\"",
+            "monitor time > 280 => pass \"The bot lives, it is at <current position>\"",
+            "require bot is level=30 " + who,
+            "nc -bg,-rpg,-grind,-wander,-travel,-gather",
+            "teleport 1;7009;394;-0.9;0.5",
+            "wait 3",
+            "set destination 1;7134.3;345.9;-41;0",
+            "observe"
+        });
+    }
+
+    // Without having swum in: resurrected there, or after a restart of the server
+    RegisterTest("breath_starts_in_wreck", {
+        "monitor bot dead => fail \"The bot died, at <current position>\"",
+        "monitor value uint8 health::self target < 15 => fail \"The bot is drowning, at <current position>\"",
+        "monitor time > 100 => pass \"The bot lives, it is at <current position>\"",
+        "require bot is level=30 class=warrior race=gnome",
+        "nc -bg,-rpg,-grind,-wander,-travel,-gather",
+        "teleport 1;7133.5;345.5;-40.2;0.5",
+        "observe"
+    });
+
     // The covered bridge on the road to Brill, both ways. Natharo turned back on it and walked through the gully underneath,
     // among its undead (2026-12-22). The deck is at 34, the bottom of the gully at 25.
     for (auto const& [name, from, to] : std::vector<std::tuple<std::string, std::string, std::string>>{
