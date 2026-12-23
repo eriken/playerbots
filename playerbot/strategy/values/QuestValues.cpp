@@ -225,6 +225,15 @@ uint32 NeedQuestObjectiveValue::NeededGossipEventQuest(Player* bot, uint32 creat
 	return 0;
 }
 
+uint32 NeedQuestObjectiveValue::NeededGarmentsQuest(Player* bot, uint32 creatureEntry)
+{
+	static const std::map<uint32, uint32> guards = { { 12429, 5621 }, { 12423, 5624 }, { 12427, 5625 }, { 12430, 5648 }, { 12428, 5650 } };
+	auto guard = guards.find(creatureEntry);
+	if (guard == guards.end() || bot->GetQuestStatus(guard->second) != QUEST_STATUS_INCOMPLETE)
+		return 0;
+
+	return guard->second;
+}
 
 //What kind of a relation does this entry have with this quest.
 EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()

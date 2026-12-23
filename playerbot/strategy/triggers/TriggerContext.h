@@ -289,6 +289,7 @@ namespace ai
             creators["rpg duel"] = [](PlayerbotAI* ai) { return new RpgDuelTrigger(ai); };
             creators["rpg item"] = [](PlayerbotAI* ai) { return new RpgItemTrigger(ai); };
             creators["rpg gossip talk"] = [](PlayerbotAI* ai) { return new RpgGossipTalkTrigger(ai); };
+            creators["rpg garments quest"] = [](PlayerbotAI* ai) { return new RpgGarmentsQuestTrigger(ai); };
             creators["rpg gossip quest event"] = [](PlayerbotAI* ai) { return new RpgGossipQuestEventTrigger(ai); };
             creators["rpg bank deposit"] = [](PlayerbotAI* ai) { return new RpgBankDepositTrigger(ai); };
             creators["rpg bank withdraw"] = [](PlayerbotAI* ai) { return new RpgBankWithdrawTrigger(ai); };

@@ -68,6 +68,9 @@ bool PossibleRpgTargetsValue::AcceptUnit(Unit* unit)
     if (CanUseItemOn::HasQuestItemForEntry(bot->GetPlayerbotAI(), (int32)unit->GetEntry()))
         return true;
 
+    if (NeedQuestObjectiveValue::NeededGarmentsQuest(bot, unit->GetEntry()))
+        return true;
+
 	if (unit->HasFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_SPIRITHEALER))
 		return false;
 

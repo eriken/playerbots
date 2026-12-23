@@ -4,6 +4,7 @@
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/LootObjectStack.h"
+#include "playerbot/strategy/values/QuestValues.h"
 #include "playerbot/strategy/generic/KarazhanDungeonStrategies.h"
 
 using namespace ai;
@@ -61,7 +62,8 @@ ObjectGuid PartyMemberToHeal::Calculate()
     if (GuidPosition rpgTarget = AI_VALUE(GuidPosition, "rpg target"))
     {
         Unit* target = rpgTarget.GetCreature(bot->GetInstanceId());
-        if (target && sServerFacade.IsFriendlyTo(bot, target) && target->GetHealthPercent() < 100)
+        // The guard of a Garments quest gets its own heal, of the rank it wants.
+        if (target && sServerFacade.IsFriendlyTo(bot, target) && target->GetHealthPercent() < 100 && !NeedQuestObjectiveValue::NeededGarmentsQuest(bot, target->GetEntry()))
         {
             LootObject loot = AI_VALUE(LootObject, "loot target");
 

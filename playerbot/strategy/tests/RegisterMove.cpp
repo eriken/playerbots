@@ -668,6 +668,71 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Sentinel Shaya wants Lesser Heal rank 2 and Fortitude rank 1, also from a priest who knows better ones.
+    RegisterTest("quest_event_garments_5621", {
+        needAlive,
+        "monitor quest complete 5621 => pass \"The priest healed and blessed the guard after <time elapsed>\"",
+        "monitor time > 180 => fail \"The priest did not help the guard, it is at <current position>\"",
+        "require bot is level=13 class=priest race=night_elf",
+        "nc -bg,-travel",
+        "accept quest 5621",
+        "teleport 1;9690;912;1286;0",
+        "set rpg target npc 12429",
+        "observe"
+    });
+
+    // Guard Roberts wants Lesser Heal rank 2 and Fortitude rank 1, also from a priest who knows better ones.
+    RegisterTest("quest_event_garments_5624", {
+        needAlive,
+        "monitor quest complete 5624 => pass \"The priest healed and blessed the guard after <time elapsed>\"",
+        "monitor time > 180 => fail \"The priest did not help the guard, it is at <current position>\"",
+        "require bot is level=15 class=priest race=human",
+        "nc -bg,-travel",
+        "accept quest 5624",
+        "teleport 0;-9505;-120;60;0",
+        "set rpg target npc 12423",
+        "observe"
+    });
+
+    // Mountaineer Dolf wants Lesser Heal rank 2 and Fortitude rank 1, also from a priest who knows better ones.
+    RegisterTest("quest_event_garments_5625", {
+        needAlive,
+        "monitor quest complete 5625 => pass \"The priest healed and blessed the guard after <time elapsed>\"",
+        "monitor time > 180 => fail \"The priest did not help the guard, it is at <current position>\"",
+        "require bot is level=14 class=priest race=dwarf",
+        "nc -bg,-travel",
+        "accept quest 5625",
+        "teleport 0;-5655;-460;394.5;0",
+        "set rpg target npc 12427",
+        "observe"
+    });
+
+    // Grunt Kor'ja wants Lesser Heal rank 2 and Fortitude rank 1, also from a priest who knows better ones.
+    RegisterTest("quest_event_garments_5648", {
+        needAlive,
+        "monitor quest complete 5648 => pass \"The priest healed and blessed the guard after <time elapsed>\"",
+        "monitor time > 180 => fail \"The priest did not help the guard, it is at <current position>\"",
+        "require bot is level=16 class=priest race=troll",
+        "nc -bg,-travel",
+        "accept quest 5648",
+        "teleport 1;160;-4780;14;0",
+        "set rpg target npc 12430",
+        "observe"
+    });
+
+    // Deathguard Kel wants Lesser Heal rank 2 and Fortitude rank 1, also from a priest who knows better ones.
+    RegisterTest("quest_event_garments_5650", {
+        needAlive,
+        "monitor quest complete 5650 => pass \"The priest healed and blessed the guard after <time elapsed>\"",
+        "monitor time > 180 => fail \"The priest did not help the guard, it is at <current position>\"",
+        "require bot is level=11 class=priest race=undead",
+        "nc -bg,-travel",
+        "accept quest 5650",
+        "teleport 0;2425;350;34;0",
+        "set rpg target npc 12428",
+        "observe"
+    });
+
     // A druid with Great Bear Spirit and an ordinary quest open, in the Barrens: the class quest comes first, with
     // Teleport: Moonglade (taught by accepting Moonglade, 5922). Before 2026-12-21 a class quest after an ordinary one in the quest log was never chosen first.
     RegisterTest("quest_class_first_great_bear_spirit_5930", {

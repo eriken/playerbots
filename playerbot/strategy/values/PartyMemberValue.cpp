@@ -2,6 +2,7 @@
 #include "playerbot/playerbot.h"
 #include "PartyMemberValue.h"
 #include "playerbot/PlayerbotAIConfig.h"
+#include "playerbot/strategy/values/QuestValues.h"
 #include "playerbot/ServerFacade.h"
 #include "FreeMoveValues.h"
 #include "LastMovementValue.h"
@@ -131,6 +132,10 @@ Unit* PartyMemberValue::FindPartyMember(FindPlayerPredicate &predicate, bool ign
         if (GuidPosition rpgTarget = AI_VALUE(GuidPosition, "rpg target"))
         {
             Unit* target = rpgTarget.GetCreature(bot->GetInstanceId());
+
+            // Not the guard of a Garments quest: a higher Fortitude than the one it waits for keeps that one off for half an hour.
+            if (target && NeedQuestObjectiveValue::NeededGarmentsQuest(bot, target->GetEntry()))
+                return NULL;
 
             if (target && sServerFacade.IsFriendlyTo(bot, target) && predicate.Check(target) && CanFreeMoveValue::CanFreeMoveTo(ai, target))
                 return target;

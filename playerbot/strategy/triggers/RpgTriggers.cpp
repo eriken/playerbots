@@ -2,6 +2,7 @@
 #include "playerbot/playerbot.h"
 #include "playerbot/strategy/values/TrainerValues.h"
 #include "RpgTriggers.h"
+#include "playerbot/strategy/actions/RpgSubActions.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/strategy/actions/GuildCreateActions.h"
 #include "Social/SocialMgr.h"
@@ -969,6 +970,20 @@ bool RpgGossipQuestEventTrigger::IsActive()
     Creature* creature = guidP.GetCreature(bot->GetInstanceId());
 
     return creature && creature->isGossip();
+}
+
+bool RpgGarmentsQuestTrigger::IsActive()
+{
+    GuidPosition guidP(getGuidP());
+
+    if (!guidP.IsCreature() || !NeedQuestObjectiveValue::NeededGarmentsQuest(bot, guidP.GetEntry()))
+        return false;
+
+    Creature* guard = guidP.GetCreature(bot->GetInstanceId());
+    return guard && guard->IsAlive() && !guard->IsInCombat() &&
+        // Once healed: a stronger Fortitude from somebody else keeps ours off.
+        (guard->getStandState() == UNIT_STAND_STATE_KNEEL || !ai->HasAura("power word: fortitude", guard)) &&
+        bot->HasSpell(RpgGarmentsQuestAction::LESSER_HEAL_RANK_2) && bot->HasSpell(RpgGarmentsQuestAction::FORTITUDE_RANK_1);
 }
 
 bool RpgBankDepositTrigger::IsActive()

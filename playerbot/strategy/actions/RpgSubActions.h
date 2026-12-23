@@ -240,6 +240,21 @@ namespace ai
         virtual bool Execute(Event& event) override;
     };
 
+    // The priests' Garments quests: heal a wounded guard, then give it Fortitude. It only answers to these two ranks. Bots cast
+    // their highest, so from level 10 on they walked to the guard and away again for good (Sildane, 2026-12-23).
+    class RpgGarmentsQuestAction : public RpgSubAction
+    {
+    public:
+        static constexpr uint32 LESSER_HEAL_RANK_2 = 2052;
+        static constexpr uint32 FORTITUDE_RANK_1 = 1243;
+
+        RpgGarmentsQuestAction(PlayerbotAI* ai, std::string name = "rpg garments quest") : RpgSubAction(ai, name) {}
+
+        virtual std::string GetRpgActionName() const override { return "healing and blessing"; };
+
+        virtual bool Execute(Event& event) override;
+    };
+
     class RpgHomeBindAction : public RpgSubAction
     {
     public:

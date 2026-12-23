@@ -250,6 +250,8 @@ namespace ai
         static bool IsStartItemTarget(Player* bot, uint32 entry);
         // An event quest of the bot's that this creature's gossip completes, or 0.
         static uint32 NeededGossipEventQuest(Player* bot, uint32 creatureEntry);
+        // The priests' Garments quests: the quest for which this wounded guard still wants its Lesser Heal and Fortitude.
+        static uint32 NeededGarmentsQuest(Player* bot, uint32 creatureEntry);
         virtual bool Calculate() override;
     };
 

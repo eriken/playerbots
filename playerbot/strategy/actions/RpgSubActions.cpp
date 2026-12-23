@@ -295,6 +295,26 @@ bool RpgHealAction::Execute(Event& event)
     return retVal;
 }
 
+bool RpgGarmentsQuestAction::Execute(Event& event)
+{
+    Creature* guard = rpg->guidP().GetCreature(bot->GetInstanceId());
+    if (!guard)
+        return false;
+
+    rpg->BeforeExecute();
+
+    // It kneels until it is healed.
+    const uint32 spellId = guard->getStandState() == UNIT_STAND_STATE_KNEEL ? LESSER_HEAL_RANK_2 : FORTITUDE_RANK_1;
+    const bool cast = ai->CastSpell(spellId, guard);
+
+    // The first try often only turns or stands up. It stays until both are done, not one time in ten off to somebody else.
+    SET_AI_VALUE(std::string, "next rpg action", getName());
+    if (!cast)
+        SetDuration(sPlayerbotAIConfig.globalCoolDown);
+
+    return true;
+}
+
 bool RpgUseAction::isUseful()
 {
     GuidPosition guidP = rpg->guidP();

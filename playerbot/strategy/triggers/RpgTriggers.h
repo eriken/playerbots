@@ -281,6 +281,14 @@ namespace ai
         virtual bool IsActive() override;
     };
 
+    // This wounded guard is waiting for the priest's Lesser Heal and Power Word: Fortitude, for a Garments quest.
+    class RpgGarmentsQuestTrigger : public RpgTrigger
+    {
+    public:
+        RpgGarmentsQuestTrigger(PlayerbotAI* ai, std::string name = "rpg garments quest") : RpgTrigger(ai, name) {}
+        virtual bool IsActive() override;
+    };
+
     class RandomJumpTrigger : public Trigger
     {
     public:

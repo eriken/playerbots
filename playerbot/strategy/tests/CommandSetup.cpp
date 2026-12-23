@@ -539,7 +539,23 @@ TestResult CommandSetupRpgTarget::Execute(const std::string& params, Player* bot
         target = target.substr(std::string("rpg target ").length());
 
     GuidPosition loc;
-    if (!TestRegistry::ParseLocation(target, loc))
+    // "npc <entry>": the nearest one within 60 yards.
+    if (target.find("npc ") == 0)
+    {
+        const uint32 entry = std::atoi(target.c_str() + 4);
+        for (const ObjectGuid& guid : ai->GetAiObjectContext()->GetValue<std::list<ObjectGuid>>("nearest npcs")->Get())
+        {
+            Unit* unit = ai->GetUnit(guid);
+            if (unit && unit->GetEntry() == entry && bot->IsWithinDist(unit, 60.0f))
+            {
+                loc = GuidPosition(unit);
+                break;
+            }
+        }
+        if (!loc)
+            return TestResult::PENDING;
+    }
+    else if (!TestRegistry::ParseLocation(target, loc))
     {
         message = "Invalid rpg target: " + target;
         return TestResult::IMPOSSIBLE;
