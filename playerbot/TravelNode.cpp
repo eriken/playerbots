@@ -865,37 +865,40 @@ bool TravelPath::findRideNode(size_t from, size_t& index, bool leadingTransportO
 
 namespace
 {
+    // Up to where the bot may look for its place on the path: not beyond the next boat, flight, portal or teleport it has
+    // yet to take. Bots who meant to use their hearthstone in Darkshore headed for the nearest point they could walk to,
+    // the inn it leads to, and swam towards Teldrassil until they died (2026-12-23).
     size_t RideLimit(std::vector<PathNodePoint>& path, const WorldPosition& startPos)
     {
-        size_t board = path.size();
-
-        for (size_t i = 0; i < path.size(); i++)
+        for (size_t board = 0; board < path.size(); board++)
         {
-            if (path[i].type == PathNodeType::NODE_TRANSPORT && path[i].entry)
+            const PathNodeType ride = path[board].type;
+
+            if (path[board].isWalkable() || (ride == PathNodeType::NODE_TRANSPORT && !path[board].entry))
+                continue;
+
+            size_t exit = board;
+
+            while (exit + 1 < path.size() && path[exit + 1].type == ride)
+                exit++;
+
+            const WorldPosition& boardStop = path[board].point;
+            const WorldPosition& exitStop = path[exit].point;
+
+            if (boardStop.getMapId() != startPos.getMapId())
+                return path.size();
+
+            // Past it already
+            if (exitStop.getMapId() == startPos.getMapId() && exitStop.distance(startPos) < boardStop.distance(startPos))
             {
-                board = i;
-                break;
+                board = exit;
+                continue;
             }
+
+            return board + 1;
         }
 
-        if (board == path.size())
-            return path.size();
-
-        size_t exit = board;
-
-        while (exit + 1 < path.size() && path[exit + 1].type == PathNodeType::NODE_TRANSPORT)
-            exit++;
-
-        const WorldPosition& boardStop = path[board].point;
-        const WorldPosition& exitStop = path[exit].point;
-
-        if (boardStop.getMapId() != startPos.getMapId())
-            return path.size();
-
-        if (exitStop.getMapId() == startPos.getMapId() && exitStop.distance(startPos) < boardStop.distance(startPos))
-            return path.size();
-
-        return board + 1;
+        return path.size();
     }
 }
 
