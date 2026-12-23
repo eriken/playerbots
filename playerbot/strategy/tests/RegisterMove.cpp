@@ -1105,6 +1105,25 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The whole trip to either box of that quest, from the surface and back to it.
+    for (auto const& [name, item, from, box] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
+        { "loot_box_dive_mist_veil", "12192", "7120;330;-0.9", "7134.3;345.9;-41" },
+        { "loot_box_dive_silver_dawning", "12191", "7050;425;-0.9", "7075.8;437.3;-20.5" } })
+    {
+        RegisterTest(name, {
+            "monitor bot dead => fail \"The bot died, at <current position>\"",
+            "monitor has item " + item + " > 0 => pass \"The bot has the lockbox after <time elapsed>\"",
+            "monitor time > 200 => fail \"The bot has no lockbox, it is at <current position>\"",
+            "require bot is level=30 class=warrior race=gnome",
+            "accept quest 982",
+            "nc -bg,-rpg,-grind,-wander,-travel,-gather",
+            "teleport 1;" + from + ";0.5",
+            "wait 3",
+            "set destination 1;" + box + ";0",
+            "observe"
+        });
+    }
+
     // Without having swum in: resurrected there, or after a restart of the server
     RegisterTest("breath_starts_in_wreck", {
         "monitor bot dead => fail \"The bot died, at <current position>\"",
