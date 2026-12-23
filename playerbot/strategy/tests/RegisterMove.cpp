@@ -151,6 +151,25 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The road through Goldshire, with the guards in its middle: an orc goes around the town, a human through it.
+    for (auto const& [name, race, near, there] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
+        { "movement_around_enemy_town", "orc", "fail \"The orc walked into Goldshire after <time elapsed>\"", "pass \"The orc got past Goldshire after <time elapsed>\"" },
+        { "movement_through_own_town", "human", "pass \"The human took the road through Goldshire\"", "fail \"The human went around Goldshire\"" } })
+    {
+        RegisterTest(name, {
+            needAlive,
+            "monitor straight distance to 0;-9470;62;56.8;0 < 40 => " + near,
+            "monitor straight distance to 0;-9472.9;-268.7;58.3;0 < 25 => " + there,
+            "monitor time > 300 => fail \"The bot did not get there, it is at <current position>\"",
+            "require bot is level=30 class=warrior race=" + race,
+            "nc -bg,-rpg,-grind,-wander,-travel",
+            "teleport 0;-9495.6;457.1;52.3;0",
+            "wait 3",
+            "set destination 0;-9472.9;-268.7;58.3;0",
+            "observe"
+        });
+    }
+
     // From the entrance of Gnomeregan, 180 yards from its teleporter to Booty Bay, which takes only who carries a Goblin
     // Transponder. A bot without rode against it for good.
     RegisterTest("movement_not_by_gnomeregan_teleporter", {
