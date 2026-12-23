@@ -27,7 +27,7 @@ DemonologyWarlockStrategy::DemonologyWarlockStrategy(PlayerbotAI* ai) : WarlockS
 
 ai::NextAction** DemonologyWarlockStrategy::GetDefaultCombatActions()
 {
-    return NextAction::array(0, new NextAction("shadow bolt", ACTION_IDLE), NULL);
+    return NextAction::array(0, new NextAction("shadow bolt", ACTION_IDLE + 1), new NextAction("shoot", ACTION_IDLE), NULL);
 }
 
 void DemonologyWarlockStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)

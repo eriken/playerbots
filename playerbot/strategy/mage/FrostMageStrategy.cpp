@@ -9,7 +9,7 @@ using namespace ai;
 
 NextAction** FrostMageStrategy::GetDefaultCombatActions()
 {
-    return NextAction::array(0, new NextAction("frostbolt", ACTION_IDLE), NULL);
+    return NextAction::array(0, new NextAction("frostbolt", ACTION_IDLE + 1), new NextAction("shoot", ACTION_IDLE), NULL);
 }
 
 void FrostMageStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)

@@ -25,7 +25,7 @@ ShadowPriestStrategy::ShadowPriestStrategy(PlayerbotAI* ai) : PriestStrategy(ai)
 
 NextAction** ShadowPriestStrategy::GetDefaultCombatActions()
 {
-    return NextAction::array(0, new NextAction("mind flay", ACTION_IDLE), NULL);
+    return NextAction::array(0, new NextAction("mind flay", ACTION_IDLE + 1), new NextAction("shoot", ACTION_IDLE), NULL);
 }
 
 void ShadowPriestStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)

@@ -603,6 +603,10 @@ void PriestOffdpsStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
     triggers.push_back(new TriggerNode(
         "no mana",
         NextAction::array(0, new NextAction("shoot", ACTION_NORMAL), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "very often",
+        NextAction::array(0, new NextAction("shoot", ACTION_IDLE), NULL)));
 }
 
 void PriestOffdpsStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)

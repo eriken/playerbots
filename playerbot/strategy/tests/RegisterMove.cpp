@@ -1706,6 +1706,23 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Between Mind Blasts, before Mind Flay at level 20, a shadow priest stood there and waited. Shadow Word: Pain once is
+    // enough: its 18 seconds are longer than the test.
+    RegisterTest("shadow_priest_uses_wand", {
+        needAlive,
+        "monitor action spam shoot > 1 => pass \"The priest used its wand after <time elapsed>\"",
+        "monitor time > 60 => fail \"The priest did not use its wand\"",
+        "require bot is level=14 class=priest race=undead",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "co +shadow,+shadow pve,-holy,-holy pve,-discipline,-discipline pve,-offdps,-offdps pve",
+        "equip 5212",
+        "teleport 1;-6360;-3960;-58.5;0",
+        "wait 3",
+        "spawn mob 480 dist=20 level=16 aggro",
+        "observe"
+    });
+
+
     // The refill came within a second or so: none in a minute, and the hunter fights on in melee, here without a pet.
     RegisterTest("hunter_without_arrows_fights_on", {
         needAlive,
