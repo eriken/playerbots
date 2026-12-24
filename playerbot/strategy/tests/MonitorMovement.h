@@ -84,6 +84,14 @@ namespace ai
         std::string GetName() const override { return "in flight"; }
     };
 
+    // "totem in combat", "totem out of combat": a totem of its own stands while the bot is in combat, or hasn't been for 10 s.
+    class MonitorMovementTotem : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "totem"; }
+    };
+
     // "npc hostile <entry>": the bot expects creatures of that kind to be hostile, without seeing one.
     class MonitorMovementNpcHostile : public TestMonitor
     {

@@ -52,6 +52,22 @@ namespace ai
         }
     };
 
+    // Totems stay where they are put. A bot's combat engine starts when it picks a target, which may be a long walk away: wait
+    // until the bot, or somebody it fights beside, is in combat.
+    inline bool IsFightOn(Player* bot)
+    {
+        if (bot->IsInCombat())
+            return true;
+
+        if (Group* group = bot->GetGroup())
+            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+                if (Player* member = ref->getSource())
+                    if (member != bot && member->IsInCombat() && member->IsInMap(bot) && member->IsWithinDist(bot, 40.0f))
+                        return true;
+
+        return false;
+    }
+
     class TotemsAreNotSummonedTrigger : public Trigger 
     {
     public:
@@ -59,7 +75,7 @@ namespace ai
 
         virtual bool IsActive() override
         {
-            return !AI_VALUE(bool, "have any totem");
+            return IsFightOn(bot) && !AI_VALUE(bool, "have any totem");
         }
     };
 
@@ -80,10 +96,13 @@ namespace ai
     class FireTotemTrigger : public Trigger 
     {
     public:
-        FireTotemTrigger(PlayerbotAI* ai, bool inMovement = true) : Trigger(ai, "trigger spec appropriate fire totem", 5), inMovement(inMovement) {}
+        FireTotemTrigger(PlayerbotAI* ai, bool inMovement = true) : Trigger(ai, "trigger spec appropriate fire totem", 2), inMovement(inMovement) {}
 
         virtual bool IsActive() override
         {
+            if (!IsFightOn(bot))
+                return false;
+
             if (!inMovement && bot->IsMoving() && bot->GetMotionMaster() && bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != IDLE_MOTION_TYPE)
             {
                 return false;
@@ -130,6 +149,9 @@ namespace ai
         FireTotemAoeTrigger(PlayerbotAI* ai) : Trigger(ai, "trigger spec appropriate fire totem aoe", 2) {}
         virtual bool IsActive() override
         {
+            if (!IsFightOn(bot))
+                return false;
+
             return AI_VALUE(uint8, "attackers count") >= 3 &&
                 !AI_VALUE2(bool, "has totem", "searing totem") &&
                 !AI_VALUE2(bool, "has totem", "magma totem") &&
@@ -143,10 +165,13 @@ namespace ai
     class EarthTotemTrigger : public Trigger 
     {
     public:
-        EarthTotemTrigger(PlayerbotAI* ai, bool inMovement = true) : Trigger(ai, "trigger spec appropriate earth totem", 5), inMovement(inMovement) {}
+        EarthTotemTrigger(PlayerbotAI* ai, bool inMovement = true) : Trigger(ai, "trigger spec appropriate earth totem", 2), inMovement(inMovement) {}
 
         virtual bool IsActive() override
         {
+            if (!IsFightOn(bot))
+                return false;
+
             if (!inMovement && bot->IsMoving() && bot->GetMotionMaster() && bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != IDLE_MOTION_TYPE)
             {
                 return false;
@@ -190,10 +215,13 @@ namespace ai
     class AirTotemTrigger : public Trigger 
     {
     public:
-        AirTotemTrigger(PlayerbotAI* ai, bool inMovement = true) : Trigger(ai, "trigger spec appropriate air totem", 5), inMovement(inMovement) {}
+        AirTotemTrigger(PlayerbotAI* ai, bool inMovement = true) : Trigger(ai, "trigger spec appropriate air totem", 2), inMovement(inMovement) {}
 
         virtual bool IsActive() override
         {
+            if (!IsFightOn(bot))
+                return false;
+
             if (!inMovement && bot->IsMoving() && bot->GetMotionMaster() && bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != IDLE_MOTION_TYPE)
             {
                 return false;
@@ -247,10 +275,13 @@ namespace ai
     class WaterTotemTrigger : public Trigger 
     {
     public:
-        WaterTotemTrigger(PlayerbotAI* ai, bool inMovement = true) : Trigger(ai, "trigger spec appropriate water totem", 5), inMovement(inMovement) {}
+        WaterTotemTrigger(PlayerbotAI* ai, bool inMovement = true) : Trigger(ai, "trigger spec appropriate water totem", 2), inMovement(inMovement) {}
 
         virtual bool IsActive() override
         {
+            if (!IsFightOn(bot))
+                return false;
+
             if (!inMovement && bot->IsMoving() && bot->GetMotionMaster() && bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != IDLE_MOTION_TYPE)
             {
                 return false;

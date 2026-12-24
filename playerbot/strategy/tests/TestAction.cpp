@@ -140,6 +140,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorMovementNpcHostile>());
     monitors.push_back(std::make_unique<MonitorMovementKnowsFlight>());
     monitors.push_back(std::make_unique<MonitorMovementInFlight>());
+    monitors.push_back(std::make_unique<MonitorMovementTotem>());
     monitors.push_back(std::make_unique<MonitorMovementUnderWater>());
     monitors.push_back(std::make_unique<MonitorMovementFatigueLeft>());
     monitors.push_back(std::make_unique<MonitorMovementCanNotReachNodes>());

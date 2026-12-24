@@ -332,6 +332,27 @@ bool MonitorMovementInFlight::IsConditionMet(const std::string& monitorStr, Play
     return bot->IsTaxiFlying();
 }
 
+bool MonitorMovementTotem::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    if (!bot->IsInWorld())
+        return false;
+
+    const uint32 now = WorldTimer::getMSTime();
+    if (bot->IsInCombat())
+        ctx.foughtAt = now;
+
+    // The mob may die just as a totem goes down.
+    const bool outOfCombat = monitorStr.find("out of") != std::string::npos;
+    if (outOfCombat ? ctx.foughtAt && WorldTimer::getMSTimeDiff(ctx.foughtAt, now) < 10 * IN_MILLISECONDS : !bot->IsInCombat())
+        return false;
+
+    for (uint8 slot = 0; slot < MAX_TOTEM_SLOT; ++slot)
+        if (bot->GetTotemGuid(TotemSlot(slot)))
+            return true;
+
+    return false;
+}
+
 bool MonitorMovementNpcHostile::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     return bot->IsInWorld() && GuidPosition(HIGHGUID_UNIT, uint32(atoi(monitorStr.c_str()))).IsHostileTo(bot);

@@ -153,6 +153,25 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Totems when the fight is on, not when the target is chosen: they were out of reach once the shaman stood before it, and
+    // were bought twice (2026-12-24).
+    for (auto const& [spec, place] : std::vector<std::pair<std::string, std::string>>{ { "restoration", "172;-4700;19" }, { "enhancement", "-600;-2550;92" } })
+        RegisterTest("fight_shaman_totems_" + spec, {
+            needAlive,
+            "monitor totem out of combat => fail \"Totems before the fight, after <time elapsed>\"",
+            "monitor totem in combat => pass \"Totems in the fight, after <time elapsed>\"",
+            "monitor time > 150 => fail \"No totems\"",
+            "require bot is level=20 class=shaman race=orc",
+            "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,+" + spec,
+            "co +" + std::string(spec == "restoration" ? "elemental" : spec), // Healers on their own fight as elemental
+            "teleport 1;" + place + ";0", // Each its own: they kill each other's boar
+            "wait 3",
+            "spawn mob 3099 dist=35 level=20",
+            "wait 5",
+            "nc +grind",
+            "observe"
+        });
+
     // The last step of Call of Fire, done but for the way to Kranal Fiss, 350 yards off, with other quests in the log.
     RegisterTest("quest_shaman_hands_in_call_of_fire_1527", {
         needAlive,
