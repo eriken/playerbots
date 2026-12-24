@@ -175,6 +175,34 @@ TestResult RequireTripSafeEnough::Execute(const std::string& params, Player* bot
     return danger > TripDanger::TOO_MUCH ? TestResult::FAIL : TestResult::PASS;
 }
 
+TestResult RequireStartsInOwnValley::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    struct Place { const char* name; WorldPosition position; bool town; };
+    const Place places[] = {
+        { "Ayanna Everstride in Aldrassil", { 1, 10458, 828, 1381 }, false }, { "Conservator Ilthalaine", { 1, 10329, 826, 1326 }, false },
+        { "Rwag in the Den", { 1, -589, -4145, 41 }, false }, { "Gornek in the Den", { 1, -600, -4186, 41 }, false },
+        { "Thran Khorman in Anvilmar", { 0, -6085, 382, 395 }, false }, { "Khelden Bremen in Northshire", { 0, -8852, -188, 89 }, false },
+        { "Dannal Stern in Deathknell", { 0, 1862, 1556, 94 }, false }, { "Lanka Farshot in Camp Narache", { 1, -2865, -226, 54 }, false },
+        { "Dazalar in Dolanaar", { 1, 9812, 929, 1308 }, true }, { "Kaplak in Razor Hill", { 1, 268, -4711, 17 }, true },
+        { "Magis Sparkmantle in Kharanos", { 0, -5587, -537, 404 }, true }, { "Keryn Sylvius in Goldshire", { 0, -9466, 13, 57 }, true } };
+
+    const uint8 level = bot->GetLevel();
+    std::string wrong;
+    for (const Place& place : places)
+        for (const uint8 as : { 1, 2, 3 })
+        {
+            bot->SetUInt32Value(UNIT_FIELD_LEVEL, as);
+            const PlayerTravelInfo info(bot);
+            if (TravelMgr::IsLocationLevelValid(place.position, info, true) != (!place.town || as == 3))
+                wrong += std::string(wrong.empty() ? "" : ", ") + place.name + " at level " + std::to_string(as) + " (area " + std::to_string(place.position.GetArea() ? place.position.GetArea()->ID : 0) + " of level " + std::to_string(place.position.getAreaLevel()) + ")";
+        }
+    bot->SetUInt32Value(UNIT_FIELD_LEVEL, level);
+
+    message = wrong.empty() ? "New characters stay where they begin until level 3" : "Wrong for " + wrong;
+    return wrong.empty() ? TestResult::PASS : TestResult::FAIL;
+}
+
 TestResult RequireGoalPutOff::Execute(const std::string& params, Player* bot,
             PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

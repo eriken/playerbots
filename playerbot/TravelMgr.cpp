@@ -2970,7 +2970,9 @@ uint32 TravelMgr::EffectiveLevel(const PlayerTravelInfo& info, bool service)
         botLevel -= (2 + info.GetUint32Value("death count"));
     }
 
-    return std::max(botLevel, 6);
+    // At least 6, so that a weakened bot still finds something, but not for one that starts out: at level 1 the valley it
+    // begins in (4 at most) and not the next town, where new bots went and died, some six times in an hour (2026-12-24).
+    return std::max(botLevel, std::clamp(int32(info.GetLevel()) + 2, 4, 6));
 }
 
 bool TravelMgr::IsLocationLevelValid(const WorldPosition& position, const PlayerTravelInfo& info, bool service)
@@ -2985,6 +2987,15 @@ bool TravelMgr::IsLocationLevelValid(const WorldPosition& position, const Player
         return false;
 
     uint32 areaLevel = position.getAreaLevel();
+
+    // Many areas have no level in the dbc file, and one without creatures to fight gets its zone's: 7 for Aldrassil, 8 for the Den.
+    // So the trainers and quest givers of new characters were out of bounds for them, as were those in the inn of Kharanos up to
+    // level 7. What lies outside tells better. Only for the first zones: elsewhere a zone's level does no such harm.
+    if (areaLevel > botLevel && areaLevel <= 10 && position.isOverworld())
+        if (AreaTableEntry const* area = position.GetArea(); area && !area->area_level)
+            for (const auto& [x, y] : { std::pair(75.0f, 0.0f), std::pair(-75.0f, 0.0f), std::pair(0.0f, 75.0f), std::pair(0.0f, -75.0f) })
+                if (const int32 outside = WorldPosition(position.getMapId(), position.getX() + x, position.getY() + y, position.getZ()).getAreaLevel(); outside > 0)
+                    areaLevel = std::min(areaLevel, uint32(outside));
 
     if (!position.isOverworld() && !canFightElite)
         areaLevel += 10;

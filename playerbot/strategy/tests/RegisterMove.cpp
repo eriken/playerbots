@@ -259,6 +259,18 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // New bots of level 1 went to the trainers of Dolanaar and Razor Hill, and died on the way (2026-12-24).
+    RegisterTest("travel_new_bot_stays_in_valley", {
+        gmInvisible,
+        "monitor time > 5 => pass \"New characters stay where they begin until level 3\"",
+        "require bot is level=5 class=hunter race=night_elf",
+        "nc -bg,-travel,-rpg,-grind",
+        "wait 3",
+        "require starts in own valley",
+        "observe",
+        gmVisible
+    });
+
     // Imeeck died 12 times in six hours at Lucius's Lockbox in Redridge (2026-12-24). Here it is the murlocs of Westfall.
     RegisterTest("travel_leaves_deadly_goal_for_later", {
         gmInvisible,

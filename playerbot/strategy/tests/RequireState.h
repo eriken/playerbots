@@ -55,6 +55,15 @@ namespace ai
         std::string GetName() const override { return "require goal put off"; }
     };
 
+    // "require starts in own valley": at level 1 the trainers where new characters begin are in bounds and those of the next town are not
+    class RequireStartsInOwnValley : public TestRequire
+    {
+    public:
+        virtual TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "require starts in own valley"; }
+    };
+
     // "require graveyard near body": a dead bot gets up at the graveyard nearest its body, wherever it was going
     class RequireGraveyardNearBody : public TestRequire
     {
