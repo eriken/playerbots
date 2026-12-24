@@ -1234,7 +1234,14 @@ bool TravelPath::UpcommingSpecialMovement(WorldPosition startPos, float maxDist,
     //Teleport to end of transport.
     if (TransportMode(ai) == 2 && nextP->type == PathNodeType::NODE_TRANSPORT)
     {
-        if (prevP->point.sqDistance2d(startPos) > INTERACTION_DISTANCE * INTERACTION_DISTANCE) //Can we teleport or do we need to walk first?
+        // The way from the landing to the stop (entry 0) is part of the ride and needn't be walkable: at the Undercity's lifts it
+        // leads through the door, and bots stood on the landing, 16 yards short, for good (Ishko, 2026-12-24).
+        auto landing = prevP;
+        while (landing != fullPath.begin() && landing->type == PathNodeType::NODE_TRANSPORT && !landing->entry && std::prev(landing)->type == PathNodeType::NODE_TRANSPORT && !std::prev(landing)->entry)
+            landing--;
+
+        const float reach = INTERACTION_DISTANCE * INTERACTION_DISTANCE;
+        if (prevP->point.sqDistance2d(startPos) > reach && landing->point.sqDistance2d(startPos) > reach) //Can we teleport or do we need to walk first?
             return false; //Walk to startP (last non transport point)
 
         for (auto p = startP + 1; p != fullPath.end(); p++) //Move along the transport path to the end of the boat ride. 

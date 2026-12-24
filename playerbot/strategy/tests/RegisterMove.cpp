@@ -2328,6 +2328,26 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The three lifts of the Undercity (Undervator 20655, 20652 and 20649), which the generator below passes over. Ishko, a world
+    // bot, was seen stuck at one of them (2026-12-24).
+    const std::vector<std::vector<std::string>> undercityLifts = {
+        { "west", "0;1566;241;55.7;0", "0;1523;241;-42.5;0" },
+        { "south", "0;1595;215;57.6;0", "0;1595;168;-42.5;0" },
+        { "north", "0;1596;270;55.9;0", "0;1596;313;-42.5;0" }
+    };
+    for (auto const& lift : undercityLifts)
+        for (bool down : { true, false })
+            RegisterTest("movement_undercity_" + lift[0] + "_lift_" + (down ? "down" : "up"), {
+                needAlive,
+                "monitor distance to " + std::string(down ? "0;1635.0;223.0;-43.0;0" : "0;1642.0;239.0;62.6;0") + " < 10 => pass \"The bot got there after <time elapsed>\"",
+                "monitor time > 300 => fail \"The bot did not take the lift, it is at <current position>\"",
+                "require bot is level=16 class=warrior race=undead",
+                "nc -rpg,-grind,-wander",
+                "teleport " + (down ? lift[1] : lift[2]),
+                "set destination " + std::string(down ? "0;1635.0;223.0;-43.0;0" : "0;1642.0;239.0;62.6;0"),
+                "observe"
+            });
+
     // Down the ramp to the rogue trainers under Darnassus' Cenarion Enclave, and back up. The navigation mesh was cut on the
     // ramp, so no route led to the trainers: Kittleblezz, a world bot, gave up on the way on 2026-12-22. Tile 27,13
     // has its own step height for this in mangos-classic's contrib/extractor_scripts/config.json. Without it bots going
