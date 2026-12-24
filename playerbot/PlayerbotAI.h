@@ -770,6 +770,15 @@ public:
     void OnCombatStarted();
     void OnCombatEnded();
     void OnDeath();
+    // What a ghost has made up its mind to, for this death. Asked anew every few seconds, ghosts ran almost to the body and
+    // back to the spirit healer (Hamerico, 2026-12-24). It is the body or the graveyard nearest the body, nothing else.
+    struct GhostPlan
+    {
+        bool toHealer = false;
+        WorldPosition spot; // Where to get up near the body
+        time_t noWaySince = 0;
+    };
+    GhostPlan ghostPlan;
     ai::DeadlyGoals deadlyGoals; // Where it keeps dying, to stay away from for a while
     void OnResurrected();
     void LogKillEvents();

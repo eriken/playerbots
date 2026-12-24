@@ -1302,6 +1302,7 @@ void PlayerbotAI::OnDeath()
         SET_AI_VALUE(ObjectGuid, "attack target", ObjectGuid());
         SET_AI_VALUE(LootObject, "loot target", LootObject());
         SET_AI_VALUE(time_t, "combat start time", 0);
+        ghostPlan = GhostPlan();
         SET_AI_VALUE2(bool, "manual bool", "enemies near corpse", false);
         SET_AI_VALUE2(bool, "manual bool", "enemies near graveyard", false);
         ChangeEngine(BotState::BOT_STATE_DEAD);

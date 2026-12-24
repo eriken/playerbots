@@ -49,6 +49,7 @@ TestAction::TestAction(PlayerbotAI* ai, std::string name)
     commands.push_back(std::make_unique<RequireTripTooDangerous>());
     commands.push_back(std::make_unique<RequireTripSafeEnough>());
     commands.push_back(std::make_unique<RequireGoalPutOff>());
+    commands.push_back(std::make_unique<RequireGraveyardNearBody>());
     commands.push_back(std::make_unique<CleanupParty>());
     TestRegistry::GetAvailableTests();
 }

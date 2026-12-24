@@ -140,9 +140,16 @@ bool FindCorpseAction::Execute(Event& event)
         }
         else
         {
+            // The same spot until the ghost has been there and creatures still stand too near.
+            WorldPosition& spot = ai->ghostPlan.spot;
+            if (spot && spot.getMapId() == corpsePos.getMapId() && botPos.distance(spot) > 5.0f)
+                moveToPos = spot;
+            else
+                spot = WorldPosition();
+
             FleeManager manager(bot, reclaimDist, 0.0, urand(0, 1), moveToPos);
 
-            if (manager.isUseful())
+            if (!spot && manager.isUseful())
             {
                 float rx, ry, rz;
                 if (manager.CalculateDestination(&rx, &ry, &rz))
@@ -165,6 +172,7 @@ bool FindCorpseAction::Execute(Event& event)
                     }
                     moveToPos = corpsePos;
                 }
+                spot = moveToPos;
             }
         }
     }
@@ -210,9 +218,20 @@ bool FindCorpseAction::Execute(Event& event)
 
             moved = MoveTo(moveToPos.getMapId(), moveToPos.getX(), moveToPos.getY(), moveToPos.getZ(), false, false);
 
-            if (!moved && !ai->HasActivePlayerMaster()) //We could not move to coprse. Try spirithealer instead.
+            //We could not move to the corpse. Try the spirit healer instead, but not for a single failed step.
+            time_t& noWaySince = ai->ghostPlan.noWaySince;
+            if (moved)
+                noWaySince = 0;
+            else
             {
-                moved = ai->DoSpecificAction("spirit healer", Event(), true);
+                ai->ghostPlan.spot = WorldPosition();
+                if (!noWaySince)
+                    noWaySince = time(nullptr);
+                else if (time(nullptr) - noWaySince > 20 && !ai->HasActivePlayerMaster())
+                {
+                    ai->ghostPlan.toHealer = true;
+                    moved = ai->DoSpecificAction("spirit healer", Event(), true);
+                }
             }
         }
     }

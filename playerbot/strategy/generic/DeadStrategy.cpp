@@ -15,10 +15,6 @@ void DeadStrategy::InitDeadTriggers(std::list<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("auto release", relevance), NULL)));
 
     triggers.push_back(new TriggerNode(
-        "val::gt32::{death count," + std::to_string(DeadValueConstants::DEATH_COUNT_BEFORE_EVAC) + "}",
-        NextAction::array(0, new NextAction("repop", relevance + 4.0f), NULL)));
-
-    triggers.push_back(new TriggerNode(
         "very often",
         NextAction::array(0, new NextAction("self resurrect", relevance + 3.0f), NULL)));
 
@@ -43,9 +39,9 @@ void DeadStrategy::InitDeadTriggers(std::list<TriggerNode*>& triggers)
 
     triggers.push_back(new TriggerNode(
         "falling far",
-        NextAction::array(0, new NextAction("repop", relevance+1), NULL)));
+        NextAction::array(0, new NextAction("ghost to graveyard", relevance + 4.0f), NULL)));
 
     triggers.push_back(new TriggerNode(
         "move long stuck",
-        NextAction::array(0, new NextAction("repop", relevance+1), NULL)));
+        NextAction::array(0, new NextAction("ghost to graveyard", relevance + 4.0f), NULL)));
 }

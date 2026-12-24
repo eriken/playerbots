@@ -199,6 +199,21 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Riho died in Stranglethorn on the way to Westfall, and got up in Westfall (2026-12-24).
+    RegisterTest("dead_gets_up_near_the_body", {
+        gmInvisible,
+        "monitor time > 5 => pass \"The bot gets up near its body, not near where it was going\"",
+        "require bot is level=24 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 0;-12179;105;18;0",
+        "set destination 0;-10550;2050;5;0",
+        "ghost 0;-12000;-100;30;0",
+        "wait 2",
+        "require graveyard near body",
+        "observe",
+        gmVisible
+    });
+
     // Imeeck died 12 times in six hours at Lucius's Lockbox in Redridge (2026-12-24). Here it is the murlocs of Westfall.
     RegisterTest("travel_leaves_deadly_goal_for_later", {
         gmInvisible,

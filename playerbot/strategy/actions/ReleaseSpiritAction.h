@@ -156,6 +156,31 @@ namespace ai
         time_t lastWaitCheck = 0;
     };
 
+    // A ghost that is stuck or falling: back to the graveyard, to get up at the spirit healer there.
+    class GhostToGraveyardAction : public SpiritHealerAction
+    {
+    public:
+        GhostToGraveyardAction(PlayerbotAI* ai, std::string name = "ghost to graveyard") : SpiritHealerAction(ai, name) {}
+
+        virtual bool Execute(Event& event) override
+        {
+            GuidPosition grave = AI_VALUE(GuidPosition, "best graveyard");
+            if (!grave)
+                return false;
+
+            ai->ghostPlan.toHealer = true;
+
+            if (grave.fDist(bot) < sPlayerbotAIConfig.sightDistance)
+                return SpiritHealerAction::Execute(event);
+
+            bot->GetMotionMaster()->Clear();
+            PlayerbotAI::TeleportSafe(bot, grave.getMapId(), grave.getX(), grave.getY(), grave.getZ(), 0);
+            return true;
+        }
+
+        virtual bool isUseful() override { return SpiritHealerAction::isUseful() && !ai->HasActivePlayerMaster(); }
+    };
+
     class RepopAction : public SpiritHealerAction 
     {
     public:

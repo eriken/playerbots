@@ -16,24 +16,10 @@ GuidPosition GraveyardValue::Calculate()
             refPosition = ai->GetGroupMaster();
         }
     }
-    else if (getQualifier() == "travel")
+    else if (getQualifier() == "corpse")
     {
-        auto travelTarget = AI_VALUE(TravelTarget*, "travel target");
-
-        // Without a destination this is 0,0 in the Eastern Kingdoms: ghosts from all over that continent ran to Southshore
-        // and Tarren Mill (2026-12-23).
-        if (travelTarget && travelTarget->GetPosition() && *travelTarget->GetPosition() && travelTarget->GetPosition()->getMapId() == bot->GetMapId())
-        {
-            refPosition = *travelTarget->GetPosition();
-        }
-    }
-    else if (getQualifier() == "another closest appropriate")
-    {
-        //just get ANOTHER nearest appropriate for level (neutral or same team zone)
-        if (auto anotherAppropriate = GetAnotherAppropriateClosestGraveyard())
-        {
-            return GuidPosition(0, anotherAppropriate);
-        }
+        if (Corpse* corpse = bot->GetCorpse())
+            refPosition = corpse;
     }
 
     WorldSafeLocsEntry const* ClosestGrave = bot->GetMap()->GetGraveyardManager().GetClosestGraveYard(
@@ -59,157 +45,41 @@ GuidPosition GraveyardValue::Calculate()
     return GuidPosition(0, ClosestGrave);
 }
 
-WorldSafeLocsEntry const* GraveyardValue::GetAnotherAppropriateClosestGraveyard() const
-{
-    // near
-    float distNear = std::numeric_limits<float>::max();
-    WorldSafeLocsEntry const* entryNear = nullptr;
-
-    // far
-    WorldSafeLocsEntry const* entryFar = nullptr;
-
-    Corpse* corpse = bot->GetCorpse();
-    if (!corpse || !corpse->IsPositionValid())
-        return nullptr;
-
-    uint32 botMapId = corpse->GetMapId();
-    // A corpse can outlive the instance Map object it was originally attached
-    // to.  WorldObject::GetZoneId() dereferences that Map pointer, so using it
-    // here can access a destroyed instance while a ghost is being updated in a
-    // newer instance.  Resolve the stored corpse coordinates through the
-    // terrain manager instead.
-    uint32 botZoneId = sTerrainMgr.GetZoneId(
-        botMapId,
-        corpse->GetPositionX(),
-        corpse->GetPositionY(),
-        corpse->GetPositionZ());
-
-    for (auto mapValues : sWorld.GetGraveyardManager().GetGraveyardMap())
-    {
-        uint32 locId = mapValues.first;
-        GraveYardData const& graveyardData = mapValues.second;
-
-        //skip non-neutral or hostile graveyards
-        if (graveyardData.team != bot->GetTeam() && graveyardData.team != TEAM_BOTH_ALLOWED)
-            continue;
-
-        WorldSafeLocsEntry const* graveyardCoreEntry = sWorldSafeLocsStore.LookupEntry<WorldSafeLocsEntry>(graveyardData.safeLocId);
-        if (!graveyardCoreEntry)
-            continue;
-
-        //skip different maps (no need for other continents)
-        if (graveyardCoreEntry->map_id != botMapId)
-            continue;
-
-        uint32 graveyardZoneId = sTerrainMgr.GetZoneId(graveyardCoreEntry->map_id, graveyardCoreEntry->x, graveyardCoreEntry->y, graveyardCoreEntry->z);
-        auto graveyardAreaEntry = GetAreaEntryByAreaID(graveyardZoneId);
-
-        //skip same zone
-        if (graveyardZoneId == botZoneId)
-            continue;
-
-        if (!graveyardAreaEntry)
-            continue;
-
-        //skip higher level zones
-        if (bot->GetLevel() + 5 < (uint32)graveyardAreaEntry->area_level)
-            continue;
-
-        float dist = WorldPosition(corpse).sqDistance(graveyardCoreEntry);
-
-        if (dist < distNear)
-        {
-            distNear = dist;
-            entryNear = graveyardCoreEntry;
-        }
-    }
-
-    if (entryNear)
-        return entryNear;
-
-    return entryFar;
-}
-
+// The one nearest the body, where the spirit was released. Ghosts used to run or teleport to one near their quest, or after ten
+// deaths to another zone: Riho died in Stranglethorn and got up in Westfall (2026-12-24).
 GuidPosition BestGraveyardValue::Calculate()
 {
     Corpse* corpse = bot->GetCorpse();
     if (!corpse)
-    {
-        sLog.outDetail(
-            "ERROR: Unable to find closest graveyard in BestGraveyardValue, will return GuidPosition() which is 0,0,0 - bot #%d %s:%d <%s>",
-            bot->GetGUIDLow(),
-            bot->GetTeam() == ALLIANCE ? "A" : "H",
-            bot->GetLevel(),
-            bot->GetName()
-        );
         return GuidPosition();
-    }
-
-    uint32 deathCount = AI_VALUE(uint32, "death count");
-
-    //attempt to revive at other same map graveyards which are not enemy territory
-    if (!ai->HasActivePlayerMaster() && deathCount >= DEATH_COUNT_BEFORE_TRYING_ANOTHER_GRAVEYARD)
-    {
-        GuidPosition anotherGraveyard = AI_VALUE2(GuidPosition, "graveyard", "another closest appropriate");
-        if (anotherGraveyard)
-        {
-            return anotherGraveyard;
-        }
-        sLog.outDetail(
-            "ERROR: Unable to find another closest appropriate graveyard in BestGraveyardValue, resorting to self graveyard - bot #%d %s:%d <%s>",
-            bot->GetGUIDLow(),
-            bot->GetTeam() == ALLIANCE ? "A" : "H",
-            bot->GetLevel(),
-            bot->GetName()
-        );
-    }
 
     //Revive near master.
-    if ((ai->HasStrategy("follow", BotState::BOT_STATE_NON_COMBAT) ||
-        ai->HasStrategy("wander", BotState::BOT_STATE_NON_COMBAT)) &&
-        ai->GetGroupMaster() && ai->GetGroupMaster() != bot)
+    if (ai->HasActivePlayerMaster() && ai->GetGroupMaster() && ai->GetGroupMaster() != bot &&
+        (ai->HasStrategy("follow", BotState::BOT_STATE_NON_COMBAT) || ai->HasStrategy("wander", BotState::BOT_STATE_NON_COMBAT)))
     {
-        GuidPosition masterGraveyard = AI_VALUE2(GuidPosition, "graveyard", "master");
-        if (masterGraveyard)
-        {
+        if (GuidPosition masterGraveyard = AI_VALUE2(GuidPosition, "graveyard", "master"))
             return masterGraveyard;
-        }
-        sLog.outDetail(
-            "ERROR: Unable to find master graveyard in BestGraveyardValue, resorting to self graveyard - bot #%d %s:%d <%s>",
-            bot->GetGUIDLow(),
-            bot->GetTeam() == ALLIANCE ? "A" : "H",
-            bot->GetLevel(),
-            bot->GetName()
-        );
     }
 
-    //Revive near travel target if it's far away from last death.
-    if (AI_VALUE2(GuidPosition, "graveyard", "travel") && AI_VALUE2(GuidPosition, "graveyard", "travel").fDist(corpse) > sPlayerbotAIConfig.reactDistance)
-    {
-        GuidPosition travelGraveyard = AI_VALUE2(GuidPosition, "graveyard", "travel");
-        if (travelGraveyard)
-        {
-            return travelGraveyard;
-        }
-        sLog.outDetail(
-            "ERROR: Unable to find travel graveyard in BestGraveyardValue, resorting to self graveyard - bot #%d %s:%d <%s>",
-            bot->GetGUIDLow(),
-            bot->GetTeam() == ALLIANCE ? "A" : "H",
-            bot->GetLevel(),
-            bot->GetName()
-        );
-    }
-
-    return AI_VALUE2(GuidPosition, "graveyard", "self");
+    return AI_VALUE2(GuidPosition, "graveyard", "corpse");
 }
 
 bool ShouldSpiritHealerValue::Calculate()
 {
-    uint32 deathCount = AI_VALUE(uint32, "death count");
-    uint8 durability = AI_VALUE(uint8, "durability");
-
     if (ai->HasActivePlayerMaster()) //Only use spirit healers with direct command with active master.
         return false;
+
+    // Once off to the spirit healer, a ghost doesn't turn round again.
+    if (!ai->ghostPlan.toHealer)
+        ai->ghostPlan.toHealer = WantsSpiritHealer();
+
+    return ai->ghostPlan.toHealer;
+}
+
+bool ShouldSpiritHealerValue::WantsSpiritHealer()
+{
+    uint32 deathCount = AI_VALUE(uint32, "death count");
+    uint8 durability = AI_VALUE(uint8, "durability");
 
     //Nothing to lose
     if (ai->HasAura(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS, bot) || (durability < 10 && !AI_VALUE(bool, "can repair")))

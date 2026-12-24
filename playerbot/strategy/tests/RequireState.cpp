@@ -223,6 +223,27 @@ TestResult RequireGoalPutOff::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult RequireGraveyardNearBody::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    Corpse* corpse = bot->GetCorpse();
+    if (!corpse)
+    {
+        message = "The bot has no body";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    AiObjectContext* context = ai->GetAiObjectContext();
+    SET_AI_VALUE(uint32, "death count", 12);
+    context->ClearValues("best graveyard");
+    WorldSafeLocsEntry const* nearest = bot->GetMap()->GetGraveyardManager().GetClosestGraveYard(corpse->GetPositionX(), corpse->GetPositionY(),
+        corpse->GetPositionZ(), corpse->GetMapId(), bot->GetTeam());
+    GuidPosition grave = AI_VALUE(GuidPosition, "best graveyard");
+    SET_AI_VALUE(uint32, "death count", 1);
+    message = "The graveyard is " + std::to_string(int(grave.distance(WorldPosition(corpse)))) + " yards from the body";
+    return nearest && grave && grave.distance(WorldPosition(nearest->map_id, nearest->x, nearest->y, nearest->z)) < 5.0f ? TestResult::PASS : TestResult::FAIL;
+}
+
 TestResult RequireTravelCopy::Execute(const std::string& params, Player* bot,
             PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

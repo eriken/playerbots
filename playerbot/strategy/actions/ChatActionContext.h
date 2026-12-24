@@ -117,6 +117,7 @@ namespace ai
             creators["roll"] = [](PlayerbotAI* ai) { return new RollAction(ai); };
             creators["release"] = [](PlayerbotAI* ai) { return new ReleaseSpiritAction(ai); };
             creators["repop"] = [](PlayerbotAI* ai) { return new RepopAction(ai); };
+            creators["ghost to graveyard"] = [](PlayerbotAI* ai) { return new GhostToGraveyardAction(ai); };
             creators["teleport"] = [](PlayerbotAI* ai) { return new TeleportAction(ai); };
             creators["taxi"] = [](PlayerbotAI* ai) { return new TaxiAction(ai); };
             creators["repair"] = [](PlayerbotAI* ai) { return new RepairAllAction(ai); };

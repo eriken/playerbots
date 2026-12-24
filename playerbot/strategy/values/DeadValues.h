@@ -5,8 +5,6 @@ namespace ai
 {
     enum DeadValueConstants
     {
-        DEATH_COUNT_BEFORE_EVAC = 15,
-        DEATH_COUNT_BEFORE_TRYING_ANOTHER_GRAVEYARD = 10,
         DEATH_COUNT_BEFORE_REVIVING_AT_SPIRIT_HEALER = 8
     };
 
@@ -17,7 +15,6 @@ namespace ai
 
     public:
         GuidPosition Calculate() override;
-        WorldSafeLocsEntry const* GetAnotherAppropriateClosestGraveyard() const;
     };
 
     class BestGraveyardValue : public GuidPositionCalculatedValue
@@ -36,5 +33,8 @@ namespace ai
 
     public:
         bool Calculate() override;
+
+    private:
+        bool WantsSpiritHealer();
     };
 }
