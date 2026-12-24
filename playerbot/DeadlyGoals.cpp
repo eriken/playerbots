@@ -8,8 +8,9 @@ using namespace ai;
 namespace
 {
     constexpr size_t DEATHS = 2;
-    constexpr time_t WITHIN = 2 * HOUR;
+    constexpr time_t WITHIN = 6 * HOUR;
     constexpr time_t LEAVE_FOR = 6 * HOUR;
+    constexpr time_t LEAVE_FIRST_FOR = 2 * HOUR;
     constexpr float PLACE = 300.0f;
     constexpr time_t AGAIN_WITHIN = 30 * MINUTE;
     constexpr time_t LEAVE_PLACE_FOR = 2 * HOUR;
@@ -40,12 +41,11 @@ void DeadlyGoals::Died(TravelDestination* destination, uint32 level, time_t now)
     goal.deaths.erase(std::remove_if(goal.deaths.begin(), goal.deaths.end(), [&](time_t death) { return now - death > WITHIN; }), goal.deaths.end());
     goal.deaths.push_back(now);
 
-    if (goal.deaths.size() >= DEATHS)
-    {
+    const bool often = goal.deaths.size() >= DEATHS;
+    if (often)
         goal.deaths.clear();
-        goal.until = std::max(goal.until, now + LEAVE_FOR);
-        goal.level = std::max(goal.level, level);
-    }
+    goal.until = std::max(goal.until, now + (often ? LEAVE_FOR : LEAVE_FIRST_FOR));
+    goal.level = std::max(goal.level, level);
 }
 
 void DeadlyGoals::Load(uint32 guid, uint32 level)

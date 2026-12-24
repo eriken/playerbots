@@ -10,8 +10,8 @@ namespace ai
     class TravelDestination;
 
     // What a bot was out to do when it died. A quarter of the deaths were a bot's third or later at the same goal in six hours
-    // (2026-12-24: 404 of 1705): it came back to life and went on. After two deaths within two hours it leaves the goal alone
-    // for six hours or until its next level. Quests and creatures to fight only: a repairer or a trainer it can't do without.
+    // (2026-12-24: 404 of 1705): it came back to life and went on. After a death it leaves the goal alone for two hours (the
+    // user's wish), and after a second within six hours for six, or until its next level. Quests and creatures to fight only: a repairer or a trainer it can't do without.
     // Where the creatures are too high for it, one death is enough, and it stays away from the place, and a goal there, until its
     // level is right for it (the user's wish). That can take days, so it is saved; the six hours are not.
     class DeadlyGoals

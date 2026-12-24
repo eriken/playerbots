@@ -208,9 +208,13 @@ TestResult RequireGoalPutOff::Execute(const std::string& params, Player* bot,
 
     const time_t now = time(nullptr);
     ai->deadlyGoals.Died(goal, level, now - 3 * HOUR);
-    ai->deadlyGoals.Died(goal, level, now);
     if (!pick() || !NeedQuestObjectiveValue::HasIncompleteObjective(ai))
-        return fail("One death in the last two hours was enough to put the goal off");
+        return fail("One death three hours ago still puts the goal off");
+
+    DeadlyGoals once;
+    once.Died(goal, level, now);
+    if (!once.Avoids(goal, level, now + 2 * HOUR - MINUTE) || once.Avoids(goal, level, now + 2 * HOUR + MINUTE))
+        return fail("One death does not put the goal off for two hours");
 
     ai->deadlyGoals.DiedAmongTooHigh(WorldPosition(bot), level + 5);
     if (ai->deadlyGoals.AvoidsPlace(goal, WorldPosition(bot), level + 5) || !ai->deadlyGoals.AvoidsPlace(goal, WorldPosition(bot), level + 4))
