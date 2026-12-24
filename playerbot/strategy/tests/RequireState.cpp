@@ -212,6 +212,16 @@ TestResult RequireGoalPutOff::Execute(const std::string& params, Player* bot,
     if (!pick() || !NeedQuestObjectiveValue::HasIncompleteObjective(ai))
         return fail("One death three hours ago still puts the goal off");
 
+    // Its own level or lower: where it stands the creatures are of some level
+    const uint8 there = TripDanger::HostileLevel(bot->GetMapId(), bot->GetPositionX(), bot->GetPositionY(), bot->GetTeam() == ALLIANCE);
+    bot->SetUInt32Value(UNIT_FIELD_LEVEL, there);
+    const bool fits = !ChooseTravelTargetAction::IsAreaTooHigh(bot, goal, WorldPosition(bot));
+    bot->SetUInt32Value(UNIT_FIELD_LEVEL, there - 1);
+    const bool tooHigh = ChooseTravelTargetAction::IsAreaTooHigh(bot, goal, WorldPosition(bot));
+    bot->SetUInt32Value(UNIT_FIELD_LEVEL, level);
+    if (there < 2 || !fits || !tooHigh)
+        return fail("The bot does not mind the level of the area, which is " + std::to_string(there));
+
     DeadlyGoals once;
     once.Died(goal, level, now);
     if (!once.Avoids(goal, level, now + 2 * HOUR - MINUTE) || once.Avoids(goal, level, now + 2 * HOUR + MINUTE))

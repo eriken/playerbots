@@ -299,7 +299,10 @@ bool QuestObjectiveTravelDestination::IsPossible(const PlayerTravelInfo& info) c
 
         if (!skipKillableCheck && !forceThisQuest)
         {
-            if (cInfo && (int)cInfo->MaxLevel - (int)info.GetLevel() > (info.IsInGroup() ? 4 : MAX_LEVELS_ABOVE_ALONE))
+            // Alone it goes out for creatures of its own level or lower (the user's wish), but for its class quests.
+            const uint32 classes = GetQuestTemplate()->GetRequiredClasses();
+            const int limit = info.IsInGroup() ? 4 : classes && !(classes & (classes - 1)) ? MAX_LEVELS_ABOVE_ALONE : 0;
+            if (cInfo && int(cInfo->MinLevel + cInfo->MaxLevel) / 2 - (int)info.GetLevel() > limit)
                 return false;
 
             //Do not try to hand-in dungeon/elite quests in instances without a group.

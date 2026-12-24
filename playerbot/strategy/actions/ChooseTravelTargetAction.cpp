@@ -367,6 +367,21 @@ static bool IsForOwnClass(TravelDestination* destination)
     return classes && !(classes & (classes - 1));
 }
 
+// On its own a bot looks for work where the creatures are its level or lower (the user's wish, 2026-12-24: they die too often).
+// Not for a vendor or trainer it can't do without, nor for its own class quests; a finished quest may be handed in two levels up.
+bool ChooseTravelTargetAction::IsAreaTooHigh(Player* bot, TravelDestination* destination, const WorldPosition& position)
+{
+    if (bot->GetGroup() || IsForOwnClass(destination))
+        return false;
+
+    const bool quest = dynamic_cast<QuestTravelDestination*>(destination);
+    if (!quest && !dynamic_cast<GrindTravelDestination*>(destination) && !dynamic_cast<GatherTravelDestination*>(destination))
+        return false;
+
+    const uint32 above = destination->GetPurpose() == TravelDestinationPurpose::QuestTaker ? MAX_LEVELS_ABOVE_ALONE : 0;
+    return TripDanger::HostileLevel(position.getMapId(), position.getX(), position.getY(), bot->GetTeam() == ALLIANCE) > bot->GetLevel() + above;
+}
+
 TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* requester, PlayerbotAI* botAi, bool forced, const PlayerTravelInfo& info, PartitionedTravelList& partitionedList)
 {
     bool distanceCheck = true;
@@ -416,6 +431,12 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
             {
                 if (!forced && botAi->deadlyGoals.AvoidsPlace(destination, *position, bot->GetLevel()))
                     continue;
+
+                if (!forced && IsAreaTooHigh(bot, destination, *position))
+                {
+                    botAi->TellDebug(requester, "Creatures there are too high: " + destination->GetTitle(), "debug travel");
+                    continue;
+                }
 
                 if (weighWay && position->distance(here) > 300.0f && !IsForOwnClass(destination))
                 {
