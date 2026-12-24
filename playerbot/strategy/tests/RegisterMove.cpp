@@ -2359,7 +2359,7 @@ void TestRegistry::RegisterMoveTests()
             RegisterTest("movement_undercity_" + lift[0] + "_lift_" + (down ? "down" : "up"), {
                 needAlive,
                 "monitor distance to " + std::string(down ? "0;1635.0;223.0;-43.0;0" : "0;1642.0;239.0;62.6;0") + " < 10 => pass \"The bot got there after <time elapsed>\"",
-                "monitor time > 300 => fail \"The bot did not take the lift, it is at <current position>\"",
+                "monitor time > 120 => fail \"The bot did not take the lift, it is at <current position>\"",
                 "require bot is level=16 class=warrior race=undead",
                 "nc -rpg,-grind,-wander",
                 "teleport " + (down ? lift[1] : lift[2]),

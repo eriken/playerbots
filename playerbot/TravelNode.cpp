@@ -2194,7 +2194,17 @@ TravelPath TravelNodeMap::getFullPath(WorldPosition startPos, WorldPosition endP
 
     beginPath = endPos.getPathFromPath({ startPos }, unit, 40);
 
-    if (endPos.isPathTo(beginPath,sPlayerbotAIConfig.spellDistance) && !CrossesDeepSea(beginPath, unit)) //If we can get within spell distance a longer route won't help.
+    // Unless that walk is a long way round to somewhere near: out of the Undercity bots walked 1,900 yards through the
+    // sewers to a place right above them, past three lifts. Then the rides are looked at first.
+    const bool arrives = endPos.isPathTo(beginPath, sPlayerbotAIConfig.spellDistance) && !CrossesDeepSea(beginPath, unit);
+    bool longWayRound = false;
+    if (arrives && !(unit && unit->GetTransport()))
+    {
+        const float onFoot = startPos.getPathLength(beginPath);
+        longWayRound = onFoot > 300.0f && onFoot > 3.0f * startPos.distance(endPos);
+    }
+
+    if (arrives && !longWayRound) //If we can get within spell distance a longer route won't help.
         return TravelPath(beginPath);
 
     std::vector<WorldPosition> walkPath = beginPath;
@@ -2212,7 +2222,7 @@ TravelPath TravelNodeMap::getFullPath(WorldPosition startPos, WorldPosition endP
     if (route.isEmpty())
     {
         route.cleanTempNodes();
-        return movePath;
+        return longWayRound ? TravelPath(walkPath) : movePath;
     }
 
     if (!(unit && unit->GetTransport()))
@@ -2244,6 +2254,12 @@ TravelPath TravelNodeMap::getFullPath(WorldPosition startPos, WorldPosition endP
         uint32 cGold = bot ? (bot->isTaxiCheater() ? 10000000 : bot->GetMoney()) : 0;
 
         float routeCost = (hasRide && !dangerousWalk && runSpeed > 0.0f) ? route.getTotalCost(unit, cGold) : -1.0f;
+
+        if (longWayRound && !hasRide)
+        {
+            route.cleanTempNodes();
+            return TravelPath(walkPath);
+        }
 
         if (routeCost >= 0.0f)
         {
