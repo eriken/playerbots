@@ -17,11 +17,11 @@ namespace ai
         virtual bool Execute(Event& event) override;
         static bool AutoSelectTalents(Player* bot, std::ostringstream* out, BotRoles role = BotRoles::BOT_ROLE_NONE);
         static std::vector<TalentPath*> getPremadePaths(uint8 cls, std::string findName, BotRoles role = BotRoles::BOT_ROLE_NONE);
+        static TalentPath* PickPremadePath(std::vector<TalentPath*> paths, bool useProbability);
     private:
         static std::vector<TalentPath*> getPremadePaths(Player* bot, TalentSpec* oldSpec);
         static TalentPath* getPremadePath(uint8 cls, int id);
         static void listPremadePaths(uint8 cls, std::vector<TalentPath*> paths, std::ostringstream* out);
-        static TalentPath* PickPremadePath(std::vector<TalentPath*> paths, bool useProbability);
         static TalentSpec* GetBestPremadeSpec(Player* bot, int spec);
     };
 

@@ -2148,6 +2148,13 @@ void PlayerbotHolder::CreateBot(Player* master, const std::string param, std::li
         {
             newBot->SetLevel(1);
             PlayerbotFactory::Outfit(newBot);
+
+            // Its talents come at level 10: until then the build for the role asked for is remembered.
+            std::vector<TalentPath*> paths;
+            if (role != BotRoles::BOT_ROLE_NONE)
+                paths = ChangeTalentsAction::getPremadePaths(cls, "", role);
+            if (!paths.empty())
+                sRandomPlayerbotMgr.SetValue(botGuid, "specNo", ChangeTalentsAction::PickPremadePath(paths, true)->id + 1);
         }
 
         sRandomPlayerbotMgr.SetValue(botGuid, "create group", 1, groupWith);
@@ -3195,7 +3202,7 @@ std::unordered_map<std::string, std::string> PlayerbotHolder::GetCommandTexts()
         {"tweak", "Adjust the tweak value for testing (GM only).\nUsage: .(rnd)bot tweak"},
         {"self", "Enable self-bot mode for a player.\nUsage: .(rnd)bot self <playername>"},
         {"group", "Create 4 bots with complementary classes at master's level.\nUsage: .(rnd)bot group"},
-        {"create", "Create a new bot character.\nUsage: .(rnd)bot create level=<n> class=<class> race=<race>"},
+        {"create", "Create a new bot character.\nUsage: .(rnd)bot create level=<n> class=<class> race=<race> role=<tank|healer|dps>"},
         {"spoof", "Spoof as another bot for command routing.\nUsage: .(rnd)bot spoof <botname>"},
         {"runtest", "Run bot tests.\nUsage: .rndbot runtest <testnamepart> [count]"},
         
