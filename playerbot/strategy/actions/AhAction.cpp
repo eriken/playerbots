@@ -201,13 +201,15 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
         if (BuyPotions(requester, auctionHouse, auctioneer))
             return true;
 
+        // Only for what the bot has a use for. Nothing to sell on, at an auction house or to a vendor (the user's wish, 2026-12-24):
+        // a hunter of level 17 bought mail to ask a quarter more for it at best.
         std::unordered_map <ItemUsage, int32> freeMoney;
 
         freeMoney[ItemUsage::ITEM_USAGE_EQUIP] = freeMoney[ItemUsage::ITEM_USAGE_BAD_EQUIP] = (uint32)NeedMoneyFor::gear;
         freeMoney[ItemUsage::ITEM_USAGE_USE] = (uint32)NeedMoneyFor::consumables;
         freeMoney[ItemUsage::ITEM_USAGE_SKILL] = freeMoney[ItemUsage::ITEM_USAGE_DISENCHANT] =(uint32)NeedMoneyFor::tradeskill;
         freeMoney[ItemUsage::ITEM_USAGE_AMMO] = (uint32)NeedMoneyFor::ammo;
-        freeMoney[ItemUsage::ITEM_USAGE_QUEST] = freeMoney[ItemUsage::ITEM_USAGE_AH] = freeMoney[ItemUsage::ITEM_USAGE_VENDOR] = freeMoney[ItemUsage::ITEM_USAGE_FORCE_NEED] = freeMoney[ItemUsage::ITEM_USAGE_FORCE_GREED] = (uint32)NeedMoneyFor::anything;
+        freeMoney[ItemUsage::ITEM_USAGE_QUEST] = freeMoney[ItemUsage::ITEM_USAGE_FORCE_NEED] = freeMoney[ItemUsage::ITEM_USAGE_FORCE_GREED] = (uint32)NeedMoneyFor::anything;
 
         uint32 checkNumAuctions = map.size();
         if (!sPlayerbotAIConfig.botCheckAllAuctionListings)
@@ -236,11 +238,8 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
                 continue;
 
             // Resolved once for the whole iteration, so every use below is
-            // visibly covered. itemCount is the load-bearing half: a malformed
-            // row carrying 0 reaches `totalCost / itemCount` in the vendor arm
-            // and the same division inside IsWorthBuyingFromAhToResellAtAH. The
-            // prototype can be null once the item leaves item_template while its
-            // auction lives on, and both arms dereference it.
+            // visibly covered. The prototype can be null once the item leaves
+            // item_template while its auction lives on.
             ItemPrototype const* proto = sObjectMgr.GetItemPrototype(auction->itemTemplate);
             if (!proto || !auction->itemCount)
                 continue;
@@ -262,23 +261,6 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
             case ItemUsage::ITEM_USAGE_EQUIP:
             case ItemUsage::ITEM_USAGE_BAD_EQUIP:
                 power = sRandomItemMgr.GetLiveStatWeight(bot, auction->itemTemplate);
-                break;
-            case ItemUsage::ITEM_USAGE_AH:
-            {
-                auto pmo = sPerformanceMonitor.start(PERF_MON_VALUE, "IsWorthBuyingFromAhToResellAtAH", ai);
-                bool isWorthBuyingFromAhToResellAtAH = ItemUsageValue::IsWorthBuyingFromAhToResellAtAH(proto, totalCost, auction->itemCount);
-                pmo.reset();
-
-                if (!isWorthBuyingFromAhToResellAtAH)
-                    continue;
-                power = 1000;
-                break;
-            }
-            case ItemUsage::ITEM_USAGE_VENDOR:
-                //basically if AH price is lower than vendor sell price then it's worth it
-                if (totalCost / auction->itemCount >= (int32)proto->SellPrice)
-                    continue;
-                power = 1000;
                 break;
             case ItemUsage::ITEM_USAGE_FORCE_NEED:
             case ItemUsage::ITEM_USAGE_FORCE_GREED:
@@ -350,7 +332,7 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
             freeMoney[ItemUsage::ITEM_USAGE_USE] = (uint32)NeedMoneyFor::consumables;
             freeMoney[ItemUsage::ITEM_USAGE_SKILL] = freeMoney[ItemUsage::ITEM_USAGE_DISENCHANT] = (uint32)NeedMoneyFor::tradeskill;
             freeMoney[ItemUsage::ITEM_USAGE_AMMO] = (uint32)NeedMoneyFor::ammo;
-            freeMoney[ItemUsage::ITEM_USAGE_QUEST] = freeMoney[ItemUsage::ITEM_USAGE_AH] = freeMoney[ItemUsage::ITEM_USAGE_VENDOR] = freeMoney[ItemUsage::ITEM_USAGE_FORCE_NEED] = freeMoney[ItemUsage::ITEM_USAGE_FORCE_GREED] = (uint32)NeedMoneyFor::anything;
+            freeMoney[ItemUsage::ITEM_USAGE_QUEST] = freeMoney[ItemUsage::ITEM_USAGE_FORCE_NEED] = freeMoney[ItemUsage::ITEM_USAGE_FORCE_GREED] = (uint32)NeedMoneyFor::anything;
          
             ItemUsage usage = AI_VALUE2(ItemUsage, "item usage", ItemQualifier(auction).GetQualifier());
 

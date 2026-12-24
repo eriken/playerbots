@@ -2315,14 +2315,6 @@ bool ItemUsageValue::IsWorthBuyingFromVendorToResellAtAH(ItemPrototype const* pr
     return false;
 }
 
-bool ItemUsageValue::IsWorthBuyingFromAhToResellAtAH(ItemPrototype const* proto, uint32 totalCost, uint32 itemCount)
-{
-    uint32 pricePerItem = totalCost / itemCount;
-
-    //bottom half is probably always worth buying? That should reduce oversupply
-    return pricePerItem <= GetBotAHSellMinPrice(proto) + ((GetBotAHSellMaxPrice(proto) - GetBotAHSellMinPrice(proto)) / 2);
-}
-
 double ItemUsageValue::GetRarityPriceMultiplier(ItemPrototype const* proto)
 {
     float x = sRandomItemMgr.GetItemRarity(proto->ItemId);
