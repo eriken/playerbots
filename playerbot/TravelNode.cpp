@@ -2245,9 +2245,13 @@ TravelPath TravelNodeMap::getFullPath(WorldPosition startPos, WorldPosition endP
             if (link->getPathType() != TravelNodePathType::walk)
                 hasRide = true;
             else
-                for (auto& maxLevel : link->getMaxLevelCreature())
-                    if (botLevel && maxLevel > botLevel + 10)
-                        dangerousWalk = true;
+            {
+                // The guards of the bot's own side are no danger to it (the user, 2026-12-24).
+                std::vector<uint8> const levels = link->getMaxLevelCreature(); // mobs, friends of the Alliance, of the Horde
+                uint8 const maxLevel = std::max(levels[0], levels[bot && PlayerbotAI::friendToAlliance(bot->GetFactionTemplateEntry()) ? 2 : 1]);
+                if (botLevel && maxLevel > botLevel + 10)
+                    dangerousWalk = true;
+            }
         }
 
         float runSpeed = unit ? unit->GetSpeed(MOVE_RUN) : 8.0f;
