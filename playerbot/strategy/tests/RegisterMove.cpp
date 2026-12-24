@@ -203,15 +203,45 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("dead_gets_up_near_the_body", {
         gmInvisible,
         "monitor time > 5 => pass \"The bot gets up near its body, not near where it was going\"",
-        "require bot is level=24 class=warrior race=orc",
+        "require bot is level=20 class=warrior race=orc",
         "nc -bg,-travel,-rpg,-wander,-grind",
-        "teleport 0;-12179;105;18;0",
-        "set destination 0;-10550;2050;5;0",
-        "ghost 0;-12000;-100;30;0",
+        "teleport 1;-1647.75;-1786.51;91.67;0",
+        "set destination 1;1500;-4400;20;0",
+        "ghost 1;-1600;-1950;92;0",
         "wait 2",
         "require graveyard near body",
         "observe",
         gmVisible
+    });
+
+    // Where a bot died decides what its ghost does (the user's wish, 2026-12-24): among raptors 12 levels above it, it gets up at
+    // the graveyard; among geomancers of its own level it goes back to its body and gets up at the safest spot there.
+    RegisterTest("dead_in_deadly_place_to_graveyard", {
+        gmInvisible,
+        "monitor value uint8 health::self target > 20 => pass \"The bot got up after <time elapsed>, at <current position>\"",
+        "monitor value bool should spirit healer == false => fail \"The bot wants to go back to its body\"",
+        "monitor time > 240 => fail \"The bot is still dead, at <current position>\"",
+        "require bot is level=24 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 0;-12179;105;18;0",
+        "ghost 0;-12000;-100;30;0",
+        "wait 2",
+        "observe",
+        gmVisible
+    });
+
+    RegisterTest("dead_among_many_gets_up_by_body", {
+        "monitor value uint8 my attacker count > 0 => fail \"The bot got up among them, at <current position>\"",
+        "monitor value uint8 health::self target > 20 => pass \"The bot got up after <time elapsed>, at <current position>\"",
+        "monitor value bool should spirit healer == true => fail \"The bot wants to go to the spirit healer\"",
+        "monitor time > 300 => fail \"The bot is still dead, at <current position>\"",
+        "require bot is level=20 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 1;-1647.75;-1786.51;91.67;0",
+        "ghost 1;-1600;-1950;92;0",
+        "wait 2",
+        "gm off", // Nothing is hostile to a game master, and all of it is safe
+        "observe"
     });
 
     // Imeeck died 12 times in six hours at Lucius's Lockbox in Redridge (2026-12-24). Here it is the murlocs of Westfall.

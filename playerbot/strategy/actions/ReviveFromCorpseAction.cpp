@@ -58,6 +58,56 @@ bool ReviveFromCorpseAction::Execute(Event& event)
     return true;
 }
 
+float FindCorpseAction::Room(const WorldPosition& place)
+{
+    float room = 30.0f; // More makes no difference
+    for (auto const& [unit, reach] : attackers)
+        room = std::min(room, place.distance(unit) - reach);
+    return room;
+}
+
+void FindCorpseAction::LookAround()
+{
+    // The lists of possible targets are for the living: a ghost has next to nothing in them.
+    std::list<Unit*> units;
+    MaNGOS::AnyUnitInObjectRangeCheck check(bot, 100.0f);
+    MaNGOS::UnitListSearcher<MaNGOS::AnyUnitInObjectRangeCheck> searcher(units, check);
+    Cell::VisitAllObjects(bot, searcher, 100.0f);
+
+    attackers.clear();
+    for (Unit* unit : units)
+        if (unit->IsCreature() && unit->IsAlive() && sServerFacade.IsHostileTo(unit, bot) &&
+            !(static_cast<Creature*>(unit)->GetCreatureInfo()->ExtraFlags & CREATURE_EXTRA_FLAG_NO_AGGRO_ON_SIGHT))
+            attackers.push_back({ WorldPosition(unit), unit->GetAttackDistance(bot) });
+}
+
+WorldPosition FindCorpseAction::SafestSpot(const WorldPosition& body, float reach)
+{
+    std::vector<std::pair<float, WorldPosition>> spots = { { Room(body), body } };
+    for (float distance : { reach / 3.0f, reach * 2.0f / 3.0f, reach - 2.0f })
+        for (uint32 direction = 0; direction < 12; ++direction)
+        {
+            const float angle = direction * M_PI_F / 6.0f;
+            float x = body.getX() + std::cos(angle) * distance, y = body.getY() + std::sin(angle) * distance, z = body.getZ() + 2.0f;
+            bot->UpdateAllowedPositionZ(x, y, z);
+            const WorldPosition spot(body.getMapId(), x, y, z);
+            if (std::fabs(z - body.getZ()) < 10.0f && !spot.isInWater() && body.distance(spot) < reach)
+                spots.push_back({ Room(spot), spot });
+        }
+
+    // The roomiest one that can be walked to
+    std::stable_sort(spots.begin(), spots.end(), [](auto const& a, auto const& b) { return a.first > b.first; });
+    uint32 tries = 6;
+    for (auto const& [room, spot] : spots)
+    {
+        if (spot == body || (tries && body.canPathTo(spot, bot)))
+            return spot;
+        if (tries)
+            --tries;
+    }
+    return body;
+}
+
 bool FindCorpseAction::Execute(Event& event)
 {
     if (bot->InBattleGround())
@@ -102,88 +152,42 @@ bool FindCorpseAction::Execute(Event& event)
         }
     }
 
-    int64 deadTime = time(nullptr) - corpse->GetGhostTime();
+    const int64 deadTime = time(nullptr) - corpse->GetGhostTime();
 
     bool moveToMaster = master && master != bot && masterPos.fDist(corpsePos) < reclaimDist;
 
-    //Should we ressurect? If so, return false.
-    if (corpseDist < reclaimDist)
+    if (moveToMaster)
     {
-        if (moveToMaster) //We are near master.
-        {
-            if (botPos.fDist(masterPos) < sPlayerbotAIConfig.spellDistance)
-                return false;
-        }
-        else if (deadTime > 8 * MINUTE) //We have walked too long already.
+        if (corpseDist < reclaimDist && botPos.fDist(masterPos) < sPlayerbotAIConfig.spellDistance) //We are near master.
             return false;
-        else
-        {
-            std::list<ObjectGuid> units = AI_VALUE(std::list<ObjectGuid>, "possible targets no los");
-
-            if (botPos.getUnitsAggro(units, bot) == 0) //There are no mobs near.
-                return false;
-        }
-    }
-
-    //If we are getting close move to a save ressurrection spot instead of just the corpse.
-    if (corpseDist < sPlayerbotAIConfig.reactDistance)
-    {
-        if (moveToMaster)
-        {
-            if (ai->HasStrategy("debug move", BotState::BOT_STATE_NON_COMBAT))
-            {
-                std::ostringstream out;
-                out << "Moving to revive near master.";
-                ai->TellPlayerNoFacing(GetMaster(), out);
-            }
+        if (corpseDist < sPlayerbotAIConfig.reactDistance)
             moveToPos = masterPos;
-        }
-        else
-        {
-            // The same spot until the ghost has been there and creatures still stand too near.
-            WorldPosition& spot = ai->ghostPlan.spot;
-            if (spot && spot.getMapId() == corpsePos.getMapId() && botPos.distance(spot) > 5.0f)
-                moveToPos = spot;
-            else
-                spot = WorldPosition();
-
-            FleeManager manager(bot, reclaimDist, 0.0, urand(0, 1), moveToPos);
-
-            if (!spot && manager.isUseful())
-            {
-                float rx, ry, rz;
-                if (manager.CalculateDestination(&rx, &ry, &rz))
-                {
-                    if (ai->HasStrategy("debug move", BotState::BOT_STATE_NON_COMBAT))
-                    {
-                        std::ostringstream out;
-                        out << "Moving to revive some where safe.";
-                        ai->TellPlayerNoFacing(GetMaster(), out);
-                    }
-                    moveToPos = WorldPosition(moveToPos.getMapId(), rx, ry, rz, 0.0);
-                }
-                else if (!moveToPos.GetReachableRandomPointOnGround(bot, reclaimDist, urand(0, 1)))
-                {
-                    if (ai->HasStrategy("debug move", BotState::BOT_STATE_NON_COMBAT))
-                    {
-                        std::ostringstream out;
-                        out << "Moving to revive at corpse.";
-                        ai->TellPlayerNoFacing(GetMaster(), out);
-                    }
-                    moveToPos = corpsePos;
-                }
-                spot = moveToPos;
-            }
-        }
     }
-    else
+    else if (corpseDist < reclaimDist + 10.0f && botPos.getMapId() == corpsePos.getMapId())
     {
-        if (ai->HasStrategy("debug move", BotState::BOT_STATE_NON_COMBAT))
+        // Near enough to see who stands around the body: go to the safest spot from which it can be reclaimed, and get up there
+        // when nothing would attack. Creatures wander, so wait a little for a better moment, but not forever.
+        LookAround();
+        WorldPosition& spot = ai->ghostPlan.spot;
+        if (!spot)
+            spot = SafestSpot(corpsePos, reclaimDist);
+
+        if (botPos.distance(spot) < 5.0f)
         {
-            std::ostringstream out;
-            out << "Moving towards corpse.";
-            ai->TellPlayerNoFacing(GetMaster(), out);
+            time_t& waitsSince = ai->ghostPlan.waitsSince;
+            if (!waitsSince)
+                waitsSince = time(nullptr);
+
+            if (Room(botPos) > 0.0f || time(nullptr) - waitsSince > 90)
+                return false;
+
+            const WorldPosition better = SafestSpot(corpsePos, reclaimDist);
+            if (Room(better) < Room(botPos) + 5.0f || botPos.distance(better) < 5.0f)
+                return true;
+
+            spot = better;
         }
+        moveToPos = spot;
     }
 
     //Actual mobing part.

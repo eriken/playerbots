@@ -106,44 +106,7 @@ bool ShouldSpiritHealerValue::WantsSpiritHealer()
     if (deadTime > 20 * MINUTE)
         return true;
 
-    //The sickness would only make the way to a repairer harder. Carry on from the corpse.
-    if (AI_VALUE(bool, "unfit to fight"))
-        return false;
-
-    //If there are enemies near grave and corpse we go to corpse first.
-    if (AI_VALUE2(bool, "manual bool", "enemies near graveyard"))
-        return false;
-
-    //Enemies near corpse so try grave first.
-    if (AI_VALUE2(bool, "manual bool", "enemies near corpse"))
-        return true;
-
-    GuidPosition graveyard = AI_VALUE(GuidPosition, "best graveyard");
-
-    float corpseDistance = WorldPosition(bot).fDist(corpse);
-    float graveYardDistance = WorldPosition(bot).fDist(graveyard);
-    bool corpseInSight = corpseDistance < sPlayerbotAIConfig.sightDistance;
-    bool graveInSight = graveYardDistance < sPlayerbotAIConfig.sightDistance;
-    bool enemiesNear = !AI_VALUE(std::list<ObjectGuid>, "possible targets").empty();
-
-    if (enemiesNear)
-    {
-        if (graveInSight)
-        {
-            SET_AI_VALUE2(bool, "manual bool", "enemies near graveyard", true);
-            return false;
-        }
-        if (corpseInSight)
-        {
-            SET_AI_VALUE2(bool, "manual bool", "enemies near corpse", true);
-            return true;
-        }
-    }
-
-    //If grave is near and no ress sickness go there.
-    if (graveInSight && !corpseInSight && ai->HasCheat(BotCheatMask::repair))
-        return true;
-
-    //Stick to corpse.
+    // Back to the body, however many creatures are about (they used to send a ghost back from there to the spirit healer):
+    // it gets up at the safest spot near it. See PlayerbotAI::OnDeath for places where the creatures are too high.
     return false;
 }

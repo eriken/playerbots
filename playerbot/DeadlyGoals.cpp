@@ -1,6 +1,7 @@
 #include "playerbot/playerbot.h"
 #include "playerbot/DeadlyGoals.h"
 #include "playerbot/TravelMgr.h"
+#include <sstream>
 
 using namespace ai;
 
@@ -9,6 +10,7 @@ namespace
     constexpr size_t DEATHS = 2;
     constexpr time_t WITHIN = 2 * HOUR;
     constexpr time_t LEAVE_FOR = 6 * HOUR;
+    constexpr float PLACE = 300.0f;
 
     uint64 ObjectivesKey(uint32 questId) { return (uint64(1) << 56) | questId; }
 
@@ -39,9 +41,93 @@ void DeadlyGoals::Died(TravelDestination* destination, uint32 level, time_t now)
     if (goal.deaths.size() >= DEATHS)
     {
         goal.deaths.clear();
-        goal.until = now + LEAVE_FOR;
-        goal.level = level;
+        goal.until = std::max(goal.until, now + LEAVE_FOR);
+        goal.level = std::max(goal.level, level);
     }
+}
+
+void DeadlyGoals::Load(uint32 guid, uint32 level)
+{
+    owner = guid;
+    auto results = CharacterDatabase.PQuery("SELECT `id`, `key`, `value` FROM `ai_playerbot_db_store` WHERE `guid` = '%u' AND `preset` = 'deadly'", guid);
+    if (!results)
+        return;
+
+    do
+    {
+        Field* fields = results->Fetch();
+        std::istringstream in(fields[2].GetCppString());
+        uint32 fitFrom = 0;
+        in >> fitFrom;
+        if (fitFrom <= level)
+        {
+            CharacterDatabase.PExecute("DELETE FROM `ai_playerbot_db_store` WHERE `id` = '%u'", fields[0].GetUInt32());
+            continue;
+        }
+
+        if (fields[1].GetCppString() == "place")
+        {
+            uint32 map = 0;
+            float x = 0.0f, y = 0.0f, z = 0.0f;
+            in >> map >> x >> y >> z;
+            places.push_back({ WorldPosition(map, x, y, z), fitFrom });
+        }
+        else
+        {
+            uint64 key = 0;
+            in >> key;
+            goals[key].until = std::numeric_limits<time_t>::max();
+            goals[key].level = std::max(goals[key].level, fitFrom - 1);
+        }
+    } while (results->NextRow());
+
+    if (!places.empty())
+        sLog.outString("[DeadlyGoals] Bot %u (%u) remembers %u places and %u goals to stay away from", guid, level, uint32(places.size()), uint32(goals.size()));
+}
+
+void DeadlyGoals::Save(const std::string& kind, const std::string& value) const
+{
+    if (owner)
+        CharacterDatabase.PExecute("INSERT INTO `ai_playerbot_db_store` (`guid`, `preset`, `key`, `value`) VALUES ('%u', 'deadly', '%s', '%s')", owner, kind.c_str(), value.c_str());
+}
+
+void DeadlyGoals::DiedAmongTooHigh(const WorldPosition& place, uint32 fitFrom)
+{
+    std::ostringstream saved;
+    saved << fitFrom << " " << place.getMapId() << " " << place.getX() << " " << place.getY() << " " << place.getZ();
+
+    for (auto& [known, level] : places)
+        if (known.distance(place) < PLACE / 2)
+        {
+            if (level < fitFrom)
+            {
+                level = fitFrom;
+                Save("place", saved.str());
+            }
+            return;
+        }
+
+    places.push_back({ place, fitFrom });
+    Save("place", saved.str());
+}
+
+void DeadlyGoals::LeaveUntil(TravelDestination* destination, uint32 fitFrom)
+{
+    if (const uint64 key = destination ? KeyOf(destination) : 0)
+    {
+        Goal& goal = goals[key];
+        goal.until = std::numeric_limits<time_t>::max();
+        goal.level = std::max(goal.level, fitFrom - 1);
+        Save("goal", std::to_string(fitFrom) + " " + std::to_string(key));
+    }
+}
+
+bool DeadlyGoals::AvoidsPlace(TravelDestination* destination, const WorldPosition& place, uint32 level) const
+{
+    if (places.empty() || !destination || !KeyOf(destination))
+        return false;
+
+    return std::any_of(places.begin(), places.end(), [&](auto const& known) { return level < known.second && known.first.distance(place) < PLACE; });
 }
 
 bool DeadlyGoals::Avoids(uint64 key, uint32 level, time_t now) const

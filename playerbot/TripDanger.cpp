@@ -91,6 +91,12 @@ float TripDanger::Factor(float hostileLevel, uint32 level)
     return hostileLevel > 0.0f ? 1.0f + 0.5f * std::clamp(hostileLevel - (level + 3.0f), 0.0f, 10.0f) : 1.0f;
 }
 
+uint32 TripDanger::FitFrom(uint32 map, float x, float y, bool alliance, uint32 killerLevel)
+{
+    const uint32 highest = std::max(killerLevel, uint32(HostileLevel(map, x, y, alliance)));
+    return highest > 3 ? highest - 3 : 1;
+}
+
 float TripDanger::ExtraYards(const std::vector<WorldPosition>& path, bool alliance, uint32 level)
 {
     float extra = 0.0f;

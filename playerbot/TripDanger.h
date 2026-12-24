@@ -22,6 +22,9 @@ namespace ai
         // two continents says nothing about the jungle behind the harbour.
         float ExtraYardsToGo(Player* bot, const WorldPosition& to);
 
+        // The level from which a place is fit for a bot: three below the creatures around, or below the one that killed it there.
+        uint32 FitFrom(uint32 map, float x, float y, bool alliance, uint32 killerLevel = 0);
+
         // Above this a trip is not worth it: 1,000 yards among creatures five levels above the bot, or 200 where they are 13 above.
         constexpr float TOO_MUCH = 1000.0f;
     }

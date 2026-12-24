@@ -776,6 +776,7 @@ public:
     {
         bool toHealer = false;
         WorldPosition spot; // Where to get up near the body
+        time_t waitsSince = 0; // for creatures near it to move on
         time_t noWaySince = 0;
     };
     GhostPlan ghostPlan;

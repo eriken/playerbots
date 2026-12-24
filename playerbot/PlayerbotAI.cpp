@@ -1,4 +1,5 @@
 #include "PlayerbotMgr.h"
+#include "playerbot/TripDanger.h"
 #include "playerbot/playerbot.h"
 #include <regex>
 #include <stdarg.h>
@@ -140,6 +141,8 @@ PlayerbotAI::PlayerbotAI(Player* bot) :
     PlayerbotAIBase(), chatHelper(this), chatFilter(this), security(bot), master(NULL), faceTargetUpdateDelay(0), jumpTime(0), fallAfterJump(false)
 {
     this->bot = bot;
+    if (bot->GetTotalPlayedTime() > HOUR) // Not for the bots of a test, which are deleted after it
+        deadlyGoals.Load(bot->GetGUIDLow(), bot->GetLevel());
     if (!bot->isTaxiCheater() && HasCheat(BotCheatMask::taxi))
         bot->SetTaxiCheater(true);
 
@@ -1214,19 +1217,45 @@ void PlayerbotAI::OnDeath()
 
         Player* master = GetMaster();
         AiObjectContext* context = aiObjectContext;
+        bool diedAmongTooHigh = false;
         if (!HasActivePlayerMaster() && !bot->InBattleGround())
         {
 
             SET_AI_VALUE(uint32, "death count", AI_VALUE(uint32, "death count") + 1);
 
-            if (bot->GetLastDeath().recorded)
-                if (TravelTarget* travelTarget = AI_VALUE(TravelTarget*, "travel target"))
-                    if (!travelTarget->IsForced() && travelTarget->GetDestination() && travelTarget->GetStatus() != TravelStatus::TRAVEL_STATUS_NONE)
+            {
+                TravelTarget* travelTarget = AI_VALUE(TravelTarget*, "travel target");
+                TravelDestination* goal = travelTarget && !travelTarget->IsForced() && travelTarget->GetStatus() != TravelStatus::TRAVEL_STATUS_NONE ? travelTarget->GetDestination() : nullptr;
+
+                // The place decides what becomes of the ghost (the user's wish): the graveyard where the creatures are too high for
+                // the bot, its body anywhere else.
+                const bool alliance = bot->GetTeam() == ALLIANCE;
+                const WorldPosition place(bot);
+                const uint32 fitFrom = TripDanger::FitFrom(place.getMapId(), place.getX(), place.getY(), alliance, bot->GetLastDeath().recorded ? bot->GetLastDeath().killerLevel : 0);
+                if (!bot->GetGroup() && place.isOverworld() && bot->GetLevel() < fitFrom)
+                {
+                    diedAmongTooHigh = true;
+                    deadlyGoals.DiedAmongTooHigh(place, fitFrom);
+
+                    // On the way to a goal in a better place, the way is to blame: see ChooseTravelTargetAction::PickBestTarget.
+                    if (goal && travelTarget->GetPosition())
                     {
-                        deadlyGoals.Died(travelTarget->GetDestination(), bot->GetLevel());
-                        if (deadlyGoals.Avoids(travelTarget->GetDestination(), bot->GetLevel()))
-                            sLog.outString("[DeadlyGoals] %s leaves it for later after dying for it: %s", bot->GetName(), travelTarget->GetDestination()->GetTitle().c_str());
+                        const WorldPosition there = *travelTarget->GetPosition();
+                        const uint32 goalFitFrom = there.distance(place) < 500.0f ? fitFrom : TripDanger::FitFrom(there.getMapId(), there.getX(), there.getY(), alliance);
+                        if (bot->GetLevel() < goalFitFrom)
+                            deadlyGoals.LeaveUntil(goal, goalFitFrom);
+                        else
+                            deadlyGoals.Died(goal, bot->GetLevel());
                     }
+                }
+                else if (bot->GetLastDeath().recorded) // Not a bot that was dead when it logged in
+                    deadlyGoals.Died(goal, bot->GetLevel());
+
+                if (diedAmongTooHigh)
+                    sLog.outString("[DeadlyGoals] %s (%u) died in %s, fit from level %u, and stays away until then", bot->GetName(), bot->GetLevel(), place.getAreaName(true, true).c_str(), fitFrom);
+                if (goal && deadlyGoals.Avoids(goal, bot->GetLevel()))
+                    sLog.outString("[DeadlyGoals] %s (%u) leaves it for later: %s", bot->GetName(), bot->GetLevel(), goal->GetTitle().c_str());
+            }
 
             // Only a death seen this session: a bot dead when it logged in was counted when it died.
             if (sPlayerbotAIConfig.hasLog("deaths.csv") && bot->GetLastDeath().recorded)
@@ -1303,8 +1332,7 @@ void PlayerbotAI::OnDeath()
         SET_AI_VALUE(LootObject, "loot target", LootObject());
         SET_AI_VALUE(time_t, "combat start time", 0);
         ghostPlan = GhostPlan();
-        SET_AI_VALUE2(bool, "manual bool", "enemies near corpse", false);
-        SET_AI_VALUE2(bool, "manual bool", "enemies near graveyard", false);
+        ghostPlan.toHealer = diedAmongTooHigh;
         ChangeEngine(BotState::BOT_STATE_DEAD);
     }
 }

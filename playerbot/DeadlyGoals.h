@@ -1,5 +1,6 @@
 #pragma once
 #include "Common.h"
+#include "WorldPosition.h"
 #include <ctime>
 #include <map>
 #include <vector>
@@ -11,12 +12,18 @@ namespace ai
     // What a bot was out to do when it died. A quarter of the deaths were a bot's third or later at the same goal in six hours
     // (2026-12-24: 404 of 1705): it came back to life and went on. After two deaths within two hours it leaves the goal alone
     // for six hours or until its next level. Quests and creatures to fight only: a repairer or a trainer it can't do without.
-    // Not kept when the bot logs out.
+    // Where the creatures are too high for it, one death is enough, and it stays away from the place, and a goal there, until its
+    // level is right for it (the user's wish). That can take days, so it is saved; the six hours are not.
     class DeadlyGoals
     {
     public:
+        // What was saved for this bot, but for what its level is right for by now
+        void Load(uint32 guid, uint32 level);
         void Died(TravelDestination* destination, uint32 level, time_t now = time(nullptr));
+        void DiedAmongTooHigh(const WorldPosition& place, uint32 fitFrom);
+        void LeaveUntil(TravelDestination* destination, uint32 fitFrom);
         bool Avoids(TravelDestination* destination, uint32 level, time_t now = time(nullptr)) const;
+        bool AvoidsPlace(TravelDestination* destination, const WorldPosition& place, uint32 level) const;
         bool AvoidsObjectives(uint32 questId, uint32 level, time_t now = time(nullptr)) const;
     private:
         struct Goal
@@ -27,7 +34,10 @@ namespace ai
         };
 
         bool Avoids(uint64 key, uint32 level, time_t now) const;
+        void Save(const std::string& kind, const std::string& value) const;
 
+        uint32 owner = 0; // Nothing is saved without one
         std::map<uint64, Goal> goals;
+        std::vector<std::pair<WorldPosition, uint32>> places; // and the level from which it is fit for the bot
     };
 }

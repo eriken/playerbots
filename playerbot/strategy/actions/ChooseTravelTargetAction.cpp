@@ -414,6 +414,9 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
 
             if (forced || (isActive[destination] = !botAi->deadlyGoals.Avoids(destination, bot->GetLevel()) && destination->IsActive(bot, info)))
             {
+                if (!forced && botAi->deadlyGoals.AvoidsPlace(destination, *position, bot->GetLevel()))
+                    continue;
+
                 if (weighWay && position->distance(here) > 300.0f && !IsForOwnClass(destination))
                 {
                     auto seen = std::find_if(waysSeen.begin(), waysSeen.end(), [&, to = position](auto const& way) { return way.first->distance(*to) < 500.0f; });

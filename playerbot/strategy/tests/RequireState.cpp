@@ -212,6 +212,10 @@ TestResult RequireGoalPutOff::Execute(const std::string& params, Player* bot,
     if (!pick() || !NeedQuestObjectiveValue::HasIncompleteObjective(ai))
         return fail("One death in the last two hours was enough to put the goal off");
 
+    ai->deadlyGoals.DiedAmongTooHigh(WorldPosition(bot), level + 5);
+    if (ai->deadlyGoals.AvoidsPlace(goal, WorldPosition(bot), level + 5) || !ai->deadlyGoals.AvoidsPlace(goal, WorldPosition(bot), level + 4))
+        return fail("The place is not left alone until the bot's level is right for it");
+
     ai->deadlyGoals.Died(goal, level, now);
     if (pick())
         return fail("The bot would go again after two deaths");
