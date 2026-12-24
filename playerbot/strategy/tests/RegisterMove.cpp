@@ -717,6 +717,26 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // In stealth a bot loots nothing, and with loot to take it doesn't travel on: Jagyl and Agbimgem stood by their last kill for
+    // half a minute and more (2026-12-24).
+    for (bool cat : { false, true })
+        RegisterTest(cat ? "loot_druid_leaves_prowl" : "loot_rogue_leaves_stealth", {
+            needAlive,
+            "monitor time > 5 => pass \"The bot leaves stealth for its loot\"",
+            cat ? "require bot is level=24 class=druid race=night_elf" : "require bot is level=24 class=rogue race=night_elf",
+            cat ? "talents 1" : "wait 1", // Feral: no other druid prowls
+            "nc -rpg,-travel,-follow,-wander,-grind,-gather,-loot", // Or it empties the body before the check
+            "teleport 0;-9813.3;1421.5;44.4;3",
+            "wait 3",
+            "spawn mob 95 dist=3 level=12 select",
+            "kill focus",
+            cat ? "learn 768" : "wait 1",
+            cat ? "stealth self spell=768" : "wait 1",
+            "wait 1",
+            cat ? "require leaves stealth for loot 5215" : "require leaves stealth for loot 1784",
+            "observe"
+        });
+
     // The core's line of sight goes through the ground. A bot on the hill must not see the smugglers in
     // the mine below it and pick one of them to fight.
     RegisterTest("scenario_no_target_through_hill", {

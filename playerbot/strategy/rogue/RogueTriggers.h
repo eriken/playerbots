@@ -1,5 +1,6 @@
 #pragma once
 #include "playerbot/strategy/triggers/GenericTriggers.h"
+#include "playerbot/strategy/triggers/StealthTriggers.h"
 
 namespace ai
 {
@@ -112,6 +113,9 @@ namespace ai
         {
             if (ai->HasAura("stealth", bot) && !bot->InBattleGround())
             {
+                if (LootWaitsForStealth(ai, bot))
+                    return true;
+
                 if (!AI_VALUE(bool, "has attackers") && !AI_VALUE(bool, "has enemy player targets"))
                 {
                     if (AI_VALUE2(bool, "moving", "self target"))
@@ -146,6 +150,11 @@ namespace ai
 
             // Without a working weapon it has no opener and would wait in stealth forever.
             if (!bot->GetWeaponForAttack(BASE_ATTACK, true, true))
+            {
+                return false;
+            }
+
+            if (LootWaitsForStealth(ai, bot))
             {
                 return false;
             }

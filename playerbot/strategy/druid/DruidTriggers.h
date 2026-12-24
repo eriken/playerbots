@@ -1,5 +1,6 @@
 #pragma once
 #include "playerbot/strategy/triggers/GenericTriggers.h"
+#include "playerbot/strategy/triggers/StealthTriggers.h"
 
 namespace ai 
 {
@@ -268,6 +269,9 @@ namespace ai
         {
             if (ai->HasAura("prowl", bot) && !bot->InBattleGround())
             {
+                if (LootWaitsForStealth(ai, bot))
+                    return true;
+
                 if (!AI_VALUE(bool, "has attackers") && !AI_VALUE(bool, "has enemy player targets"))
                 {
                     if (AI_VALUE2(bool, "moving", "self target"))
@@ -296,6 +300,11 @@ namespace ai
         bool IsActive() override
         {
             if (ai->HasAura("prowl", bot) || sServerFacade.IsInCombat(bot) || !sServerFacade.IsSpellReady(bot, 5215))
+            {
+                return false;
+            }
+
+            if (LootWaitsForStealth(ai, bot))
             {
                 return false;
             }

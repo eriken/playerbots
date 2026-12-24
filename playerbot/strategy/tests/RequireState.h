@@ -64,6 +64,15 @@ namespace ai
         std::string GetName() const override { return "require graveyard near body"; }
     };
 
+    // "require leaves stealth for loot 1784": standing still in that stealth with the focus mob's body to loot
+    class RequireLeavesStealthForLoot : public TestRequire
+    {
+    public:
+        virtual TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "require leaves stealth for loot"; }
+    };
+
     class RequireTravelCopy : public TestRequire
     {
     public:

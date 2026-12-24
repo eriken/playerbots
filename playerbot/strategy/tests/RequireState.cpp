@@ -4,6 +4,7 @@
 #include "RequireState.h"
 #include "playerbot/AiFactory.h"
 #include "playerbot/TravelMgr.h"
+#include "playerbot/LootObjectStack.h"
 #include "playerbot/strategy/actions/ChooseTravelTargetAction.h"
 #include "playerbot/strategy/values/QuestValues.h"
 
@@ -250,6 +251,58 @@ TestResult RequireGraveyardNearBody::Execute(const std::string& params, Player* 
     SET_AI_VALUE(uint32, "death count", 1);
     message = "The graveyard is " + std::to_string(int(grave.distance(WorldPosition(corpse)))) + " yards from the body";
     return nearest && grave && grave.distance(WorldPosition(nearest->map_id, nearest->x, nearest->y, nearest->z)) < 5.0f ? TestResult::PASS : TestResult::FAIL;
+}
+
+TestResult RequireLeavesStealthForLoot::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    AiObjectContext* context = ai->GetAiObjectContext();
+    const uint32 stealth = std::atoi(params.c_str());
+    Creature* body = bot->GetMap()->GetCreature(ctx.focusMobGuid);
+
+    // All in one go, so that the bot itself changes nothing in between
+    const auto leaves = [&](bool loot)
+    {
+        ai->StopMoving();
+        SET_AI_VALUE(ObjectGuid, "current target", ObjectGuid());
+        SET_AI_VALUE(LootObject, "loot target", LootObject());
+        if (loot)
+            AI_VALUE(LootObjectStack*, "available loot")->Add(body->GetObjectGuid());
+        else
+            AI_VALUE(LootObjectStack*, "available loot")->Clear();
+        for (char const* value : { "has available loot", "has attackers", "moving::self target" })
+            context->ClearValues(value);
+        if (!bot->HasAura(stealth))
+            bot->CastSpell(bot, stealth, TRIGGERED_OLD_TRIGGERED);
+        return context->GetTrigger("unstealth")->IsActive();
+    };
+
+    if (!body || body->IsAlive())
+    {
+        message = "There is no body to loot";
+        return TestResult::IMPOSSIBLE;
+    }
+    body->SetFlag(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_LOOTABLE); // Whatever it happened to drop
+
+    if (leaves(false))
+    {
+        message = "The bot leaves stealth without anything to loot";
+        return bot->HasAura(stealth) ? TestResult::FAIL : TestResult::IMPOSSIBLE;
+    }
+
+    if (!bot->HasAura(stealth))
+    {
+        message = "The bot could not enter stealth";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    if (!leaves(true))
+    {
+        message = "The bot stays in stealth by its loot, which it can't take there";
+        return TestResult::FAIL;
+    }
+
+    return TestResult::PASS;
 }
 
 TestResult RequireTravelCopy::Execute(const std::string& params, Player* bot,

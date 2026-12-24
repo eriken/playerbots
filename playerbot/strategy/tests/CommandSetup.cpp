@@ -1439,6 +1439,8 @@ TestResult CommandKillFocus::Execute(const std::string& params, Player* bot,
         return TestResult::PASS;
     }
 
+    if (!focus->HasLootRecipient()) // Otherwise its corpse holds nothing
+        focus->SetLootRecipient(bot);
     Unit::Kill(bot, focus, DIRECT_DAMAGE, nullptr, false, false);
 
     return TestResult::PASS;
