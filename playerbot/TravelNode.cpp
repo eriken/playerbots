@@ -21,6 +21,7 @@
 #include "strategy/values/HazardsValue.h"
 #include "playerbot/RandomPlayerbotMgr.h"
 #include "playerbot/FlightPoints.h"
+#include "playerbot/TripDanger.h"
 
 using namespace ai;
 using namespace MaNGOS;
@@ -123,6 +124,30 @@ void TravelNodePath::calculateCost(bool distanceOnly)
     catch (...)
     {
     }
+}
+
+void TravelNodePath::calculateHostileYards()
+{
+    for (bool alliance : { false, true })
+    {
+        std::map<uint8, float> yards;
+        for (size_t i = 1; i < path.size(); ++i)
+            if (path[i].getMapId() == path[i - 1].getMapId())
+                if (uint8 const hostile = TripDanger::HostileLevel(path[i].getMapId(), path[i].getX(), path[i].getY(), alliance))
+                    yards[hostile] += path[i].distance(path[i - 1]);
+        hostileYards[alliance].assign(yards.begin(), yards.end());
+    }
+}
+
+float TravelNodePath::getDangerYards(bool alliance, uint32 level)
+{
+    if (pathType != TravelNodePathType::walk)
+        return 0.0f;
+
+    float extra = 0.0f;
+    for (auto const& [hostile, yards] : hostileYards[alliance])
+        extra += yards * (TripDanger::Factor(hostile, level) - 1.0f);
+    return extra;
 }
 
 //The cost to travel this path. 
@@ -244,6 +269,10 @@ float TravelNodePath::getCost(Unit* unit, uint32 cGold)
         timeCost = extraCost * modifier;
     else
         timeCost = (runDistance / speed + swimDistance / swimSpeed) * modifier;
+
+    // The highest level near the path says little: one strong creature or a jungle full of them. A ghost has nothing to fear.
+    if (bot && bot->IsAlive())
+        timeCost += getDangerYards(bot->GetTeam() == ALLIANCE, bot->GetLevel()) / speed;
 
     return timeCost;
 }
@@ -2268,6 +2297,8 @@ TravelPath TravelNodeMap::getFullPath(WorldPosition startPos, WorldPosition endP
         if (routeCost >= 0.0f)
         {
             float walkCost = startPos.getPathLength(walkPath) / runSpeed;
+            if (bot && bot->IsAlive())
+                walkCost += TripDanger::ExtraYards(walkPath, bot->GetTeam() == ALLIANCE, botLevel) / runSpeed;
 
             routeCost += startPos.getPathLength(beginPath) / runSpeed;
             routeCost += startPos.getPathLength(endPath) / runSpeed;
@@ -3782,6 +3813,7 @@ void TravelNodeMap::calculateRoadShares()
             }
 
             nodePath->setRoadShare(length > 0.0f ? lengthOnRoad / length : 0.0f);
+            nodePath->calculateHostileYards();
             total += length;
             road += lengthOnRoad;
         }

@@ -1,4 +1,6 @@
 #include "playerbot/playerbot.h"
+#include "playerbot/TripDanger.h"
+#include <sstream>
 #include "RequireState.h"
 #include "playerbot/AiFactory.h"
 #include "playerbot/TravelMgr.h"
@@ -142,6 +144,32 @@ TestResult RequireBotKnows::Execute(const std::string& params, Player* bot,
 
     message = "The bot does not know spell " + params;
     return TestResult::FAIL;
+}
+
+static float TripDangerTo(const std::string& params, Player* bot)
+{
+    uint32 mapId = 0;
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+    char separator;
+    std::istringstream in(params);
+    in >> mapId >> separator >> x >> separator >> y >> separator >> z;
+    return TripDanger::ExtraYardsToGo(bot, WorldPosition(mapId, x, y, z));
+}
+
+TestResult RequireTripTooDangerous::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    const float danger = TripDangerTo(params, bot);
+    message = "The danger on the way adds " + std::to_string(int(danger)) + " yards";
+    return danger > TripDanger::TOO_MUCH ? TestResult::PASS : TestResult::FAIL;
+}
+
+TestResult RequireTripSafeEnough::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    const float danger = TripDangerTo(params, bot);
+    message = "The danger on the way adds " + std::to_string(int(danger)) + " yards";
+    return danger > TripDanger::TOO_MUCH ? TestResult::FAIL : TestResult::PASS;
 }
 
 TestResult RequireTravelCopy::Execute(const std::string& params, Player* bot,

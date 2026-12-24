@@ -46,6 +46,8 @@ TestAction::TestAction(PlayerbotAI* ai, std::string name)
     commands.push_back(std::make_unique<RequireEquip>());
     commands.push_back(std::make_unique<RequireTravelCopy>());
     commands.push_back(std::make_unique<RequireBotKnows>());
+    commands.push_back(std::make_unique<RequireTripTooDangerous>());
+    commands.push_back(std::make_unique<RequireTripSafeEnough>());
     commands.push_back(std::make_unique<CleanupParty>());
     TestRegistry::GetAvailableTests();
 }

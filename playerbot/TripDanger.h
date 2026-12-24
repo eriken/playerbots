@@ -1,0 +1,28 @@
+#pragma once
+
+#include "WorldPosition.h"
+
+class Player;
+
+namespace ai
+{
+    // How dangerous the ground is for a traveller of some level: by the creatures that attack its side on sight.
+    namespace TripDanger
+    {
+        // The mean level of those creatures in the square of 100 yards around a place, 0 where there are none.
+        uint8 HostileLevel(uint32 map, float x, float y, bool alliance);
+
+        // How many times as far a yard counts among creatures of that level: 1 up to three levels above the traveller, 6 at most.
+        float Factor(float hostileLevel, uint32 level);
+
+        // The yards the danger adds to a walk along these points.
+        float ExtraYards(const std::vector<WorldPosition>& path, bool alliance, uint32 level);
+
+        // The same for the way this bot would really take, by the roads, boats and flights it can use. A straight line between
+        // two continents says nothing about the jungle behind the harbour.
+        float ExtraYardsToGo(Player* bot, const WorldPosition& to);
+
+        // Above this a trip is not worth it: 1,000 yards among creatures five levels above the bot, or 200 where they are 13 above.
+        constexpr float TOO_MUCH = 1000.0f;
+    }
+}

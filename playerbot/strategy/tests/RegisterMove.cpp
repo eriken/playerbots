@@ -172,6 +172,33 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // From Ratchet the boat goes to Booty Bay, and the way on to Westfall is through Stranglethorn: Riho died there four times in a
+    // night (2026-12-24). For a bot of 45 there is nothing to it, and the Crossroads are near.
+    RegisterTest("travel_way_through_jungle_too_dangerous", {
+        gmInvisible,
+        "monitor time > 5 => pass \"The jungle is no place for a bot of 24\"",
+        "require bot is level=24 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 1;-977;-3788;5;0",
+        "wait 3",
+        "require trip too dangerous 0;-11406;1965;10",
+        "require trip safe enough 1;-441;-2596;96",
+        "observe",
+        gmVisible
+    });
+
+    RegisterTest("travel_way_through_jungle_fine_at_45", {
+        gmInvisible,
+        "monitor time > 5 => pass \"The jungle is fine for a bot of 45\"",
+        "require bot is level=45 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 1;-977;-3788;5;0",
+        "wait 3",
+        "require trip safe enough 0;-11406;1965;10",
+        "observe",
+        gmVisible
+    });
+
     // A neighbour that is losing its fight comes before a boar of one's own, a nearer one (the user's wish, 2026-12-24). One that
     // does well needs no help.
     RegisterTest("fight_helps_neighbour_losing", {

@@ -1,4 +1,5 @@
 #include "playerbot/playerbot.h"
+#include "playerbot/TripDanger.h"
 #include "playerbot/FlightPoints.h"
 #include "DebugAction.h"
 #include "playerbot/PlayerbotAIConfig.h"
@@ -254,6 +255,18 @@ bool DebugAction::Execute(Event& event)
         }
 
         ai->TellPlayerNoFacing(requester, out.str());
+        return true;
+    }
+    else if (text.find("danger ") == 0)
+    {
+        // danger <map x y z>: the yards that much stronger creatures add to the way there, as when a destination is picked.
+        std::istringstream in(text.substr(7));
+        uint32 mapId = 0;
+        float x = 0.0f, y = 0.0f, z = 0.0f;
+        in >> mapId >> x >> y >> z;
+        const uint32 start = WorldTimer::getMSTime();
+        const float extra = TripDanger::ExtraYardsToGo(bot, WorldPosition(mapId, x, y, z));
+        ai->TellPlayerNoFacing(requester, "danger " + std::to_string(int(extra)) + " yards, looked at in " + std::to_string(WorldTimer::getMSTimeDiff(start, WorldTimer::getMSTime())) + " ms");
         return true;
     }
     else if (text.find("weapons") == 0)

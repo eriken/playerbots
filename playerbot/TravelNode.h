@@ -64,7 +64,7 @@ namespace ai
         };
 
         TravelNodePath(TravelNodePath* basePath) {
-            complete = basePath->complete; path = basePath->path; extraCost = basePath->extraCost; calculated = basePath->calculated; distance = basePath->distance; maxLevelCreature = basePath->maxLevelCreature; swimDistance = basePath->swimDistance; pathType = basePath->pathType; pathObject = basePath->pathObject; roadShare = basePath->roadShare;
+            complete = basePath->complete; path = basePath->path; extraCost = basePath->extraCost; calculated = basePath->calculated; distance = basePath->distance; maxLevelCreature = basePath->maxLevelCreature; swimDistance = basePath->swimDistance; pathType = basePath->pathType; pathObject = basePath->pathObject; roadShare = basePath->roadShare; hostileYards = basePath->hostileYards;
         };
 
         //Getters
@@ -102,9 +102,16 @@ namespace ai
 
         float getRoadShare() { return roadShare; }
         void setRoadShare(float share) { roadShare = share; }
+
+        //The yards that creatures far above this level add to the walk (TripDanger).
+        float getDangerYards(bool alliance, uint32 level);
+        void calculateHostileYards();
     private:
         //How much of the path is on road, 0 to 1.
         float roadShare = 0.0f;
+
+        //The yards of the path among creatures of each level that attack the Horde [0] or the Alliance [1] on sight.
+        std::array<std::vector<std::pair<uint8, float>>, 2> hostileYards;
 
         //Does the path have all the points to get to the destination?
         bool complete = false;

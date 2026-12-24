@@ -15,6 +15,7 @@
 #include <iomanip>
 #include "playerbot/strategy/values/VendorValues.h"
 #include "Entities/Pet.h"
+#include "playerbot/TripDanger.h"
 
 using namespace ai;
 
@@ -357,6 +358,15 @@ bool ChooseTravelTargetAction::SetBestTarget(Player* requester, TravelTarget* ta
     return true;
 }
 
+// Class quests are worth any trip.
+static bool IsForOwnClass(TravelDestination* destination)
+{
+    QuestTravelDestination* questDestination = dynamic_cast<QuestTravelDestination*>(destination);
+    Quest const* quest = questDestination ? sObjectMgr.GetQuestTemplate(questDestination->GetQuestId()) : nullptr;
+    const uint32 classes = quest ? quest->GetRequiredClasses() : 0;
+    return classes && !(classes & (classes - 1));
+}
+
 TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* requester, PlayerbotAI* botAi, bool forced, const PlayerTravelInfo& info, PartitionedTravelList& partitionedList)
 {
     bool distanceCheck = true;
@@ -364,6 +374,17 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
 
     TravelPoint skipped; //The nearest point that was skipped for something farther, and how far that may be.
     uint32 skipLimit = 0;
+
+    // Riho (24) took a boat and walked through Stranglethorn to a quest in Westfall, and died there four times in a night
+    // (2026-12-24). The way there is looked at too, for a few destinations; a bot that is in danger already, or on the other
+    // side's land, takes the safest, or it would never get home.
+    const WorldPosition here(bot);
+    const bool weighWay = !forced && bot->IsAlive() && !bot->GetGroup();
+    const bool amongEnemies = here.HasFaction(bot->GetTeam() == ALLIANCE ? HORDE : ALLIANCE) && !here.HasFaction(bot->GetTeam());
+    const bool inDanger = weighWay && (amongEnemies || TripDanger::Factor(TripDanger::HostileLevel(here.getMapId(), here.getX(), here.getY(), bot->GetTeam() == ALLIANCE), bot->GetLevel()) > 1.0f);
+    TravelPoint safest;
+    float safestDanger = FLT_MAX;
+    uint32 waysLeft = 6;
 
     for (auto& [partition, travelPointList] : partitionedList)
     {
@@ -391,6 +412,26 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
 
             if (forced || (isActive[destination] = destination->IsActive(bot, info)))
             {
+                if (weighWay && position->distance(here) > 300.0f && !IsForOwnClass(destination))
+                {
+                    if (!waysLeft)
+                        return std::get<0>(skipped) || !inDanger ? skipped : safest;
+
+                    const float danger = TripDanger::ExtraYardsToGo(bot, *position);
+                    if (danger > TripDanger::TOO_MUCH)
+                    {
+                        --waysLeft;
+                        isActive[destination] = false;
+                        if (danger < safestDanger)
+                        {
+                            safest = { destination, position, distance };
+                            safestDanger = danger;
+                        }
+                        botAi->TellDebug(requester, "Too dangerous on the way: " + destination->GetTitle(), "debug travel");
+                        continue;
+                    }
+                }
+
                 if (partition != std::prev(partitionedList.end())->first && !urand(0, 10)) //10% chance to skip to a longer partition.
                 {
                     botAi->TellDebug(requester, "Skipping range " + PrintPartion(partition), "debug travel");
@@ -423,7 +464,7 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
         }
     }
 
-    return skipped;
+    return std::get<0>(skipped) || !inDanger ? skipped : safest;
 }
 
 std::vector<std::string> split(const std::string& s, char delim);
