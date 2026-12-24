@@ -3,6 +3,7 @@
 #include "TrainerValues.h"
 #include "SharedValueContext.h"
 #include "BudgetValues.h"
+#include "ItemUsageValue.h"
 #include "playerbot/PlayerbotHelpMgr.h"
 
 using namespace ai;
@@ -136,10 +137,11 @@ std::vector<int32> RangedTrainersValue::Calculate()
 {
     std::vector<int32> entries;
     const bool wantsBow = IsMeleeShooter(bot) && !bot->HasSpell(264) && !bot->HasSpell(266) && !bot->HasSpell(5011);
+    const uint32 weaponLesson = ItemUsageValue::WeaponLessonWanted(bot);
     const uint32 money = AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::spells);
     for (auto& [requirement, lessons] : (*GAI_VALUE(trainableSpellMap*, "trainable spell map"))[TRAINER_TYPE_TRADESKILLS])
         for (auto& [lesson, trainers] : lessons)
-            if (((wantsBow && IsRangedLesson(lesson->spell)) || (bot->GetLevel() >= 5 && IsFirstAidLesson(lesson))) && lesson->spellCost <= money && bot->GetTrainerSpellState(lesson, lesson->reqLevel) == TRAINER_SPELL_GREEN)
+            if (((weaponLesson && lesson->spell == weaponLesson) || (wantsBow && IsRangedLesson(lesson->spell)) || (bot->GetLevel() >= 5 && IsFirstAidLesson(lesson))) && lesson->spellCost <= money && bot->GetTrainerSpellState(lesson, lesson->reqLevel) == TRAINER_SPELL_GREEN)
                 entries.insert(entries.end(), trainers.begin(), trainers.end());
 
     return entries;

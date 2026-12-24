@@ -4,6 +4,7 @@
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/values/BudgetValues.h"
 #include "playerbot/strategy/values/TrainerValues.h"
+#include "playerbot/strategy/values/ItemUsageValue.h"
 
 using namespace ai;
 
@@ -94,6 +95,9 @@ bool TrainerAction::Iterate(Player* requester, Creature* creature, TrainerSpellA
 
     if (IsMeleeShooter(bot))
         std::stable_partition(lessons.begin(), lessons.end(), [](auto& lesson) { return IsRangedLesson(lesson.second->spell); });
+
+    if (const uint32 weaponLesson = ItemUsageValue::WeaponLessonWanted(bot))
+        std::stable_partition(lessons.begin(), lessons.end(), [weaponLesson](auto& lesson) { return lesson.second->spell == weaponLesson; });
 
     for (auto& [id, tSpell] : lessons)
     {
@@ -256,8 +260,14 @@ bool TrainerAction::Execute(Event& event)
 
     if (text.find("learn") != std::string::npos || sRandomPlayerbotMgr.IsFreeBot(bot) || (sPlayerbotAIConfig.autoTrainSpells != "no" && (creature->GetCreatureInfo()->TrainerType != TRAINER_TYPE_TRADESKILLS || !ai->HasActivePlayerMaster()))) //Todo rewrite to only exclude start primary profession skills and make config dependent.
     {
+        const bool weaponWaits = ItemUsageValue::WeaponLessonWanted(bot) != 0;
         if(Iterate(requester, creature, &TrainerAction::Learn, spells))
+        {
             context->ClearValues("item usage"); //Bot might be able to use new items.
+            RESET_AI_VALUE(std::vector<int32>, "ranged trainers");
+            if (weaponWaits && !ItemUsageValue::WeaponLessonWanted(bot))
+                ai->DoSpecificAction("equip upgrades", event, true);
+        }
     }
     else
         Iterate(requester, creature, NULL, spells);

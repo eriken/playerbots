@@ -2392,6 +2392,27 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // A weapon it has no skill for is worth a visit to the weapon master, and goes on after the lesson (Drugthima, 2026-12-24).
+    RegisterTest("hunter_learns_to_use_better_weapon", {
+        needAlive,
+        "monitor has item 3201 < 1 => fail \"The hunter got rid of the axe\"",
+        "monitor wears 3201 => pass \"The hunter wields the axe after <time elapsed>, at <current position>\"",
+        "monitor time > 240 => fail \"The hunter does not wield the axe, it is at <current position>\"",
+        "require bot is level=23 class=hunter race=troll gear=empty",
+        "learn 196",
+        "equip 790", // Forester's Axe
+        "unlearn 197", // Two-Handed Axes
+        "give 3201", // Barbarian War Axe
+        // A hungry pet comes first, and what it eats differs: meat, fish, bread, cheese, fruit and mushrooms
+        "give 3770 20", "give 4593 20", "give 4542 20", "give 422 20", "give 4538 20", "give 4606 20",
+        "money 20000",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;2050;-4790;24;0",
+        "wait 35",
+        "nc +travel,+rpg",
+        "observe"
+    });
+
     // Neither has agility or stamina: the damage and the strength tell a hunter which is better (Kronurn, 2026-12-24).
     RegisterTest("gear_hunter_drops_grey_sword", {
         gmInvisible,

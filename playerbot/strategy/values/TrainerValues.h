@@ -18,6 +18,7 @@ namespace ai
     inline bool IsFirstAidLesson(TrainerSpell const* lesson) { return (lesson->reqSkill == SKILL_FIRST_AID && lesson->spell != 7936) || lesson->spell == 3279; }
 
     // Lessons worth a trip of their own: those in First Aid, and from the weapon masters who can teach a rogue or warrior its first bow, gun or crossbow, once it can pay for the lesson.
+    // Any bot also goes for the skill of a better weapon that waits in its bags.
     class RangedTrainersValue : public CalculatedValue<std::vector<int32>>
     {
     public:

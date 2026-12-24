@@ -435,6 +435,9 @@ bool RpgTrainTrigger::IsActive()
         if (IsFirstAidLesson(tSpell))
             budgetType = NeedMoneyFor::spells;
 
+        if (tSpell->spell == ItemUsageValue::WeaponLessonWanted(bot))
+            budgetType = NeedMoneyFor::spells;
+
         if (IsMeleeShooter(bot))
         {
             if (IsThrownLesson(tSpell->spell))

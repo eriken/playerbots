@@ -173,6 +173,9 @@ namespace ai
         static bool WantsShield(Player* bot);
         // Can dual wield and fights one-handed, but holds nothing in the other hand
         static bool WantsOffhandWeapon(Player* bot);
+        // The weapon master's lesson for the best weapon in the bags that beats what the bot wields, if only it had the skill.
+        // With an item, only for that one. 0 when there is none.
+        static uint32 WeaponLessonWanted(Player* bot, ItemQualifier* only = nullptr);
         static bool WantsFlashPowder(Player const* bot) { return bot->getClass() == CLASS_ROGUE && (bot->HasSpell(1856) || bot->HasSpell(1857)); }
         // Stacks of 200 arrows or bullets a bot likes to have with it.
         static uint32 AmmoStacksWanted(Player const* bot);

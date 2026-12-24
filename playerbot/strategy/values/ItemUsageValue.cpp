@@ -411,6 +411,10 @@ ItemUsage ItemUsageValue::Calculate()
     if (equip != ItemUsage::ITEM_USAGE_NONE)
         return equip;
 
+    // Better than what it wields, but for the skill: kept for the weapon master (the user's idea, 2026-12-24).
+    if (proto->Class == ITEM_CLASS_WEAPON && WeaponLessonWanted(bot, &itemQualifier))
+        return ItemUsage::ITEM_USAGE_KEEP;
+
 #ifdef MANGOSBOT_TWO
     if (proto->Class == ITEM_CLASS_GLYPH)
         if (!ai->HasCheat(BotCheatMask::glyph) && AI_VALUE2(bool, "glyph is upgrade", itemId))
@@ -1749,6 +1753,70 @@ bool ItemUsageValue::WantsOffhandWeapon(Player* bot)
 
     Item const* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
     return weapon && weapon->GetProto()->InventoryType != INVTYPE_2HWEAPON;
+}
+
+uint32 ItemUsageValue::WeaponLessonWanted(Player* bot, ItemQualifier* only)
+{
+    struct Lesson { uint32 skill, spell; };
+    static const std::map<uint32, Lesson> lessons = // by the kind of weapon
+    {
+        { ITEM_SUBCLASS_WEAPON_AXE, { SKILL_AXES, 15984 } }, { ITEM_SUBCLASS_WEAPON_AXE2, { SKILL_2H_AXES, 15985 } },
+        { ITEM_SUBCLASS_WEAPON_MACE, { SKILL_MACES, 15986 } }, { ITEM_SUBCLASS_WEAPON_MACE2, { SKILL_2H_MACES, 15987 } },
+        { ITEM_SUBCLASS_WEAPON_SWORD, { SKILL_SWORDS, 1847 } }, { ITEM_SUBCLASS_WEAPON_SWORD2, { SKILL_2H_SWORDS, 15983 } },
+        { ITEM_SUBCLASS_WEAPON_DAGGER, { SKILL_DAGGERS, 15988 } }, { ITEM_SUBCLASS_WEAPON_STAFF, { SKILL_STAVES, 15989 } },
+        { ITEM_SUBCLASS_WEAPON_POLEARM, { SKILL_POLEARMS, 15991 } }, { ITEM_SUBCLASS_WEAPON_FIST, { SKILL_FIST_WEAPONS, 15992 } },
+        { ITEM_SUBCLASS_WEAPON_BOW, { SKILL_BOWS, 15994 } }, { ITEM_SUBCLASS_WEAPON_CROSSBOW, { SKILL_CROSSBOWS, 15995 } },
+        { ITEM_SUBCLASS_WEAPON_GUN, { SKILL_GUNS, 15996 } }
+    };
+
+    const uint32 spec = sRandomItemMgr.GetPlayerSpecId(bot);
+    const auto worn = [bot](uint8 slot) -> uint32
+    {
+        Item* item = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
+        return item ? sRandomItemMgr.ItemStatWeight(bot, item) : 0;
+    };
+
+    uint32 best = 0, wanted = 0;
+    const auto look = [&](Item* item)
+    {
+        ItemPrototype const* proto = item ? item->GetProto() : nullptr;
+        if (!proto || proto->Class != ITEM_CLASS_WEAPON || proto->InventoryType == INVTYPE_WEAPONOFFHAND)
+            return;
+        if (only && (item->GetEntry() != only->GetId() || item->GetItemRandomPropertyId() != only->GetRandomPropertyId()))
+            return;
+
+        auto lesson = lessons.find(proto->SubClass);
+        if (lesson == lessons.end() || bot->HasSkill(lesson->second.skill) || bot->CanUseItem(proto) != EQUIP_ERR_OK ||
+            !sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), spec, proto))
+            return;
+
+        bool canLearn = false;
+        SkillRaceClassInfoMapBounds bounds = sSpellMgr.GetSkillRaceClassInfoMapBounds(lesson->second.skill);
+        for (auto itr = bounds.first; itr != bounds.second; ++itr)
+            if ((itr->second->raceMask & bot->getRaceMask()) && (itr->second->classMask & bot->getClassMask()))
+                canLearn = true;
+        if (!canLearn)
+            return;
+
+        const uint32 score = sRandomItemMgr.ItemStatWeight(bot, item);
+        const bool ranged = proto->InventoryType == INVTYPE_RANGED || proto->InventoryType == INVTYPE_RANGEDRIGHT;
+        const uint32 now = ranged ? worn(EQUIPMENT_SLOT_RANGED) :
+            worn(EQUIPMENT_SLOT_MAINHAND) + (proto->InventoryType == INVTYPE_2HWEAPON ? worn(EQUIPMENT_SLOT_OFFHAND) : 0);
+        if (score > best && score * 10 >= now * 11)
+        {
+            best = score;
+            wanted = lesson->second.spell;
+        }
+    };
+
+    for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+        look(bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+    for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
+        if (Bag* held = dynamic_cast<Bag*>(bot->GetItemByPos(INVENTORY_SLOT_BAG_0, bag)))
+            for (uint32 slot = 0; slot < held->GetBagSize(); ++slot)
+                look(held->GetItemByPos(slot));
+
+    return wanted;
 }
 
 uint32 ItemUsageValue::GetRecipeSpell(ItemPrototype const* proto)
