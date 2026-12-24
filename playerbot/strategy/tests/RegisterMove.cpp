@@ -172,6 +172,40 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // A neighbour that is losing its fight comes before a boar of one's own, a nearer one (the user's wish, 2026-12-24). One that
+    // does well needs no help.
+    RegisterTest("fight_helps_neighbour_losing", {
+        needAlive,
+        "monitor attacks focus => pass \"It helps its neighbour after <time elapsed>\"",
+        "monitor attacks other => fail \"It fights a boar of its own\"",
+        "monitor time > 120 => fail \"It fights nothing\"",
+        "require bot is level=20 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind",
+        "teleport 1;172;-4700;19;0",
+        "wait 3",
+        "spawn level=18 class=warrior race=orc login=1",
+        "wait 5",
+        "spawn mob 3099 dist=12 level=19 xp still",
+        "neighbour in trouble 3099 dist=30 level=20 wound=45",
+        "nc +grind",
+        "observe"
+    });
+
+    RegisterTest("fight_leaves_winning_neighbour_alone", {
+        needAlive,
+        "monitor wants to help => fail \"It would meddle in a fight that goes well\"",
+        "monitor mob 3099 is dead => pass \"The neighbour won by itself after <time elapsed>\"",
+        "monitor time > 120 => fail \"The neighbour did not win\"",
+        "require bot is level=20 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind",
+        "teleport 1;-600;-2550;92;0",
+        "wait 3",
+        "spawn level=20 class=warrior race=orc login=1",
+        "wait 5",
+        "neighbour in trouble 3099 dist=30 level=12",
+        "observe"
+    });
+
     // The last step of Call of Fire, done but for the way to Kranal Fiss, 350 yards off, with other quests in the log.
     RegisterTest("quest_shaman_hands_in_call_of_fire_1527", {
         needAlive,

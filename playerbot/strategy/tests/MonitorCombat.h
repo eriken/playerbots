@@ -21,6 +21,22 @@ namespace ai
         std::string GetName() const override { return "not in combat"; }
     };
 
+    // "attacks focus" | "attacks other": the bot has gone at the creature spawned last, or at another one.
+    class MonitorAttacks : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "attacks"; }
+    };
+
+    // The bot has picked a neighbour's fight to join.
+    class MonitorWantsToHelp : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "wants to help"; }
+    };
+
     class MonitorCombatMob : public TestMonitor
     {
     private:

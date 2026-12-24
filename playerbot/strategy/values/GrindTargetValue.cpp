@@ -20,6 +20,10 @@ ObjectGuid GrindTargetValue::Calculate()
 {
     longDetour.clear();
 
+    // A bot nearby that is losing its fight comes first.
+    if (ObjectGuid help = AI_VALUE(ObjectGuid, "help target"))
+        return help;
+
     uint32 memberCount = 1;
     Group* group = bot->GetGroup();
     if (group)

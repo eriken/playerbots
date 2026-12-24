@@ -74,6 +74,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandTalents>());
     commands.push_back(std::make_unique<CommandSickness>());
     commands.push_back(std::make_unique<CommandWound>());
+    commands.push_back(std::make_unique<CommandNeighbourInTrouble>());
     commands.push_back(std::make_unique<CommandGhost>());
     commands.push_back(std::make_unique<CommandFall>());
     commands.push_back(std::make_unique<CommandTakePotions>());
@@ -128,6 +129,8 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorStateTime>());
     monitors.push_back(std::make_unique<MonitorCombatHp>());
     monitors.push_back(std::make_unique<MonitorNotInCombat>());
+    monitors.push_back(std::make_unique<MonitorAttacks>());
+    monitors.push_back(std::make_unique<MonitorWantsToHelp>());
     monitors.push_back(std::make_unique<MonitorMovementDistance>());
     monitors.push_back(std::make_unique<MonitorMovementStraightDistance>());
     monitors.push_back(std::make_unique<MonitorMovementArrived>());

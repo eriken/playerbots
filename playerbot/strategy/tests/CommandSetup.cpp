@@ -1140,6 +1140,55 @@ TestResult CommandWound::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandNeighbourInTrouble::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    auto number = [&](char const* name, float otherwise)
+    {
+        size_t const pos = params.find(name);
+        return pos == std::string::npos ? otherwise : float(atof(params.c_str() + pos + strlen(name)));
+    };
+
+    Player* neighbour = ctx.spawnedBots.empty() ? nullptr : sObjectMgr.GetPlayer(ctx.spawnedBots.front());
+    if (!neighbour || !neighbour->IsInWorld() || !neighbour->GetPlayerbotAI() || neighbour->IsBeingTeleported())
+    {
+        message = "Waiting for the spawned bot";
+        return TestResult::PENDING;
+    }
+
+    float const x = bot->GetPositionX() + number("dist=", 25.0f), y = bot->GetPositionY();
+    float z = bot->GetPositionZ();
+    bot->UpdateAllowedPositionZ(x, y, z);
+    if (neighbour->GetMapId() != bot->GetMapId() || neighbour->GetDistance(x, y, z) > 5.0f)
+    {
+        neighbour->GetPlayerbotAI()->ChangeStrategy("-travel,-rpg,-wander,-grind,-loot,-gather,-bg", BotState::BOT_STATE_NON_COMBAT);
+        neighbour->TeleportTo(bot->GetMapId(), x, y, z, 0.0f);
+        message = "Waiting for the spawned bot to arrive";
+        return TestResult::PENDING;
+    }
+
+    TempSpawnSettings settings(bot, atoi(params.c_str()), x + 2.0f, y, z, M_PI_F, TEMPSPAWN_MANUAL_DESPAWN, 0);
+    settings.level = uint32(number("level=", 0.0f));
+#ifdef MANGOSBOT_TWO
+    Creature* attacker = WorldObject::SummonCreature(settings, bot->GetMap(), bot->GetPhaseMask());
+#else
+    Creature* attacker = WorldObject::SummonCreature(settings, bot->GetMap());
+#endif
+    if (!attacker)
+    {
+        message = "Failed to spawn the creature: " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
+    ctx.focusMobEntry = attacker->GetEntry();
+    ctx.focusMobGuid = attacker->GetObjectGuid();
+    ctx.spawnedMobs.push_back(attacker->GetObjectGuid());
+    attacker->SetNoXP(false);
+    neighbour->SetHealth(std::max<uint32>(1, neighbour->GetMaxHealth() * number("wound=", 100.0f) / 100));
+    attacker->AI()->AttackStart(neighbour);
+    return TestResult::PASS;
+}
+
 TestResult CommandFall::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

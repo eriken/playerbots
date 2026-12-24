@@ -47,6 +47,10 @@ bool AttackAnythingAction::isUseful()
     if (AI_VALUE(bool, "unfit to fight"))
         return false;
 
+    // Also on its way somewhere: help is needed now.
+    if (AI_VALUE(ObjectGuid, "help target") == target->GetObjectGuid())
+        return true;
+
     bool pinnedByOrder = ai->HasStrategy("stay", BotState::BOT_STATE_NON_COMBAT) || ai->HasStrategy("guard", BotState::BOT_STATE_NON_COMBAT);
     if (pinnedByOrder && target->GetDistance(bot) >= ai->GetRange("spell"))
         return false;
@@ -87,7 +91,9 @@ bool ai::AttackAnythingAction::isPossible()
 bool ai::AttackAnythingAction::Execute(Event& event)
 {
     std::string note;
-    if (Unit* target = GetTarget(); target && target->IsCreature() && SoloPull::Allowed(ai))
+    if (Unit* target = GetTarget(); target && AI_VALUE(ObjectGuid, "help target") == target->GetObjectGuid())
+        note = "help";
+    else if (target && target->IsCreature() && SoloPull::Allowed(ai))
     {
         const std::list<Creature*> around = PullRisk::Around(bot, bot->GetDistance(target) + 45.0f);
         const SoloPull::Plan plan = SoloPull::Make(ai, target, around, PullRisk::Assess(ai, target, around));

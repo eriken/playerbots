@@ -42,6 +42,20 @@ bool MonitorNotInCombat::IsConditionMet(const std::string& monitorStr, Player* b
     return ctx.combatSeen;
 }
 
+bool MonitorAttacks::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    Unit* victim = bot->GetVictim();
+    if (!victim || !ctx.focusMobGuid)
+        return false;
+
+    return (victim->GetObjectGuid() == ctx.focusMobGuid) == (monitorStr.find("focus") != std::string::npos);
+}
+
+bool MonitorWantsToHelp::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    return !bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<ObjectGuid>("help target")->Get().IsEmpty();
+}
+
 bool MonitorCombatMob::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     // monitorStr has "mob" prefix already stripped, e.g. " 11520 is dead => pass ..."

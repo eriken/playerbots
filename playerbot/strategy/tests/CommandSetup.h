@@ -188,6 +188,16 @@ namespace ai
         std::string GetName() const override { return "wound"; }
     };
 
+    // neighbour in trouble <creature> [dist=<yards>] [level=<level>] [wound=<percent>]: the spawned bot, no party member, stands that
+    // far off with that much health left, and the creature is at it.
+    class CommandNeighbourInTrouble : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "neighbour in trouble"; }
+    };
+
     // ghost <location>: the bot dies and leaves its corpse where it stands; its ghost starts at the location.
     class CommandGhost : public TestCommand
     {

@@ -22,6 +22,7 @@
 #include "CurrentCcTargetValue.h"
 #include "PetTargetValue.h"
 #include "GrindTargetValue.h"
+#include "HelpTargetValue.h"
 #include "PullRiskValue.h"
 #include "RtiTargetValue.h"
 #include "PartyMemberToDispel.h"
@@ -168,6 +169,7 @@ namespace ai
             creators["pet target"] = [](PlayerbotAI* ai) { return new PetTargetValue(ai); };
             creators["old target"] = [](PlayerbotAI* ai) { return new CurrentTargetValue(ai); };
             creators["pull risk"] = [](PlayerbotAI* ai) { return new PullRiskValue(ai); };
+            creators["help target"] = [](PlayerbotAI* ai) { return new HelpTargetValue(ai); };
             creators["grind target"] = [](PlayerbotAI* ai) { return new GrindTargetValue(ai); };
             creators["rti target"] = [](PlayerbotAI* ai) { return new RtiTargetValue(ai); };
             creators["rti cc target"] = [](PlayerbotAI* ai) { return new RtiCcTargetValue(ai); };
