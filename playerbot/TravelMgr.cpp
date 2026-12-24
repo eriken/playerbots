@@ -3122,10 +3122,16 @@ PartitionedTravelList TravelMgr::GetPartitions(const WorldPosition& center, cons
         const uint32 classes = destQuest ? destQuest->GetRequiredClasses() : 0;
         const bool upToClassQuest = classes && !(classes & (classes - 1)) && (int32)EffectiveLevel(info) >= (int32)destQuest->GetQuestLevel();
 
+        // Capitals are rated 10, so the auction houses with their potions were closed to bots below that, even from next door.
+        // From level 5 they may go to one, and to the mailbox there for what they bought (2026-12-24).
+        const bool auctionErrand = info.GetLevel() >= 5 &&
+            (purposeFlag == (uint32)TravelDestinationPurpose::AH || purposeFlag == (uint32)TravelDestinationPurpose::Mail);
+
         for (auto it = points.rbegin(); it != points.rend(); ++it)
         {
             WorldPosition* position = *it;
-            if (!upToClassQuest && !IsLocationLevelValid(*position, info, dynamic_cast<RpgTravelDestination*>(dest) != nullptr))
+            const bool levelMatters = !upToClassQuest && !(auctionErrand && position->HasAreaFlag(AREA_FLAG_CAPITAL));
+            if (levelMatters && !IsLocationLevelValid(*position, info, dynamic_cast<RpgTravelDestination*>(dest) != nullptr))
                 continue;
 
             if (dynamic_cast<RpgTravelDestination*>(dest) && !IsServiceReachable(*position, info))
