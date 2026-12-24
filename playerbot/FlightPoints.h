@@ -25,6 +25,10 @@ namespace ai
         // The flight points with a flight master for this team.
         static const std::vector<Point>& ForTeam(Team team);
         static bool IsKnown(Player* bot, uint32 node);
+        // The two in Nighthaven, from where druids fly for free to Rut'theran Village (Alliance) and Thunder Bluff (Horde),
+        // by a line of gossip: these npcs are no flight masters by their flags.
+        static bool IsForDruids(uint32 node);
+        static uint32 DruidsFlightMaster(uint32 node);
         // The flight point this flight master teaches the bot, or 0 if it knows that or it is none of its side's.
         static uint32 NewFrom(Player* bot, uint32 flightMaster);
         // Flight masters within reach whose flight point the bot lacks, in no area far above its level.

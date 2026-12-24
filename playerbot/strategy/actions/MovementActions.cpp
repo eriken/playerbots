@@ -14,6 +14,8 @@
 #include "playerbot/TravelMgr.h"
 #include "Entities/Transports.h"
 #include "playerbot/TransportTrace.h"
+#include "playerbot/FlightPoints.h"
+#include "AI/ScriptDevAI/include/sc_grid_searchers.h"
 #ifdef MANGOSBOT_TWO
 #include "Entities/Vehicle.h"
 #endif
@@ -501,6 +503,16 @@ bool MovementAction::UseTaxi(PlayerbotAI* ai, uint32 entry, bool needNpc)
     // No flight master even talks to a cat or a bear: druids stood in front of one for good (2026-12-23).
     if (bot->IsInDisallowedMountForm())
         ai->RemoveShapeshift();
+
+    // The druids' flights out of Moonglade are a line of gossip, not a flight master's: free, and to that one place.
+    if (FlightPoints::IsForDruids(tEntry->from))
+    {
+        if (bot->getClass() != CLASS_DRUID || !GetClosestCreatureWithEntry(bot, FlightPoints::DruidsFlightMaster(tEntry->from), 2 * INTERACTION_DISTANCE))
+            return false;
+
+        ai->Unmount();
+        return bot->ActivateTaxiPathTo({ tEntry->from, tEntry->to }, nullptr, 1);
+    }
 
     Creature* unit = nullptr;
 

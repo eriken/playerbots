@@ -451,6 +451,7 @@ namespace ai
         void printNodeStore();
         void saveNodeStore(bool force = false);
         void loadNodeStore();
+        void addDruidFlights();                   //The free flights of druids out of Moonglade, if the stored nodes lack them.
         void calculateRoadShares();               //How much of each walking path is on road (server/data/roads).
         void preferRoads(TravelNodeRoute& route, Unit* unit); //Choose the walks of a route again, by road if that isn't much longer.
 

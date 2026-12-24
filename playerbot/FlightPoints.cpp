@@ -6,9 +6,6 @@ using namespace ai;
 
 namespace
 {
-    // The druids' own flight masters in Nighthaven.
-    bool IsForDruids(uint32 node) { return node == 62 || node == 63; }
-
     struct FlightMasterWorker
     {
         std::vector<CreatureDataPair const*> found;
@@ -55,6 +52,16 @@ namespace
         const uint32 offset = areaFlag / 32;
         return areaFlag != 0xffff && offset < PLAYER_EXPLORED_ZONES_SIZE && (bot->GetUInt32Value(PLAYER_EXPLORED_ZONES_1 + offset) & (uint32(1) << (areaFlag % 32)));
     }
+}
+
+bool FlightPoints::IsForDruids(uint32 node)
+{
+    return node == 62 || node == 63;
+}
+
+uint32 FlightPoints::DruidsFlightMaster(uint32 node)
+{
+    return node == 62 ? 11800 : node == 63 ? 11798 : 0; // Silva Fil'naveth, Bunthen Plainswind
 }
 
 const std::vector<FlightPoints::Point>& FlightPoints::ForTeam(Team team)

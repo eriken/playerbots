@@ -77,6 +77,26 @@ void TestRegistry::RegisterMoveTests()
         "observe",
         gmVisible});
 
+    // Where the druids' teleport lands: the way out on foot is by the Timbermaw and Felwood.
+    for (auto const& [name, race, town, goal] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
+        { "movement_druid_flies_from_moonglade_horde", "tauren", "1;-1197;30;177;0", "1;-437;-2596;95.9;0" },
+        { "movement_druid_flies_from_moonglade_alliance", "night_elf", "1;8643;841;23.3;0", "1;6440;364;13.9;0" } })
+        RegisterTest(name, {
+            gmInvisible,
+            needAlive,
+            "monitor straight distance to " + town + " < 60 => pass \"The druid took the druids' flight, there after <time elapsed>\"",
+            "monitor straight distance to 1;7300;-2160;549;0 < 80 => fail \"The druid walked into the Timbermaw's tunnel\"",
+            "monitor time > 500 => fail \"The druid did not get home, it is at <current position>\"",
+            "require bot is level=18 class=druid race=" + race,
+            "nc -bg,-rpg,-grind,-wander,-loot,-gather",
+            "teleport 1;7992;-2680;512;0",
+            "forget flights",
+            "take hearthstone",
+            "wait 3",
+            "set destination " + goal,
+            "observe",
+            gmVisible });
+
     // Flight points are for those who have been there (2026-12-23): 250 yards from the Crossroads the bot has yet to meet Devrak.
     RegisterTest("flight_point_is_discovered", {
         needAlive,

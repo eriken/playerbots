@@ -20,6 +20,7 @@
 #include "MotionGenerators/MoveMap.h"
 #include "strategy/values/HazardsValue.h"
 #include "playerbot/RandomPlayerbotMgr.h"
+#include "playerbot/FlightPoints.h"
 
 using namespace ai;
 using namespace MaNGOS;
@@ -188,7 +189,12 @@ float TravelNodePath::getCost(Unit* unit, uint32 cGold)
                 if (!bot->isTaxiCheater() && taxiPath->price > cGold)
                     return -1;
 
-                if (!bot->isTaxiCheater() && !bot->m_taxi.IsTaximaskNodeKnown(taxiPath->to))
+                if (FlightPoints::IsForDruids(taxiPath->from))
+                {
+                    if (bot->getClass() != CLASS_DRUID)
+                        return -1;
+                }
+                else if (!bot->isTaxiCheater() && !bot->m_taxi.IsTaximaskNodeKnown(taxiPath->to))
                     return -1;
 
                 TaxiNodesEntry const* startTaxiNode = sTaxiNodesStore.LookupEntry(taxiPath->from);
@@ -3573,6 +3579,8 @@ void TravelNodeMap::generateAll()
         hasToSave = true;
     }
 
+    addDruidFlights();
+
     sLog.outString("-Calculating coverage"); //This prevents crashes when bots from multiple maps try to calculate this on the fly.
     calculateCoverage();
 }
@@ -3629,6 +3637,81 @@ void TravelNodeMap::repathWalkLinks()
     hasToSave = true;
     sLog.outString(">> Worked out %u travel node paths again (%llu -> %llu yards); %u found no path and kept theirs.",
         redone.load(), (unsigned long long)oldLength.load(), (unsigned long long)newLength.load(), kept.load());
+}
+
+void TravelNodeMap::addDruidFlights()
+{
+    // Without these the druids who had teleported to Moonglade left on foot, by the tunnel of the Timbermaw and Felwood: 78 deaths
+    // of druids below level 24 (2026-12-23). The flight master there goes to Felwood and Winterspring.
+    for (uint32 pathId = 0; pathId < sTaxiPathStore.GetNumRows(); ++pathId)
+    {
+        TaxiPathEntry const* taxiPath = sTaxiPathStore.LookupEntry(pathId);
+        if (!taxiPath || !FlightPoints::IsForDruids(taxiPath->from))
+            continue;
+
+        TaxiNodesEntry const* from = sTaxiNodesStore.LookupEntry(taxiPath->from);
+        TaxiNodesEntry const* to = sTaxiNodesStore.LookupEntry(taxiPath->to);
+        TaxiPathNodeList const& points = sTaxiPathNodesByPath[pathId];
+        if (!from || !to || points.empty())
+            continue;
+
+        WorldPosition const start(from->map_id, from->x, from->y, from->z);
+        TravelNode* village = nullptr;
+        TravelNode* endNode = getNode(WorldPosition(to->map_id, to->x, to->y, to->z), nullptr, 15.0f);
+        TravelNode* startNode = getNode(start, nullptr, 3.0f);
+        if (!endNode || (startNode && startNode->hasLinkTo(endNode)))
+            continue;
+
+        if (!startNode)
+        {
+            // Not from the other faction's node beside it: that one leads here only by way of the village.
+            for (TravelNode* node : getNodes(start, 300.0f))
+                if (node->getName().find("druid flight") == std::string::npos)
+                {
+                    village = node;
+                    break;
+                }
+
+            if (!village)
+                continue;
+
+            start.loadMapAndVMaps(*village->getPosition(), 0);
+            std::vector<WorldPosition> const there = start.getPathFromPath({ *village->getPosition() }, nullptr);
+            if (!start.isPathTo(there, 3.0f, 5.0f))
+            {
+                sLog.outError("No way from %s to the druids' flight %u.", village->getName().c_str(), pathId);
+                continue;
+            }
+            // Open ground: the way back is the same. The search from Bunthen's own spot finds none.
+            std::vector<WorldPosition> const back(there.rbegin(), there.rend());
+
+            startNode = addNode(start, taxiPath->from == 62 ? "Nighthaven druid flight Alliance" : "Nighthaven druid flight Horde", true, false);
+            startNode->setLinked(true);
+
+            auto walk = [](TravelNode* a, TravelNode* b, std::vector<WorldPosition> const& way)
+            {
+                TravelNodePath path;
+                path.setPath(way);
+                path.setComplete(true);
+                a->setPathTo(b, path)->calculateCost();
+            };
+            walk(village, startNode, there);
+            walk(startNode, village, back);
+        }
+
+        std::vector<WorldPosition> way = { *startNode->getPosition() };
+        for (auto& point : points)
+            way.push_back(WorldPosition(point->mapid, point->x, point->y, point->z, 0.0));
+        way.push_back(*endNode->getPosition());
+
+        float const length = PathLengthSameMap(way);
+        TravelNodePath flight(length, length / TaxiFlightSpeed, (uint8)TravelNodePathType::flightPath, pathId, true);
+        flight.setPath(way);
+        startNode->setPathTo(endNode, flight);
+
+        hasToSave = true;
+        sLog.outString(">> Added the druids' flight from %s to %s.", startNode->getName().c_str(), endNode->getName().c_str());
+    }
 }
 
 void TravelNodeMap::calculateRoadShares()
