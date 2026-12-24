@@ -299,7 +299,7 @@ bool QuestObjectiveTravelDestination::IsPossible(const PlayerTravelInfo& info) c
 
         if (!skipKillableCheck && !forceThisQuest)
         {
-            if (cInfo && (int)cInfo->MaxLevel - (int)info.GetLevel() > 4)
+            if (cInfo && (int)cInfo->MaxLevel - (int)info.GetLevel() > (info.IsInGroup() ? 4 : MAX_LEVELS_ABOVE_ALONE))
                 return false;
 
             //Do not try to hand-in dungeon/elite quests in instances without a group.

@@ -2,6 +2,7 @@
 #include "playerbot/playerbot.h"
 #include "GrindTargetValue.h"
 #include "PullRiskValue.h"
+#include "playerbot/TripDanger.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/RandomPlayerbotMgr.h"
 #include "playerbot/ServerFacade.h"
@@ -199,7 +200,9 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
             continue;
         }
 
-        if (!bot->InBattleGround() && (int)unit->GetLevel() - (int)bot->GetLevel() > 4 && !unit->GetObjectGuid().IsPlayer())
+        // One that is at it already comes anyway.
+        const int levelsAbove = bot->GetGroup() || unit->GetVictim() == bot ? 4 : MAX_LEVELS_ABOVE_ALONE;
+        if (!bot->InBattleGround() && (int)unit->GetLevel() - (int)bot->GetLevel() > levelsAbove && !unit->GetObjectGuid().IsPlayer())
         {
             if (ai->HasStrategy("debug grind", BotState::BOT_STATE_NON_COMBAT))
                 ai->TellPlayer(GetMaster(), chat->formatWorldobject(unit) + " ignored (" + std::to_string((int)unit->GetLevel() - (int)bot->GetLevel()) + " levels above bot).");

@@ -293,6 +293,21 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Kravoz went for an infernal three levels above him on his way to a questgiver (2026-12-24).
+    for (bool tooHigh : { false, true })
+        RegisterTest(tooHigh ? "fight_leaves_three_levels_above" : "fight_takes_two_levels_above", {
+            needAlive,
+            tooHigh ? "monitor attacks focus => fail \"It attacks a boar three levels above it\"" : "monitor attacks focus => pass \"It attacks a boar two levels above it after <time elapsed>\"",
+            tooHigh ? "monitor time > 50 => pass \"It leaves a boar three levels above it alone\"" : "monitor time > 90 => fail \"It leaves a boar two levels above it alone\"",
+            "require bot is level=20 class=warlock race=orc",
+            "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind",
+            "teleport 1;172;-4700;19;0",
+            "wait 3",
+            tooHigh ? "spawn mob 3099 dist=12 level=23 xp still" : "spawn mob 3099 dist=12 level=22 xp still",
+            "nc +grind",
+            "observe"
+        });
+
     RegisterTest("fight_leaves_winning_neighbour_alone", {
         needAlive,
         "monitor wants to help => fail \"It would meddle in a fight that goes well\"",
