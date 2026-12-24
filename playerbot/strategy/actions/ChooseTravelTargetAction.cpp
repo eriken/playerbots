@@ -894,11 +894,14 @@ bool RequestTravelTargetAction::isUseful() {
             bool urgent = (purposeHint == TravelDestinationPurpose::Repair && AI_VALUE(bool, "should repair")) ||
                 ((purposeHint == TravelDestinationPurpose::Vendor || purposeHint == TravelDestinationPurpose::AH) && AI_VALUE(uint8, "bag space") > 90);
 
-            // Potions alone aren't worth a long way.
+            // Potions alone aren't worth a long way, but for a bot that has none left to heal itself: without any, bots died twice
+            // as often (1.56 against 0.71 an hour, 2026-12-24). 4000 yards reach a capital from the zones around it.
+            const bool outOfPotions = purposeHint == TravelDestinationPurpose::AH && AI_VALUE(bool, "should buy potions");
+            const float budget = outOfPotions ? std::max(sPlayerbotAIConfig.choreTravelBudget, sPlayerbotAIConfig.potionTravelBudget) : sPlayerbotAIConfig.choreTravelBudget;
             const bool onlyPotions = purposeHint == TravelDestinationPurpose::AH && !(AI_VALUE(bool, "should ah sell") && AI_VALUE(bool, "can ah sell"));
 
             if (!urgent && (onlyPotions || NeedQuestObjectiveValue::HasIncompleteObjective(ai)) &&
-                sTravelMgr.GetDestinations(PlayerTravelInfo(bot), (uint32)purposeHint, {}, true, sPlayerbotAIConfig.choreTravelBudget).empty())
+                sTravelMgr.GetDestinations(PlayerTravelInfo(bot), (uint32)purposeHint, {}, true, budget).empty())
             {
                 ai->TellDebug(ai->GetMaster(), "Skipped " + GetTravelPurposeName(qualifier) + " (nearest destination is beyond the chore travel budget)", "debug travel");
                 return false;

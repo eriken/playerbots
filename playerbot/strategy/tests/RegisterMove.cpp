@@ -2360,7 +2360,7 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
-    // With money to spare it takes along 25, and keeps them: more than two stacks used to count as surplus.
+    // With money to spare it takes along four stacks, and keeps them: more than two stacks used to count as surplus.
     RegisterTest("rpg_stocks_up_on_potions", {
         needAlive,
         "monitor value uint32 item count::healing potion > 19 => pass \"The bot had its potions after <time elapsed>\"",
@@ -2373,6 +2373,21 @@ void TestRegistry::RegisterMoveTests()
         "wait 2",
         "set value GuidPosition rpg target => closest entry::9856",
         "set value string next rpg action => rpg ah buy",
+        "observe"
+    });
+
+    // Out of potions in Razor Hill, with a quest to do there: the auction house of Orgrimmar is 1,400 yards away, and in a city
+    // rated above its level (2026-12-24).
+    RegisterTest("travel_far_for_potions_when_out", {
+        needAlive,
+        "monitor straight distance to 1;1684;-4455;20;0 < 700 => pass \"The bot was on its way to the auction house after <time elapsed>\"",
+        "monitor time > 360 => fail \"The bot did not go to the auction house, it is at <current position>\"",
+        "require bot is level=8 class=warrior race=orc",
+        "take potions",
+        "money 30000",
+        "nc -bg",
+        "accept quest 784",
+        "teleport 1;317;-4700;17;0",
         "observe"
     });
 
