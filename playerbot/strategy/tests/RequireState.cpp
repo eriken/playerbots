@@ -4,6 +4,8 @@
 #include "RequireState.h"
 #include "playerbot/AiFactory.h"
 #include "playerbot/TravelMgr.h"
+#include "playerbot/strategy/actions/ChooseTravelTargetAction.h"
+#include "playerbot/strategy/values/QuestValues.h"
 
 using namespace ai;
 
@@ -170,6 +172,55 @@ TestResult RequireTripSafeEnough::Execute(const std::string& params, Player* bot
     const float danger = TripDangerTo(params, bot);
     message = "The danger on the way adds " + std::to_string(int(danger)) + " yards";
     return danger > TripDanger::TOO_MUCH ? TestResult::FAIL : TestResult::PASS;
+}
+
+TestResult RequireGoalPutOff::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    const uint32 questId = static_cast<uint32>(std::strtoul(params.c_str(), nullptr, 10));
+    const uint32 level = bot->GetLevel();
+    const PlayerTravelInfo info(bot);
+
+    // Where the bot would go for the quest now
+    auto pick = [&]() -> TravelDestination*
+    {
+        PartitionedTravelList list;
+        for (TravelDestination* destination : sTravelMgr.GetDestinations(info, (uint32)TravelDestinationPurpose::QuestObjective1))
+            if (QuestTravelDestination* objective = dynamic_cast<QuestTravelDestination*>(destination))
+                if (objective->GetQuestId() == questId)
+                    if (WorldPosition* point = destination->GetClosestPoint(bot))
+                        list[1000000].push_back({ destination, point, point->distance(WorldPosition(bot)) });
+        return std::get<0>(ChooseTravelTargetAction::PickBestTarget(bot, nullptr, ai, false, info, list));
+    };
+
+    auto fail = [&](std::string text) { message = text; return TestResult::FAIL; };
+
+    TravelDestination* goal = pick();
+    if (!goal)
+    {
+        std::string why = "The bot would not go for quest " + params + " to begin with (quest status " + std::to_string(bot->GetQuestStatus(questId)) + ")";
+        for (TravelDestination* destination : sTravelMgr.GetDestinations(info, (uint32)TravelDestinationPurpose::QuestObjective1, {}, false))
+            if (QuestTravelDestination* objective = dynamic_cast<QuestTravelDestination*>(destination))
+                if (objective->GetQuestId() == questId)
+                    why += "; " + destination->GetShortName() + " possible " + std::to_string(destination->IsPossible(info)) + " active " + std::to_string(destination->IsActive(bot, info));
+        return fail(why);
+    }
+
+    const time_t now = time(nullptr);
+    ai->deadlyGoals.Died(goal, level, now - 3 * HOUR);
+    ai->deadlyGoals.Died(goal, level, now);
+    if (!pick() || !NeedQuestObjectiveValue::HasIncompleteObjective(ai))
+        return fail("One death in the last two hours was enough to put the goal off");
+
+    ai->deadlyGoals.Died(goal, level, now);
+    if (pick())
+        return fail("The bot would go again after two deaths");
+    if (NeedQuestObjectiveValue::HasIncompleteObjective(ai))
+        return fail("The goal still keeps the bot from other work");
+    if (ai->deadlyGoals.Avoids(goal, level + 1, now) || ai->deadlyGoals.Avoids(goal, level, now + 7 * HOUR))
+        return fail("The goal stays out of bounds after a level or six hours");
+
+    return TestResult::PASS;
 }
 
 TestResult RequireTravelCopy::Execute(const std::string& params, Player* bot,

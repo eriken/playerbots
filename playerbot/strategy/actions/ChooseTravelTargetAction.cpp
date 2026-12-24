@@ -412,7 +412,7 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
                 distanceCheck = false;
             }
 
-            if (forced || (isActive[destination] = destination->IsActive(bot, info)))
+            if (forced || (isActive[destination] = !botAi->deadlyGoals.Avoids(destination, bot->GetLevel()) && destination->IsActive(bot, info)))
             {
                 if (weighWay && position->distance(here) > 300.0f && !IsForOwnClass(destination))
                 {
@@ -765,7 +765,8 @@ bool RefreshTravelTargetAction::isUseful()
     if (((uint32)AI_VALUE(TravelTarget*, "travel target")->GetDestination()->GetPurpose() & gathering) && NeedQuestObjectiveValue::HasQuestWork(ai))
         return false;
 
-    if (!AI_VALUE(TravelTarget*, "travel target")->GetDestination()->IsActive(bot, PlayerTravelInfo(bot)))
+    TravelDestination* destination = AI_VALUE(TravelTarget*, "travel target")->GetDestination();
+    if (ai->deadlyGoals.Avoids(destination, bot->GetLevel()) || !destination->IsActive(bot, PlayerTravelInfo(bot)))
         return false;
 
     return true;

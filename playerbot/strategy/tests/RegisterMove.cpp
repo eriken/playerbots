@@ -199,6 +199,21 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Imeeck died 12 times in six hours at Lucius's Lockbox in Redridge (2026-12-24). Here it is the murlocs of Westfall.
+    RegisterTest("travel_leaves_deadly_goal_for_later", {
+        gmInvisible,
+        "monitor time > 5 => pass \"After two deaths the bot leaves the murlocs for later\"",
+        "require bot is level=20 class=rogue race=human",
+        "nc -bg,-travel,-rpg,-grind,+wander,+rpg quest", // Without "wander" a bot counts as no party of its own, and has no quests to do
+        "teleport 0;-11020;1500;44;0",
+        "wait 3",
+        "accept quest 152",
+        "wait 5",
+        "require goal put off 152",
+        "observe",
+        gmVisible
+    });
+
     // A neighbour that is losing its fight comes before a boar of one's own, a nearer one (the user's wish, 2026-12-24). One that
     // does well needs no help.
     RegisterTest("fight_helps_neighbour_losing", {

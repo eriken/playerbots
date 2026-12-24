@@ -18,6 +18,7 @@
 #include "strategy/values/SoloPullValue.h"
 #include "strategy/values/Breath.h"
 #include "strategy/values/VanishEscapeState.h"
+#include "DeadlyGoals.h"
 
 class Player;
 class PlayerbotMgr;
@@ -769,6 +770,7 @@ public:
     void OnCombatStarted();
     void OnCombatEnded();
     void OnDeath();
+    ai::DeadlyGoals deadlyGoals; // Where it keeps dying, to stay away from for a while
     void OnResurrected();
     void LogKillEvents();
     uint32 GetProgressKills() const { return progressKills; }

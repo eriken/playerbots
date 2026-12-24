@@ -1081,6 +1081,9 @@ bool TravelTarget::IsDestinationActive()
     if (!player->GetPlayerbotAI()) //No ai so clear target.
         return false;
 
+    if (player == bot && !forced && ai->deadlyGoals.Avoids(tDestination, bot->GetLevel()))
+        return false;
+
     return tDestination->IsActive(player, PlayerTravelInfo(player));
 }
 

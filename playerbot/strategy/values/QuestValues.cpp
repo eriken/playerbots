@@ -1269,6 +1269,10 @@ bool NeedQuestObjectiveValue::HasIncompleteObjective(PlayerbotAI* ai)
 		if (!quest || !quest->IsActive() || questStatusData.m_status != QUEST_STATUS_INCOMPLETE)
 			continue;
 
+		// Put off after dying for it: no reason to leave other work undone.
+		if (ai->deadlyGoals.AvoidsObjectives(questId, ai->GetBot()->GetLevel()))
+			continue;
+
 		for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; objective++)
 		{
 			if (quest->ReqCreatureOrGOId[objective] != 0 && quest->ReqCreatureOrGOCount[objective] != 0 &&

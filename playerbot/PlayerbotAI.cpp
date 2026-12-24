@@ -1219,6 +1219,15 @@ void PlayerbotAI::OnDeath()
 
             SET_AI_VALUE(uint32, "death count", AI_VALUE(uint32, "death count") + 1);
 
+            if (bot->GetLastDeath().recorded)
+                if (TravelTarget* travelTarget = AI_VALUE(TravelTarget*, "travel target"))
+                    if (!travelTarget->IsForced() && travelTarget->GetDestination() && travelTarget->GetStatus() != TravelStatus::TRAVEL_STATUS_NONE)
+                    {
+                        deadlyGoals.Died(travelTarget->GetDestination(), bot->GetLevel());
+                        if (deadlyGoals.Avoids(travelTarget->GetDestination(), bot->GetLevel()))
+                            sLog.outString("[DeadlyGoals] %s leaves it for later after dying for it: %s", bot->GetName(), travelTarget->GetDestination()->GetTitle().c_str());
+                    }
+
             // Only a death seen this session: a bot dead when it logged in was counted when it died.
             if (sPlayerbotAIConfig.hasLog("deaths.csv") && bot->GetLastDeath().recorded)
             {

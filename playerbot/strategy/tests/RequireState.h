@@ -46,6 +46,15 @@ namespace ai
         std::string GetName() const override { return "require trip safe enough"; }
     };
 
+    // "require goal put off <questId>": two deaths at the quest's first objective, and only then, make the bot look elsewhere
+    class RequireGoalPutOff : public TestRequire
+    {
+    public:
+        virtual TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "require goal put off"; }
+    };
+
     class RequireTravelCopy : public TestRequire
     {
     public:
