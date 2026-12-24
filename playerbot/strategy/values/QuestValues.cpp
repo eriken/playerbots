@@ -879,14 +879,14 @@ namespace
 	class NeededEntryUnits
 	{
 	public:
-		NeededEntryUnits(WorldObject const* obj, float range, std::set<uint32> const& entries) :
-			i_obj(obj), i_range(range), i_entries(entries) {}
+		NeededEntryUnits(WorldObject const* obj, float range, std::set<uint32> const& entries, bool dead) :
+			i_obj(obj), i_range(range), i_entries(entries), i_dead(dead) {}
 
 		WorldObject const& GetFocusObject() const { return *i_obj; }
 
 		bool operator()(Unit* unit) const
 		{
-			return unit && unit->IsAlive() && unit->IsInWorld() && i_entries.count(unit->GetEntry()) &&
+			return unit && unit->IsAlive() != i_dead && unit->IsInWorld() && i_entries.count(unit->GetEntry()) &&
 				i_obj->IsWithinDistInMap(unit, i_range);
 		}
 
@@ -894,6 +894,7 @@ namespace
 		WorldObject const* i_obj;
 		float i_range;
 		std::set<uint32> const& i_entries;
+		bool i_dead;
 	};
 
 	class NeededEntryObjects
@@ -917,7 +918,7 @@ namespace
 	};
 
 	Unit* NearestNeededUnit(Player* bot, std::vector<int32> const& entries, float radius,
-		std::map<ObjectGuid, time_t> const& usedTargets, time_t now)
+		std::map<ObjectGuid, time_t> const& usedTargets, time_t now, bool dead = false)
 	{
 		std::set<uint32> wanted;
 
@@ -929,7 +930,7 @@ namespace
 			return nullptr;
 
 		std::list<Unit*> units;
-		NeededEntryUnits unitCheck(bot, radius, wanted);
+		NeededEntryUnits unitCheck(bot, radius, wanted, dead);
 		MaNGOS::UnitListSearcher<NeededEntryUnits> unitSearcher(units, unitCheck);
 		Cell::VisitAllObjects(bot, unitSearcher, radius);
 
@@ -1215,8 +1216,12 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 				if (std::find(neededEntries.begin(), neededEntries.end(), (int32)itr->second.m_uiTargetEntry) != neededEntries.end())
 					targetEntries.push_back(itr->second.m_uiTargetEntry);
 
-			Unit* unit = NearestNeededUnit(bot, targetEntries, std::min(radius, 30.f), usedTargets, now);
+			// Some want it dead: nobody finished Druid of the Claw, as the Voodoo Charm was kept for a living Rageclaw (2026-12-24).
+			const bool dead = requiredTargets.first->second.m_uiType == ITEM_TARGET_TYPE_DEAD;
+			if (dead && inCombat)
+				continue;
 
+			Unit* unit = NearestNeededUnit(bot, targetEntries, std::min(radius, 30.f), usedTargets, now, dead);
 
 			// Not one that fights someone else; one that fights the bot is fine, also when the bot is not in combat yet.
 			if (!unit || (unit->IsInCombat() && unit->GetVictim() != bot) || (inCombat && unit->GetVictim() != bot)
@@ -1672,7 +1677,7 @@ bool NeedQuestObjectiveValue::IsStartItemTarget(Player* bot, uint32 entry)
 
 		ItemRequiredTargetMapBounds bounds = sObjectMgr.GetItemRequiredTargetMapBounds(quest->GetSrcItemId());
 		for (ItemRequiredTargetMap::const_iterator itr = bounds.first; itr != bounds.second; ++itr)
-			if (itr->second.m_uiTargetEntry == entry)
+			if (itr->second.m_uiTargetEntry == entry && itr->second.m_uiType != ITEM_TARGET_TYPE_DEAD) // one it is used on alive
 				return true;
 	}
 

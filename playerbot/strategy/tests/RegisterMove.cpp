@@ -578,6 +578,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // An item for a dead creature: kill Rageclaw, then use the Voodoo Charm on the body. Nobody had finished it: Aldiir stood in
+    // his den for 40 hours (2026-12-24).
+    RegisterTest("quest_event_druid_of_the_claw_2561", {
+        needAlive,
+        "monitor quest complete 2561 => pass \"Rageclaw was released after <time elapsed>\"",
+        "monitor time > 420 => fail \"Rageclaw was not released, the bot is at <current position>\"",
+        "require bot is level=15 class=hunter race=night_elf",
+        "nc -bg,-wander,-gather",
+        "accept quest 2561",
+        "gm on",
+        "teleport 1;9831;1494;1259;0",
+        "spawn mob 7318 dist=12 level=10",
+        "gm off",
+        "observe"
+    });
+
     // The troll and orc hunter's third Taming the Beast: an Armored Scorpid, with the Taming Rod for it. Level 16, as the
     // world hunter Ohjosh was when it still had not done it (2026-12-21), near the scorpids in Durotar.
     RegisterTest("quest_event_taming_the_beast_6082", {
