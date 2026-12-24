@@ -2383,6 +2383,9 @@ void TestRegistry::RegisterMoveTests()
         "monitor time > 360 => fail \"The bot did not go to the auction house, it is at <current position>\"",
         "require bot is level=10 class=warrior race=orc",
         "take potions",
+        "give 4541 20",                                     // nor out of anything else: food, arrows and bullets have shops nearby
+        "give 2515 200",
+        "give 2519 200",
         "money 30000",
         "nc -bg",
         "accept quest 784",
