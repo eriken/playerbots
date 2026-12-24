@@ -55,8 +55,8 @@ namespace ai
         virtual std::vector<int32> Calculate() override;
 
     private:
-        // And, for one that fights one-handed with nothing of use in the other hand, a shield.
-        std::vector<int32> ForShield();
+        // And, for one that fights one-handed with nothing of use in the other hand, a shield or a second weapon.
+        std::vector<int32> ForOffhand();
     };
 
     // The flight masters around who can teach the bot a flight point.

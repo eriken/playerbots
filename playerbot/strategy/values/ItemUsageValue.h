@@ -171,6 +171,8 @@ namespace ai
         static bool IsIdleOffhand(ItemPrototype const* proto, Player* bot);
         // Fights one-handed with nothing of use in the other hand, and can carry a shield.
         static bool WantsShield(Player* bot);
+        // Can dual wield and fights one-handed, but holds nothing in the other hand
+        static bool WantsOffhandWeapon(Player* bot);
         static bool WantsFlashPowder(Player const* bot) { return bot->getClass() == CLASS_ROGUE && (bot->HasSpell(1856) || bot->HasSpell(1857)); }
         // Stacks of 200 arrows or bullets a bot likes to have with it.
         static uint32 AmmoStacksWanted(Player const* bot);

@@ -1741,6 +1741,16 @@ bool ItemUsageValue::WantsShield(Player* bot)
     return !other || IsIdleOffhand(other->GetProto(), bot);
 }
 
+bool ItemUsageValue::WantsOffhandWeapon(Player* bot)
+{
+    if (!bot->CanDualWield() || bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND) ||
+        (bot->getClass() == CLASS_WARRIOR && sRandomItemMgr.GetPlayerSpecName(bot) == "prot"))
+        return false;
+
+    Item const* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+    return weapon && weapon->GetProto()->InventoryType != INVTYPE_2HWEAPON;
+}
+
 uint32 ItemUsageValue::GetRecipeSpell(ItemPrototype const* proto)
 {
 #ifndef MANGOSBOT_ZERO

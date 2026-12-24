@@ -3,6 +3,8 @@
 #include "BudgetValues.h"
 #include "TrainerValues.h"
 #include "playerbot/PlayerbotAI.h"
+#include "playerbot/RandomItemMgr.h"
+#include "playerbot/RandomPlayerbotMgr.h"
 #include "SharedValueContext.h"
 #include "Entities/Pet.h"
 #include "playerbot/FlightPoints.h"
@@ -60,9 +62,32 @@ std::list<int32> ItemVendorListValue::Calculate()
     return entries;
 }
 
+// Minme, who only knew axes and staves, went to the Warsong quartermaster, who sells swords and daggers, and those only to
+// friends of the clan (2026-12-24).
+static bool MayBuy(Player* bot, int32 vendor, ItemPrototype const* proto)
+{
+    if (bot->CanUseItem(proto) != EQUIP_ERR_OK)
+        return false;
+
+    CreatureInfo const* info = vendor > 0 ? sObjectMgr.GetCreatureTemplate(vendor) : nullptr;
+    if (!info)
+        return false;
+
+    bool sells = false;
+    for (VendorItemData const* items : { sObjectMgr.GetNpcVendorItemList(vendor), info->VendorTemplateId ? sObjectMgr.GetNpcVendorTemplateItemList(info->VendorTemplateId) : nullptr })
+        if (items)
+            for (VendorItem const* item : items->m_items)
+                if (item->item == proto->ItemId && (!item->conditionId ||
+                    sObjectMgr.IsConditionSatisfied(item->conditionId, bot, bot->GetMap(), nullptr, CONDITION_FROM_VENDOR)))
+                    sells = true;
+
+    uint16 dest;
+    return sells && RandomPlayerbotMgr::CanEquipUnseenItem(bot, NULL_SLOT, dest, proto->ItemId) == EQUIP_ERR_OK;
+}
+
 std::vector<int32> RangedVendorsValue::Calculate()
 {
-    std::vector<int32> entries = ForShield();
+    std::vector<int32> entries = ForOffhand();
     if (!IsMeleeShooter(bot))
         return entries;
 
@@ -85,18 +110,29 @@ std::vector<int32> RangedVendorsValue::Calculate()
     {
         ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId);
         if (proto && proto->Class == ITEM_CLASS_WEAPON && kinds.count(proto->SubClass) && proto->BuyPrice <= money &&
-            bot->CanUseItem(proto) == EQUIP_ERR_OK && std::find(entries.begin(), entries.end(), vendor) == entries.end())
+            MayBuy(bot, vendor, proto) && std::find(entries.begin(), entries.end(), vendor) == entries.end())
             entries.push_back(vendor);
     }
 
     return entries;
 }
 
-std::vector<int32> RangedVendorsValue::ForShield()
+std::vector<int32> RangedVendorsValue::ForOffhand()
 {
     std::vector<int32> entries;
-    if (!ItemUsageValue::WantsShield(bot))
+    // Four hunters who could dual wield went without a second weapon: only a shield was worth a trip (2026-12-24).
+    const bool secondWeapon = ItemUsageValue::WantsOffhandWeapon(bot);
+    if (!secondWeapon && !ItemUsageValue::WantsShield(bot))
         return entries;
+
+    const uint32 spec = secondWeapon ? sRandomItemMgr.GetPlayerSpecId(bot) : 0;
+    auto fits = [&](ItemPrototype const* proto)
+    {
+        if (!secondWeapon)
+            return proto->InventoryType == INVTYPE_SHIELD;
+        return proto->Class == ITEM_CLASS_WEAPON && (proto->InventoryType == INVTYPE_WEAPON || proto->InventoryType == INVTYPE_WEAPONOFFHAND) &&
+            sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), spec, proto);
+    };
 
     // The best it can pay for: they come at about one for every three levels.
     const uint32 money = AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::gear);
@@ -104,8 +140,8 @@ std::vector<int32> RangedVendorsValue::ForShield()
     for (auto& [itemId, vendor] : *GAI_VALUE(VendorMap*, "vendor map"))
     {
         ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId);
-        if (!proto || proto->InventoryType != INVTYPE_SHIELD || proto->BuyPrice > money || proto->ItemLevel < best ||
-            bot->CanUseItem(proto) != EQUIP_ERR_OK)
+        if (!proto || !fits(proto) || proto->BuyPrice > money || proto->ItemLevel < best ||
+            !MayBuy(bot, vendor, proto))
             continue;
 
         if (proto->ItemLevel > best + 8)

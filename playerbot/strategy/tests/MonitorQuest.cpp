@@ -206,6 +206,12 @@ bool MonitorQuestObjective::IsConditionMet(const std::string& monitorStr, Player
 // =====================================================
 bool MonitorWears::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
+    if (monitorStr.find("second weapon") != std::string::npos && monitorStr.find("second weapon") < monitorStr.find("=>"))
+    {
+        Item const* item = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
+        return item && item->GetProto()->Class == ITEM_CLASS_WEAPON;
+    }
+
     uint32 const itemId = ExtractLeadingId(monitorStr);
     for (uint8 slot = EQUIPMENT_SLOT_START; slot < INVENTORY_SLOT_BAG_END; ++slot)
         if (Item const* item = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
