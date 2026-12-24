@@ -111,6 +111,9 @@ bool SellAction::Execute(Event& event)
 
     uint32 soldItems = 0;
     uint32 shouldSell = std::max(minAutoSellItems, uint32(items.size() * urand(minAutoSellPercentageOfBag, maxAutoSellPercentageOfBag) / 100));
+    if (AI_VALUE(bool, "too poor to repair"))
+        shouldSell = items.size();
+
     for (std::list<Item*>::iterator i = items.begin(); i != items.end(); ++i)
     {
         if (Sell(requester, *i))

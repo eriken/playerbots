@@ -372,6 +372,7 @@ namespace ai
             creators["should hearth to repair"] = [](PlayerbotAI* ai) { return new ShouldHearthToRepairValue(ai); };
             creators["should wait out sickness"] = [](PlayerbotAI* ai) { return new ShouldWaitOutSicknessValue(ai); };
             creators["unfit to fight"] = [](PlayerbotAI* ai) { return new UnfitToFightValue(ai); };
+            creators["too poor to repair"] = [](PlayerbotAI* ai) { return new TooPoorToRepairValue(ai); };
             creators["should sell"] = [](PlayerbotAI* ai) { return new ShouldSellValue(ai); };
             creators["can sell"] = [](PlayerbotAI* ai) { return new CanSellValue(ai); };
             creators["can buy"] = [](PlayerbotAI* ai) { return new CanBuyValue(ai); };

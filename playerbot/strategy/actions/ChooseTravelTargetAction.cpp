@@ -833,6 +833,19 @@ bool RequestTravelTargetAction::isUseful() {
     if (!AI_VALUE(bool, "can move around"))
         return false;
 
+    // Worn-out gear first: bots with a broken weapon went for ammunition, reagents or the bank, which rank above the repair
+    // (2026-12-24). Not when there is no repairer to go to, or nothing to pay one with.
+    if (!bot->GetGroup() && AI_VALUE(bool, "should repair"))
+    {
+        const bool sellFirst = AI_VALUE(bool, "too poor to repair");
+        const std::string mending = std::to_string(uint32(sellFirst ? TravelDestinationPurpose::Vendor : TravelDestinationPurpose::Repair));
+        if (getQualifier() != mending && AI_VALUE(bool, sellFirst ? "can sell" : "can repair") && !AI_VALUE2(bool, "no active travel destinations", mending))
+        {
+            ai->TellDebug(ai->GetMaster(), "Skipped " + GetTravelPurposeName(qualifier) + " (the gear needs repair)", "debug travel");
+            return false;
+        }
+    }
+
     if (!isAllowed())
     {
         ai->TellDebug(ai->GetMaster(), "Skipped " + GetTravelPurposeName(qualifier) + " because of skip chance", "debug travel");

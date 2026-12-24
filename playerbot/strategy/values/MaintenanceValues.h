@@ -89,11 +89,20 @@ namespace ai
         virtual bool Calculate() override;
     };
 
+    // Worn-out gear and not the money to mend it. Drergihr (level 20) had 43 copper and a broken axe, and died to creatures of level 14
+    // for hours; Hochaaw did with 40 silver worth of loot in its bags, less than full and so not for sale (2026-12-24).
+    class TooPoorToRepairValue : public BoolCalculatedValue
+    {
+    public:
+        TooPoorToRepairValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "too poor to repair", 2) {}
+        virtual bool Calculate() override { return AI_VALUE(bool, "should repair") && !ai->HasCheat(BotCheatMask::gold) && bot->GetMoney() <= AI_VALUE(uint32, "min repair cost"); };
+    };
+
     class ShouldSellValue : public BoolCalculatedValue
     {
     public:
         ShouldSellValue(PlayerbotAI* ai, std::string name = "should sell", int checkInterval = 2) : BoolCalculatedValue(ai, name , checkInterval) {}
-        virtual bool Calculate() override { return AI_VALUE(uint8, "bag space") > 80; };
+        virtual bool Calculate() override { return AI_VALUE(uint8, "bag space") > 80 || AI_VALUE(bool, "too poor to repair"); };
     };
 
     class CanSellValue : public BoolCalculatedValue

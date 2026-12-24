@@ -616,6 +616,9 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
         if(!ahMoney && AI_VALUE(uint8, "bag space") > 80)
             return sellUsage;
 
+        if (AI_VALUE(bool, "too poor to repair")) // The money is needed now.
+            return sellUsage;
+
         if (!IsMoreProfitableToSellToAHThanToVendor(proto, bot))
             return sellUsage;
 

@@ -499,6 +499,25 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Without a copper, but with something to sell: the loot pays for the repair.
+    RegisterTest("movement_broken_gear_sells_loot_to_repair", {
+        gmInvisible,
+        needAlive,
+        "monitor time > 600 => fail \"The gear wasn't repaired, the bot is at <current position>\"",
+        "monitor value uint8 durability > 80 => pass \"Repaired after <time elapsed>\"",
+        "require bot is level=20 class=warrior race=orc",
+        "teleport 1;-600;-2550;92;0",
+        "give 3301 10", // Sharp Canine, a grey one: with the leather 40 silver, and the repair takes 32
+        "give 3301 10",
+        "give 2319 20",
+        "give 2319 20", // Medium Leather, which would do better in the auction house
+        "money 0",
+        "break weapon all",
+        "wait 2",
+        "observe",
+        gmVisible
+    });
+
     // With all its gear broken, far from home, a bot goes home by hearthstone and repairs there instead of walking to the
     // nearest repairer: for an undead rogue at Sentinel Hill that is the Defias Profiteer, among the Defias in Moonbrook.
     // Iniand died 73 times on the way to repairers there (2026-12-21).
