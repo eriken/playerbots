@@ -244,6 +244,21 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Aldiir got up by its body ten times in an hour, and died there again every time (2026-12-24).
+    RegisterTest("dead_again_in_same_place_to_graveyard", {
+        gmInvisible,
+        "monitor value uint8 health::self target > 20 => pass \"The bot got up after <time elapsed>, at <current position>\"",
+        "monitor value bool should spirit healer == false => fail \"The bot wants to go back to its body a second time\"",
+        "monitor time > 240 => fail \"The bot is still dead, at <current position>\"",
+        "require bot is level=20 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 1;-1647.75;-1786.51;91.67;0",
+        "ghost 1;-1600;-1950;92;0 again",
+        "wait 2",
+        "observe",
+        gmVisible
+    });
+
     // Imeeck died 12 times in six hours at Lucius's Lockbox in Redridge (2026-12-24). Here it is the murlocs of Westfall.
     RegisterTest("travel_leaves_deadly_goal_for_later", {
         gmInvisible,

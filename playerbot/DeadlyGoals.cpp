@@ -11,6 +11,8 @@ namespace
     constexpr time_t WITHIN = 2 * HOUR;
     constexpr time_t LEAVE_FOR = 6 * HOUR;
     constexpr float PLACE = 300.0f;
+    constexpr time_t AGAIN_WITHIN = 30 * MINUTE;
+    constexpr time_t LEAVE_PLACE_FOR = 2 * HOUR;
 
     uint64 ObjectivesKey(uint32 questId) { return (uint64(1) << 56) | questId; }
 
@@ -111,6 +113,28 @@ void DeadlyGoals::DiedAmongTooHigh(const WorldPosition& place, uint32 fitFrom)
     Save("place", saved.str());
 }
 
+bool DeadlyGoals::DiedAgain(const WorldPosition& place, time_t now)
+{
+    lastDeaths.erase(std::remove_if(lastDeaths.begin(), lastDeaths.end(), [&](auto const& death) { return now - death.second > AGAIN_WITHIN; }), lastDeaths.end());
+    putOffPlaces.erase(std::remove_if(putOffPlaces.begin(), putOffPlaces.end(), [&](auto const& known) { return now >= known.second; }), putOffPlaces.end());
+
+    const bool again = std::any_of(lastDeaths.begin(), lastDeaths.end(), [&](auto const& death) { return death.first.distance(place) < PLACE; });
+    lastDeaths.push_back({ place, now });
+    if (again)
+        putOffPlaces.push_back({ place, now + LEAVE_PLACE_FOR });
+    return again;
+}
+
+void DeadlyGoals::PutOff(TravelDestination* destination, uint32 level, time_t now)
+{
+    if (const uint64 key = destination ? KeyOf(destination) : 0)
+    {
+        Goal& goal = goals[key];
+        goal.until = std::max(goal.until, now + LEAVE_PLACE_FOR);
+        goal.level = std::max(goal.level, level);
+    }
+}
+
 void DeadlyGoals::LeaveUntil(TravelDestination* destination, uint32 fitFrom)
 {
     if (const uint64 key = destination ? KeyOf(destination) : 0)
@@ -122,10 +146,13 @@ void DeadlyGoals::LeaveUntil(TravelDestination* destination, uint32 fitFrom)
     }
 }
 
-bool DeadlyGoals::AvoidsPlace(TravelDestination* destination, const WorldPosition& place, uint32 level) const
+bool DeadlyGoals::AvoidsPlace(TravelDestination* destination, const WorldPosition& place, uint32 level, time_t now) const
 {
-    if (places.empty() || !destination || !KeyOf(destination))
+    if ((places.empty() && putOffPlaces.empty()) || !destination || !KeyOf(destination))
         return false;
+
+    if (std::any_of(putOffPlaces.begin(), putOffPlaces.end(), [&](auto const& known) { return now < known.second && known.first.distance(place) < PLACE; }))
+        return true;
 
     return std::any_of(places.begin(), places.end(), [&](auto const& known) { return level < known.second && known.first.distance(place) < PLACE; });
 }

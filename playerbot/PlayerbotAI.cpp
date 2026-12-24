@@ -1217,7 +1217,7 @@ void PlayerbotAI::OnDeath()
 
         Player* master = GetMaster();
         AiObjectContext* context = aiObjectContext;
-        bool diedAmongTooHigh = false;
+        bool diedAmongTooHigh = false, diedAgain = false;
         if (!HasActivePlayerMaster() && !bot->InBattleGround())
         {
 
@@ -1250,6 +1250,16 @@ void PlayerbotAI::OnDeath()
                 }
                 else if (bot->GetLastDeath().recorded) // Not a bot that was dead when it logged in
                     deadlyGoals.Died(goal, bot->GetLevel());
+
+                // Getting up by the body a second time leads to a third death: Aldiir died ten times in an hour among the same
+                // murlocs, with half its health each time (2026-12-24).
+                diedAgain = !bot->GetGroup() && place.isOverworld() && deadlyGoals.DiedAgain(place);
+                if (diedAgain && !diedAmongTooHigh)
+                {
+                    if (goal && travelTarget->GetPosition() && deadlyGoals.AvoidsPlace(goal, *travelTarget->GetPosition(), bot->GetLevel()))
+                        deadlyGoals.PutOff(goal, bot->GetLevel());
+                    sLog.outString("[DeadlyGoals] %s (%u) died in %s again, and stays away for two hours", bot->GetName(), bot->GetLevel(), place.getAreaName(true, true).c_str());
+                }
 
                 if (diedAmongTooHigh)
                     sLog.outString("[DeadlyGoals] %s (%u) died in %s, fit from level %u, and stays away until then", bot->GetName(), bot->GetLevel(), place.getAreaName(true, true).c_str(), fitFrom);
@@ -1332,7 +1342,7 @@ void PlayerbotAI::OnDeath()
         SET_AI_VALUE(LootObject, "loot target", LootObject());
         SET_AI_VALUE(time_t, "combat start time", 0);
         ghostPlan = GhostPlan();
-        ghostPlan.toHealer = diedAmongTooHigh;
+        ghostPlan.toHealer = diedAmongTooHigh || diedAgain;
         ChangeEngine(BotState::BOT_STATE_DEAD);
     }
 }

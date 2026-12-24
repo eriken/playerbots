@@ -1105,6 +1105,11 @@ TestResult CommandSickness::Execute(const std::string& params, Player* bot,
 TestResult CommandGhost::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
+    // "ghost <place> again": it died here ten minutes ago as well.
+    const size_t again = params.find(" again");
+    if (again != std::string::npos)
+        ai->deadlyGoals.DiedAgain(WorldPosition(bot), time(nullptr) - 10 * MINUTE);
+
     if (!bot->IsAlive() || bot->GetCorpse())
     {
         message = "ghost: the bot is dead already";
@@ -1112,7 +1117,7 @@ TestResult CommandGhost::Execute(const std::string& params, Player* bot,
     }
 
     GuidPosition loc;
-    if (!TestRegistry::ParseLocation(params, loc) || loc.mapid != bot->GetMapId())
+    if (!TestRegistry::ParseLocation(params.substr(0, again), loc) || loc.mapid != bot->GetMapId())
     {
         message = "ghost: no such place on this map: " + params;
         return TestResult::IMPOSSIBLE;

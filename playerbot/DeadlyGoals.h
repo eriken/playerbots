@@ -21,9 +21,12 @@ namespace ai
         void Load(uint32 guid, uint32 level);
         void Died(TravelDestination* destination, uint32 level, time_t now = time(nullptr));
         void DiedAmongTooHigh(const WorldPosition& place, uint32 fitFrom);
+        // Whether it died near there less than half an hour ago as well. Then it leaves the place, and a goal there, alone for two hours.
+        bool DiedAgain(const WorldPosition& place, time_t now = time(nullptr));
         void LeaveUntil(TravelDestination* destination, uint32 fitFrom);
+        void PutOff(TravelDestination* destination, uint32 level, time_t now = time(nullptr));
         bool Avoids(TravelDestination* destination, uint32 level, time_t now = time(nullptr)) const;
-        bool AvoidsPlace(TravelDestination* destination, const WorldPosition& place, uint32 level) const;
+        bool AvoidsPlace(TravelDestination* destination, const WorldPosition& place, uint32 level, time_t now = time(nullptr)) const;
         bool AvoidsObjectives(uint32 questId, uint32 level, time_t now = time(nullptr)) const;
     private:
         struct Goal
@@ -38,6 +41,8 @@ namespace ai
 
         uint32 owner = 0; // Nothing is saved without one
         std::map<uint64, Goal> goals;
+        std::vector<std::pair<WorldPosition, time_t>> lastDeaths;
+        std::vector<std::pair<WorldPosition, time_t>> putOffPlaces; // and until when
         std::vector<std::pair<WorldPosition, uint32>> places; // and the level from which it is fit for the bot
     };
 }
