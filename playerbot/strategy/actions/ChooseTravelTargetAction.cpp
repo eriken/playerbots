@@ -1772,7 +1772,12 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
             PartitionedTravelList list = FindTrips(center, partitions, travelInfo, destinationFetches);
 
             if (list.empty())
-                list = sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)TravelDestinationPurpose::QuestGiver);
+            {
+                // A new bot doesn't leave its land for that: at level 2 Shihkym set out from Durotar for Mulgore (2026-12-24). The next
+                // town is within 1,200 yards of every starting valley.
+                const float farthest = travelInfo.GetLevel() < 10 ? 2000.0f : 10000.0f;
+                list = sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)TravelDestinationPurpose::QuestGiver, {}, true, farthest);
+            }
 
             return list;
         }
