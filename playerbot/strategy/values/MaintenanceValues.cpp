@@ -56,7 +56,8 @@ bool ShouldAHSellValue::Calculate()
 
 bool ShouldBuyPotionsValue::Calculate()
 {
-    if (bot->GetLevel() < 5 || !ai->HasStrategy("rpg vendor", BotState::BOT_STATE_NON_COMBAT) || AI_VALUE(bool, "should repair") ||
+    // Not below level 10: at 5 to 9 the way to a capital cost more lives than the potions could save (2026-12-24).
+    if (bot->GetLevel() < 10 || !ai->HasStrategy("rpg vendor", BotState::BOT_STATE_NON_COMBAT) || AI_VALUE(bool, "should repair") ||
         ItemUsageValue::CountPotions(bot, false))
         return false;
 
