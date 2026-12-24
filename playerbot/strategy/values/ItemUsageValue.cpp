@@ -792,6 +792,15 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
     }
 
 
+    // Protection warriors carry a shield, not a second weapon: by the scores alone a weapon's damage beat any shield.
+    if (slot == EQUIPMENT_SLOT_OFFHAND && bot->getClass() == CLASS_WARRIOR && bot->HasSkill(SKILL_SHIELD) && sRandomItemMgr.GetPlayerSpecName(bot) == "prot")
+    {
+        if (itemProto->Class == ITEM_CLASS_WEAPON)
+            return oldItem ? ItemUsage::ITEM_USAGE_NONE : ItemUsage::ITEM_USAGE_BAD_EQUIP;
+        if (itemProto->InventoryType == INVTYPE_SHIELD && (!oldItem || oldItem->GetProto()->Class == ITEM_CLASS_WEAPON))
+            return ItemUsage::ITEM_USAGE_EQUIP;
+    }
+
     //No item equiped
     if (!oldItem)
     {

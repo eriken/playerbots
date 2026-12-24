@@ -2225,6 +2225,29 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // A protection warrior who can dual wield wore a second weapon rather than the shield in its bags (Drergihr, 2026-12-24).
+    RegisterTest("gear_protection_warrior_carries_shield", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=20 class=warrior gear=empty",
+        "monitor time > 25 => pass \"It carries the shield\"",
+        "talents 2",
+        "learn 674",
+        "give 2028", // Hammer
+        "give 2029", // Cleaver
+        "do equip upgrades",
+        "wait 3",
+        "give 6572", // Defender Shield
+        "do equip upgrades",
+        "wait 3",
+        "require equip off hand=6572",
+        "do equip upgrades",
+        "wait 3",
+        "require equip off hand=6572",
+        "observe",
+        gmVisible
+    });
+
     // Four intellect and two stamina are more to a mage of level 20 than five intellect (the belts Wise Man's Belt and Jewel-encrusted Sash).
     RegisterTest("gear_levelling_mage_wants_stamina", {
         gmInvisible,
