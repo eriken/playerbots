@@ -377,14 +377,16 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
 
     // Riho (24) took a boat and walked through Stranglethorn to a quest in Westfall, and died there four times in a night
     // (2026-12-24). The way there is looked at too, for a few destinations; a bot that is in danger already, or on the other
-    // side's land, takes the safest, or it would never get home.
+    // side's land without a hearthstone, takes the safest, or it would never get home. With one it stays until the stone is ready:
+    // taking the safest led Riho from Westfall to Grom'gol through the same jungle, and back.
     const WorldPosition here(bot);
     const bool weighWay = !forced && bot->IsAlive() && !bot->GetGroup();
-    const bool amongEnemies = here.HasFaction(bot->GetTeam() == ALLIANCE ? HORDE : ALLIANCE) && !here.HasFaction(bot->GetTeam());
+    const bool amongEnemies = here.HasFaction(bot->GetTeam() == ALLIANCE ? HORDE : ALLIANCE) && !here.HasFaction(bot->GetTeam()) && !bot->HasItemCount(6948, 1);
     const bool inDanger = weighWay && (amongEnemies || TripDanger::Factor(TripDanger::HostileLevel(here.getMapId(), here.getX(), here.getY(), bot->GetTeam() == ALLIANCE), bot->GetLevel()) > 1.0f);
     TravelPoint safest;
     float safestDanger = FLT_MAX;
     uint32 waysLeft = 6;
+    std::vector<std::pair<WorldPosition*, float>> waysSeen; // One quest can have more creatures in one place than there are ways left.
 
     for (auto& [partition, travelPointList] : partitionedList)
     {
@@ -414,13 +416,18 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
             {
                 if (weighWay && position->distance(here) > 300.0f && !IsForOwnClass(destination))
                 {
-                    if (!waysLeft)
+                    auto seen = std::find_if(waysSeen.begin(), waysSeen.end(), [&, to = position](auto const& way) { return way.first->distance(*to) < 500.0f; });
+                    if (seen == waysSeen.end() && !waysLeft)
                         return std::get<0>(skipped) || !inDanger ? skipped : safest;
 
-                    const float danger = TripDanger::ExtraYardsToGo(bot, *position);
+                    const float danger = seen != waysSeen.end() ? seen->second : TripDanger::ExtraYardsToGo(bot, *position);
                     if (danger > TripDanger::TOO_MUCH)
                     {
-                        --waysLeft;
+                        if (seen == waysSeen.end())
+                        {
+                            --waysLeft;
+                            waysSeen.push_back({ position, danger });
+                        }
                         isActive[destination] = false;
                         if (danger < safestDanger)
                         {
