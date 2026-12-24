@@ -1784,6 +1784,25 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Where Onnu stood after the bank, two hundred yards from the Wellers, and went elsewhere.
+    RegisterTest("hunter_goes_for_second_weapon_stormwind", {
+        needAlive,
+        "monitor wears second weapon => pass \"The hunter wears a second weapon after <time elapsed>, at <current position>\"",
+        "monitor time > 240 => fail \"The hunter has no second weapon, it is at <current position>\"",
+        "require bot is level=20 class=hunter race=dwarf",
+        "learn 674",
+        "equip 790", // Forester's Axe, main hand only
+        "take offhand",
+        // A hungry pet comes first, and what it eats differs: meat, fish, bread, cheese, fruit and mushrooms
+        "give 3770 20", "give 4593 20", "give 4542 20", "give 422 20", "give 4538 20", "give 4606 20",
+        "money 20000",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 0;-8892;637;100.3;0",
+        "wait 35",
+        "nc +travel,+rpg",
+        "observe"
+    });
+
     // 40 silver, far too little for all the lessons of a rogue of level 16, but enough for the old ones like Dual Wield.
     RegisterTest("rogue_goes_to_learn_dual_wield", {
         needAlive,

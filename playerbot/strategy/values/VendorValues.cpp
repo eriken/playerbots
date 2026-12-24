@@ -134,22 +134,24 @@ std::vector<int32> RangedVendorsValue::ForOffhand()
             sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), spec, proto);
     };
 
-    // The best it can pay for: they come at about one for every three levels.
+    // The best it can pay for, or nearly: they come at about one for every three levels. With only the very best, hunters left
+    // Stormwind and its weapon shop for Ironforge, where one is a single item level higher (2026-12-24).
     const uint32 money = AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::gear);
+    std::vector<std::pair<int32, uint32>> offers;
     uint32 best = 0;
     for (auto& [itemId, vendor] : *GAI_VALUE(VendorMap*, "vendor map"))
     {
         ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId);
-        if (!proto || !fits(proto) || proto->BuyPrice > money || proto->ItemLevel < best ||
-            !MayBuy(bot, vendor, proto))
+        if (!proto || !fits(proto) || proto->BuyPrice > money || proto->ItemLevel + 5 < best || !MayBuy(bot, vendor, proto))
             continue;
 
-        if (proto->ItemLevel > best + 8)
-            entries.clear();
         best = std::max(best, proto->ItemLevel);
-        if (std::find(entries.begin(), entries.end(), vendor) == entries.end())
-            entries.push_back(vendor);
+        offers.push_back({ vendor, proto->ItemLevel });
     }
+
+    for (auto const& [vendor, itemLevel] : offers)
+        if (itemLevel + 5 >= best && std::find(entries.begin(), entries.end(), vendor) == entries.end())
+            entries.push_back(vendor);
 
     return entries;
 }
