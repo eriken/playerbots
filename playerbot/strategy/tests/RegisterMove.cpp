@@ -2354,6 +2354,30 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Neither has agility or stamina: the damage and the strength tell a hunter which is better (Kronurn, 2026-12-24).
+    RegisterTest("gear_hunter_drops_grey_sword", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=24 class=hunter race=orc gear=empty",
+        "monitor time > 20 => pass \"It wields the Executioner's Sword\"",
+        "learn 202", // Two-Handed Swords
+        "learn 201", // One-Handed Swords
+        "give 1817", // Stock Shortsword
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=1817",
+        "give 4818", // Executioner's Sword
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=4818",
+        "give 922", // Dacian Falx: the same damage, but no strength
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=4818",
+        "observe",
+        gmVisible
+    });
+
     // Four intellect and two stamina are more to a mage of level 20 than five intellect (the belts Wise Man's Belt and Jewel-encrusted Sash).
     RegisterTest("gear_levelling_mage_wants_stamina", {
         gmInvisible,

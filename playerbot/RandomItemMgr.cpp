@@ -667,6 +667,7 @@ bool RandomItemMgr::ShouldEquipWeaponForSpec(uint8 playerclass, uint8 spec, Item
     case CLASS_HUNTER:
     {
         mh_weapons = { ITEM_SUBCLASS_WEAPON_FIST, ITEM_SUBCLASS_WEAPON_DAGGER, ITEM_SUBCLASS_WEAPON_SWORD, ITEM_SUBCLASS_WEAPON_AXE, ITEM_SUBCLASS_WEAPON_SWORD2, ITEM_SUBCLASS_WEAPON_AXE2, ITEM_SUBCLASS_WEAPON_POLEARM, ITEM_SUBCLASS_WEAPON_STAFF };
+        oh_weapons = { ITEM_SUBCLASS_WEAPON_FIST, ITEM_SUBCLASS_WEAPON_DAGGER, ITEM_SUBCLASS_WEAPON_SWORD, ITEM_SUBCLASS_WEAPON_AXE };
         r_weapons = { ITEM_SUBCLASS_WEAPON_BOW, ITEM_SUBCLASS_WEAPON_CROSSBOW, ITEM_SUBCLASS_WEAPON_GUN };
         break;
     }
@@ -2588,6 +2589,13 @@ void RandomItemMgr::BuildLevellingScales()
             levelling.focused[stat] = std::max(uint32(budget->second * LEVELLING_POINT / 4), 1u);
             levelling.wide[stat] = std::max(uint32(budget->second * LEVELLING_POINT * 3 / 4), 1u);
         }
+        // The raiders' weights leave out a hunter's melee damage, and every weapon without agility or stamina was worth nothing:
+        // Kronurn auctioned two Executioner's Swords and fought with a grey shortsword (2026-12-24).
+        // They do fight up close, cast and rest as well, so the other stats count for a quarter, always less than agility.
+        if (scale.info.classId == CLASS_HUNTER)
+            for (char const* stat : { "mledps", "str", "int", "spi" })
+                levelling.focused[stat] = levelling.wide[stat] = LEVELLING_POINT / 4;
+
         levelling.focused["sta"] = levelling.wide["sta"] = LEVELLING_POINT;
         levelling.focused[levelling.main] = levelling.wide[levelling.main] = LEVELLING_POINT;
         m_levellingScales[id] = levelling;
