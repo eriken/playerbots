@@ -1814,6 +1814,10 @@ TravelNodeRoute TravelNodeMap::getRoute(TravelNode* start, TravelNode* goal, Uni
 
     std::vector<TravelNode*> portNodes;
 
+    // Where no way leads on from here on foot, a hearthstone or teleport is the only route there is. From the shops and the Cleft of
+    // Shadow in Orgrimmar bots took it to the far end of Durotar, for a goal in the city (2026-12-25). It may land a bot farther off, as across a deep sea, but not twice as far.
+    auto worthTeleport = [start, goal](TravelNode* landing) { return landing->fDist(goal) < start->fDist(goal) * 2; };
+
     Player* bot = dynamic_cast<Player*>(unit);
     if (bot)
     {
@@ -1852,7 +1856,7 @@ TravelNodeRoute TravelNodeMap::getRoute(TravelNode* start, TravelNode* goal, Uni
             if (AI_VALUE2(bool, "action useful", "hearthstone") && bot->IsAlive() && !bot->IsInCombat())
             {
                 TravelNode* homeNode = sTravelNodeMap.getNode(AI_VALUE(WorldPosition, "home bind"), nullptr, 50.0f);
-                if (homeNode)
+                if (homeNode && worthTeleport(homeNode))
                 {
                     PortalNode* portNode = new PortalNode(start);
                     portNode->SetPortal(start, homeNode, 8690);
@@ -1905,7 +1909,7 @@ TravelNodeRoute TravelNodeMap::getRoute(TravelNode* start, TravelNode* goal, Uni
 
             TravelNode* homeNode = sTravelNodeMap.getNode(telePos, nullptr, 10.0f);
 
-            if (!homeNode)
+            if (!homeNode || !worthTeleport(homeNode))
                 continue;
 
             PortalNode* portNode = new PortalNode(start);

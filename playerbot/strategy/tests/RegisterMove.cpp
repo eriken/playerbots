@@ -2430,6 +2430,7 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("rpg_goes_to_auction_for_potions", {
         needAlive,
         "monitor value uint32 item count::healing potion > 0 => pass \"The bot had its potions after <time elapsed>\"",
+        "monitor straight distance to 1;1684;-4455;20;0 > 700 => fail \"The bot left the city, it is at <current position>\"",
         "monitor time > 540 => fail \"The bot got no potions, it is at <current position>\"",
         "require bot is level=16 class=warrior race=orc",
         "take potions",
