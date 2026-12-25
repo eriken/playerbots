@@ -1,3 +1,4 @@
+#include <fstream>
 #include "playerbot/playerbot.h"
 #include "playerbot/TripDanger.h"
 #include "playerbot/FlightPoints.h"
@@ -3213,6 +3214,12 @@ bool DebugAction::HandlePosition(Event& event, Player* requester, const std::str
             return true;
         }
 
+        // "tofile": the points to <LogsDir>/paths.csv, one line a path. A long answer to "full" can hang the remote console.
+        const std::string toFile = " tofile";
+        const bool writeFile = pathParam.size() > toFile.size() && pathParam.compare(pathParam.size() - toFile.size(), toFile.size(), toFile) == 0;
+        if (writeFile)
+            pathParam.resize(pathParam.size() - toFile.size());
+
         std::string targetParam;
         WorldPosition startPos(bot);
         
@@ -3258,7 +3265,18 @@ bool DebugAction::HandlePosition(Event& event, Player* requester, const std::str
         {
             WorldPosition endPos(target.mapId, target.x, target.y, target.z);
             TravelPath fullPath = sTravelNodeMap.getFullPath(startPos, endPos, bot);
-            
+
+            if (writeFile)
+            {
+                std::ofstream file(sConfig.GetStringDefault("LogsDir") + "/paths.csv", std::ios::app);
+                file << bot->GetName() << "," << pathParam;
+                for (PathNodePoint& p : fullPath.getPath())
+                    file << "," << p.point.getMapId() << " " << p.point.getX() << " " << p.point.getY() << " " << p.point.getZ() << " " << int(p.type);
+                file << "\n";
+                ai->TellPlayer(requester, std::to_string(fullPath.getPath().size()) + " points written to paths.csv");
+                return true;
+            }
+
             if (fullPath.empty())
             {
                 ai->TellPlayer(requester, "No path found");
@@ -3390,7 +3408,7 @@ bool DebugAction::HandlePosition(Event& event, Player* requester, const std::str
             return true;
         }
 
-        ai->TellPlayer(requester, "Usage: position path [<from> |] <to> [full]");
+        ai->TellPlayer(requester, "Usage: position path [<from> |] <to> [full|tofile]");
         return true;
     }
 

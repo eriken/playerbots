@@ -666,6 +666,23 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // From Dun Algaz north through the Wetlands by the road. The way went by the middle of each named area: Thelgen Rock with
+    // its spiders and the gnolls of Mosshide Fen (2026-12-25).
+    RegisterTest("travel_wetlands_by_road", {
+        needAlive,
+        "monitor straight distance to 0;-3932;-2653;30;0 < 60 => fail \"The bot went to Thelgen Rock\"",
+        "monitor straight distance to 0;-3746;-2948;11;0 < 90 => fail \"The bot went to the gnolls of Mosshide Fen\"",
+        "monitor straight distance to 0;-3412;-2610;20;0 < 60 => pass \"The bot took the road, after <time elapsed>\"",
+        "monitor time > 300 => fail \"The bot did not get there, it is at <current position>\"",
+        "require bot is level=60 class=warrior race=dwarf",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "take hearthstone",
+        "teleport 0;-4065.7;-2451.5;153;0",
+        "wait 2",
+        "set destination 0;-3753;-852;10;0",
+        "observe"
+    });
+
     // From Theramore to Dun Morogh by the ship to Menethil. It went through the marsh for the ship of Ratchet, to take the
     // teleporter in Booty Bay that it has no transponder for (2026-12-25).
     RegisterTest("travel_sails_out_of_theramore", {

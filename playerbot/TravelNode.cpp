@@ -2024,6 +2024,16 @@ static bool CrossesDeepSea(const std::vector<WorldPosition>& path, Unit* unit)
     return WorldPosition::getDeepSeaDistance(path) > 40.0f * (unit ? unit->GetSpeed(MOVE_SWIM) : 4.7f);
 }
 
+namespace
+{
+    const std::string ROAD_NODE = "Road ";
+
+    bool IsRoadNode(TravelNode* node)
+    {
+        return node->getName().compare(0, ROAD_NODE.size(), ROAD_NODE) == 0;
+    }
+}
+
 TravelNodeRoute TravelNodeMap::getRoute(WorldPosition startPos, WorldPosition endPos, std::vector<WorldPosition>& startPath, std::vector<WorldPosition>& endPath, Unit* unit)
 {
     if (m_nodes.empty())
@@ -2064,10 +2074,13 @@ TravelNodeRoute TravelNodeMap::getRoute(WorldPosition startPos, WorldPosition en
         // South of Brill's bridge the nearest is across the gully, and a bot on its way to Brill turned back into it.
         if (!transportEntry && startNodes.size() > 1)
         {
+            // With a road near, the way to a node off the road counts double, as in preferRoads. Thelgen Rock came first for bots
+            // that came out of Dun Algaz.
+            bool const nearRoad = std::any_of(startNodes.begin(), startNodes.end(), IsRoadNode);
             std::unordered_map<TravelNode*, float> tripTime;
             for (auto& startNode : startNodes)
             {
-                float time = startNode->getPosition()->distance(startPos) / unitSpeed;
+                float time = startNode->getPosition()->distance(startPos) / unitSpeed * (nearRoad && !IsRoadNode(startNode) ? 2.0f : 1.0f);
                 if (startNode != endNode)
                 {
                     float routeTime = 0.0f;
@@ -3644,6 +3657,187 @@ void TravelNodeMap::generateAll()
     calculateCoverage();
 }
 
+namespace
+{
+    // The grids of ad_roads (mangos-classic/contrib/extractor/roads.cpp): 256 x 256 cells a tile, on road from 128 up.
+    class RoadGrid
+    {
+    public:
+        static constexpr float TILE = 533.33333f;
+        static constexpr float CELL = TILE / 256;
+
+        bool IsRoad(uint32 mapId, float x, float y)
+        {
+            float const row = 32.0f - x / TILE, column = 32.0f - y / TILE;
+            std::vector<uint8> const& tile = GetTile(mapId, int(row), int(column));
+            if (tile.empty())
+                return false;
+            int const r = std::min(255, int((row - int(row)) * 256)), c = std::min(255, int((column - int(column)) * 256));
+            return tile[r * 256 + c] >= 128;
+        }
+
+        // Empty where the map has no roads.
+        std::vector<uint8> const& GetTile(uint32 mapId, int row, int column)
+        {
+            auto [itr, isNew] = tiles.try_emplace(std::make_tuple(mapId, row, column));
+            if (isNew)
+            {
+                char name[32];
+                snprintf(name, sizeof(name), "roads/%03u%02d%02d.road", mapId, row, column);
+                std::ifstream file(sWorld.GetDataPath() + name, std::ios::binary);
+                itr->second.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+                if (itr->second.size() != 256 * 256)
+                    itr->second.clear();
+            }
+            return itr->second;
+        }
+
+    private:
+        std::map<std::tuple<uint32, int, int>, std::vector<uint8>> tiles;
+    };
+}
+
+void TravelNodeMap::addRoadNodes()
+{
+    // A node stands in the middle of each named area, which can be a camp: from Dun Algaz to Menethil the way led off the road
+    // into the camps of the Dragonmaw, spiders and gnolls, and out again (2026-12-25). Those stay, for who has to be there.
+    constexpr float SPACING = 200.0f, REACH = 600.0f;
+
+    for (TravelNode* node : getNodes())
+        if (IsRoadNode(node))
+            removeNode(node);
+
+    LoadMaps();
+
+    RoadGrid roads;
+    std::map<uint32, std::vector<TravelNode*>> added;
+
+    for (uint32 mapId : { 0, 1 })
+    {
+        TerrainInfo* terrain = sTerrainMgr.LoadTerrain(mapId);
+        std::vector<TravelNode*>& mine = added[mapId];
+
+        for (int row = 0; row < 64; ++row)
+            for (int column = 0; column < 64; ++column)
+            {
+                std::vector<uint8> const& tile = roads.GetTile(mapId, row, column);
+                if (tile.empty())
+                    continue;
+
+                for (int cell = 0; cell < 256 * 256; cell += 3)
+                {
+                    if (tile[cell] < 128)
+                        continue;
+
+                    float x = (32 - row) * RoadGrid::TILE - (cell / 256 + 0.5f) * RoadGrid::CELL;
+                    float y = (32 - column) * RoadGrid::TILE - (cell % 256 + 0.5f) * RoadGrid::CELL;
+
+                    auto isNear = [&](TravelNode* node) { return std::hypot(node->getX() - x, node->getY() - y) < SPACING; };
+                    if (std::any_of(mine.begin(), mine.end(), isNear))
+                        continue;
+
+                    // The middle of the road, and a road: not a patch of paint, nor the streets of a city.
+                    float sumX = 0.0f, sumY = 0.0f;
+                    int close = 0, around = 0;
+                    for (int dx = -20; dx <= 20; ++dx)
+                        for (int dy = -20; dy <= 20; ++dy)
+                        {
+                            float const roadX = x + dx * RoadGrid::CELL, roadY = y + dy * RoadGrid::CELL;
+                            if (!roads.IsRoad(mapId, roadX, roadY))
+                                continue;
+                            ++around;
+                            if (std::abs(dx) <= 3 && std::abs(dy) <= 3)
+                            {
+                                ++close;
+                                sumX += roadX;
+                                sumY += roadY;
+                            }
+                        }
+                    if (around < 40 || around > 600)
+                        continue;
+                    if (roads.IsRoad(mapId, sumX / close, sumY / close))
+                    {
+                        x = sumX / close;
+                        y = sumY / close;
+                    }
+
+                    float const z = terrain->GetHeightStatic(x, y, MAX_HEIGHT, false);
+                    if (z <= INVALID_HEIGHT)
+                        continue;
+
+                    WorldPosition position(mapId, x, y, z);
+                    TravelNode* node = addNode(position, ROAD_NODE + std::to_string(mapId) + " " + std::to_string(int(x)) + " " + std::to_string(int(y)), true, false);
+                    mine.push_back(node);
+                }
+            }
+    }
+
+    // One thread per map, as generateWalkPaths.
+    std::vector<std::future<void>> calculations;
+    std::atomic<uint32> linked(0), dropped(0);
+    for (auto& [map, mapNodes] : added)
+    {
+        uint32 const mapId = map;
+        std::vector<TravelNode*> const* nodes = &mapNodes;
+        calculations.push_back(std::async(std::launch::async, [this, mapId, nodes, &linked, &dropped]
+        {
+            for (TravelNode* node : *nodes)
+            {
+                for (TravelNode* other : getNodes(*node->getPosition(), REACH))
+                {
+                    if (other == node || other->isTransport() || node->hasPathTo(other))
+                        continue;
+
+                    TravelNodePath* path = node->buildPath(other, nullptr, false);
+                    // Round a mountain is no way to a neighbour.
+                    if (node->hasLinkTo(other) && (!path->getComplete() || path->getDistance() > 2.5f * node->fDist(other) + 50.0f))
+                    {
+                        node->removeLinkTo(other, true);
+                        ++dropped;
+                    }
+                }
+                node->setLinked(true);
+            }
+
+            // Only the links that no way past a third node on the road replaces. Between two on the road that may be a third longer:
+            // the straight way cuts through what the road goes around.
+            for (TravelNode* node : *nodes)
+            {
+                std::vector<std::pair<float, TravelNode*>> links;
+                for (auto& [other, path] : *node->getLinks())
+                    links.emplace_back(path->getDistance(), other);
+                std::sort(links.rbegin(), links.rend());
+                for (auto& [length, other] : links)
+                    for (auto& [middle, first] : *node->getLinks())
+                        if (middle != other && middle->hasLinkTo(other) && IsRoadNode(middle) && first->getDistance() < length &&
+                            first->getDistance() + middle->getPathTo(other)->getDistance() < length * (IsRoadNode(other) ? 1.35f : 1.05f))
+                        {
+                            node->removeLinkTo(other, true);
+                            ++dropped;
+                            break;
+                        }
+                linked += node->getLinks()->size();
+            }
+
+            // Those to the road nodes too, which buildPath made on the way. Unless each is marked as calculated, the next start works
+            // on all of them again and drops half.
+            for (TravelNode* node : getNodes(WorldPosition(mapId, 1, 1)))
+                for (auto& [other, path] : *node->getLinks())
+                    if (path->getPathType() == TravelNodePathType::walk && (IsRoadNode(node) || IsRoadNode(other)))
+                        path->calculateCost();
+        }));
+    }
+    for (auto& calculation : calculations)
+        calculation.wait();
+
+    for (TravelNode* node : m_nodes)
+        node->clearRoutes();
+    calculateCoverage();
+
+    hasToSave = true;
+    sLog.outString(">> Added %u travel nodes on roads with %u links, %u links dropped.", uint32(added[0].size() + added[1].size()), linked.load(), dropped.load());
+}
+
 void TravelNodeMap::repathWalkLinks()
 {
     LoadMaps();
@@ -3668,6 +3862,10 @@ void TravelNodeMap::repathWalkLinks()
                 for (auto& [endNode, nodePath] : *startNode->getLinks())
                 {
                     if (nodePath->getPathType() != TravelNodePathType::walk || endNode->getMapId() != map)
+                        continue;
+
+                    // Those of the road nodes were worked out just before, in addRoadNodes.
+                    if (IsRoadNode(startNode) || IsRoadNode(endNode))
                         continue;
 
                     WorldPosition startPos = *startNode->getPosition();
@@ -3775,25 +3973,7 @@ void TravelNodeMap::addDruidFlights()
 
 void TravelNodeMap::calculateRoadShares()
 {
-    // The grids of ad_roads (mangos-classic/contrib/extractor/roads.cpp): 256 x 256 cells a tile, on road from 128 up.
-    constexpr float tileSize = 533.33333f;
-    std::map<std::tuple<uint32, int, int>, std::vector<uint8>> tiles;
-    auto onRoad = [&](uint32 mapId, float x, float y)
-    {
-        float const row = 32.0f - x / tileSize, column = 32.0f - y / tileSize;
-        auto [itr, isNew] = tiles.try_emplace(std::make_tuple(mapId, int(row), int(column)));
-        if (isNew)
-        {
-            char name[32];
-            snprintf(name, sizeof(name), "roads/%03u%02d%02d.road", mapId, int(row), int(column));
-            std::ifstream file(sWorld.GetDataPath() + name, std::ios::binary);
-            itr->second.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-        }
-        if (itr->second.size() != 256 * 256)
-            return false;
-        int const r = std::min(255, int((row - int(row)) * 256)), c = std::min(255, int((column - int(column)) * 256));
-        return itr->second[r * 256 + c] >= 128;
-    };
+    RoadGrid roads;
 
     float total = 0.0f, road = 0.0f;
     for (auto& node : m_nodes)
@@ -3809,7 +3989,7 @@ void TravelNodeMap::calculateRoadShares()
             {
                 float const step = path[i].distance(path[i - 1]);
                 length += step;
-                if (onRoad(path[i].getMapId(), (path[i].getX() + path[i - 1].getX()) / 2, (path[i].getY() + path[i - 1].getY()) / 2))
+                if (roads.IsRoad(path[i].getMapId(), (path[i].getX() + path[i - 1].getX()) / 2, (path[i].getY() + path[i - 1].getY()) / 2))
                     lengthOnRoad += step;
             }
 
@@ -3877,7 +4057,9 @@ void TravelNodeMap::preferRoads(TravelNodeRoute& route, Unit* unit)
                 if (cost <= 0.0f)
                     continue;
 
-                float const nextTime = time + cost * (2.0f - link->getRoadShare());
+                // Road paint has gaps.
+                float const roadShare = IsRoadNode(node) && IsRoadNode(next) ? std::max(0.8f, link->getRoadShare()) : link->getRoadShare();
+                float const nextTime = time + cost * (2.0f - roadShare);
                 auto itr = reached.find(next);
                 if (itr != reached.end() && itr->second.first <= nextTime)
                     continue;
