@@ -516,7 +516,9 @@ namespace
         bool operator()(CreatureDataPair const& dataPair)
         {
             CreatureData const& data = dataPair.second;
-            spawnGrid[SpawnCellKey(data.mapid, data.posX, data.posY)].push_back({ data.posX, data.posY, data.id });
+            const std::vector<CreatureInfo const*> creatures = TripDanger::SpawnsOf(dataPair);
+            if (!creatures.empty()) // One of them will be there, and they are of a kind
+                spawnGrid[SpawnCellKey(data.mapid, data.posX, data.posY)].push_back({ data.posX, data.posY, creatures.front()->Entry });
             return false;
         }
     };
@@ -3020,7 +3022,8 @@ namespace
             for (CreatureDataPair const* pair : WorldPosition().getCreaturesNear())
             {
                 CreatureData const& data = pair->second;
-                CreatureInfo const* info = ObjectMgr::GetCreatureTemplate(data.id);
+                const std::vector<CreatureInfo const*> creatures = TripDanger::SpawnsOf(*pair);
+                CreatureInfo const* info = creatures.empty() ? nullptr : creatures.front(); // They are of a kind
                 if (!info || info->Civilian || (info->ExtraFlags & CREATURE_EXTRA_FLAG_NO_AGGRO_ON_SIGHT))
                     continue;
 

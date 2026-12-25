@@ -13,6 +13,10 @@ namespace ai
     // How dangerous the ground is for a traveller of some level: by the creatures that attack its side on sight.
     namespace TripDanger
     {
+        // The creatures a spawn point can bring. One in eight on the two continents has several to choose from, and no entry of its
+        // own: most camps, whose creatures no reader of the spawns saw before 2026-12-25.
+        std::vector<CreatureInfo const*> SpawnsOf(CreatureDataPair const& spawn);
+
         // The mean level of those creatures in the square of 100 yards around a place, 0 where there are none.
         uint8 HostileLevel(uint32 map, float x, float y, bool alliance);
 

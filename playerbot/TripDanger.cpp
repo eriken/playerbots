@@ -21,20 +21,29 @@ namespace
             for (CreatureDataPair const* pair : WorldPosition().getCreaturesNear())
             {
                 CreatureData const& data = pair->second;
-                CreatureInfo const* info = ObjectMgr::GetCreatureTemplate(data.id);
-                if (!info || info->Civilian || (info->ExtraFlags & CREATURE_EXTRA_FLAG_NO_AGGRO_ON_SIGHT))
-                    continue;
+                Average alliance, horde;
+                for (CreatureInfo const* info : TripDanger::SpawnsOf(*pair))
+                {
+                    // A rare one is seldom there, and has up to fourteen places where it may be.
+                    if (info->Civilian || (info->ExtraFlags & CREATURE_EXTRA_FLAG_NO_AGGRO_ON_SIGHT) || info->Rank == CREATURE_ELITE_RARE || info->Rank == CREATURE_ELITE_RAREELITE)
+                        continue;
 
-                FactionTemplateEntry const* faction = sFactionTemplateStore.LookupEntry(info->Faction);
-                if (!faction)
-                    continue;
+                    FactionTemplateEntry const* faction = sFactionTemplateStore.LookupEntry(info->Faction);
+                    if (!faction)
+                        continue;
 
-                const uint32 level = info->MaxLevel + (info->Rank > CREATURE_ELITE_NORMAL ? 3 : 0);
+                    const uint32 level = info->MaxLevel + (info->Rank > CREATURE_ELITE_NORMAL ? 3 : 0);
+                    if (faction->IsHostileToPlayers() || (faction->enemyGroupMask & FACTION_GROUP_MASK_ALLIANCE))
+                        alliance.Add(level);
+                    if (faction->IsHostileToPlayers() || (faction->enemyGroupMask & FACTION_GROUP_MASK_HORDE))
+                        horde.Add(level);
+                }
+
                 Square& square = squares[Key(data.mapid, data.posX, data.posY)];
-                if (faction->IsHostileToPlayers() || (faction->enemyGroupMask & FACTION_GROUP_MASK_ALLIANCE))
-                    square.alliance.Add(level);
-                if (faction->IsHostileToPlayers() || (faction->enemyGroupMask & FACTION_GROUP_MASK_HORDE))
-                    square.horde.Add(level);
+                if (alliance.count)
+                    square.alliance.Add(alliance.Level());
+                if (horde.count)
+                    square.horde.Add(horde.Level());
             }
         }
 
@@ -45,7 +54,7 @@ namespace
                 return 0;
 
             const Average& hostile = alliance ? square->second.alliance : square->second.horde;
-            return hostile.count ? uint8(std::min(255u, (hostile.sum + hostile.count / 2) / hostile.count)) : 0;
+            return hostile.count ? uint8(std::min(255u, hostile.Level())) : 0;
         }
 
     private:
@@ -53,6 +62,7 @@ namespace
         {
             uint32 sum = 0, count = 0;
             void Add(uint32 level) { sum += level; ++count; }
+            uint32 Level() const { return (sum + count / 2) / count; }
         };
 
         struct Square { Average alliance, horde; };
@@ -77,6 +87,27 @@ namespace
         }
         return line;
     }
+}
+
+std::vector<CreatureInfo const*> TripDanger::SpawnsOf(CreatureDataPair const& spawn)
+{
+    std::vector<CreatureInfo const*> creatures;
+    if (spawn.second.id)
+        creatures.push_back(ObjectMgr::GetCreatureTemplate(spawn.second.id));
+    else if (std::vector<uint32> const* entries = sObjectMgr.GetAllRandomCreatureEntries(spawn.first))
+        for (uint32 entry : *entries)
+            creatures.push_back(ObjectMgr::GetCreatureTemplate(entry));
+    else // One of a group that shares its creatures
+    {
+        auto const groups = sObjectMgr.GetSpawnGroupContainer();
+        auto const group = groups->spawnGroupByGuidMap.find({ spawn.first, uint32(TYPEID_UNIT) });
+        if (group != groups->spawnGroupByGuidMap.end())
+            for (SpawnGroupRandomEntry const& random : group->second->RandomEntries)
+                creatures.push_back(ObjectMgr::GetCreatureTemplate(random.Entry));
+    }
+
+    creatures.erase(std::remove(creatures.begin(), creatures.end(), nullptr), creatures.end());
+    return creatures;
 }
 
 uint8 TripDanger::HostileLevel(uint32 map, float x, float y, bool alliance)
