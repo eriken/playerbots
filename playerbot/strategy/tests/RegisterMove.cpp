@@ -2648,6 +2648,27 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The warlock's The Binding: use the start item at the summoning circle and kill the demon that comes. In Stormwind the
+    // circle is in the cellar, fifty yards below the quest giver, and all nine Alliance warlocks were stuck there: only the
+    // demon was a destination, and that is nowhere until it is summoned (2026-12-25). Starts by the quest giver.
+    for (auto& [name, who, quest, place] : std::vector<std::array<std::string, 4>>{
+        { "quest_the_binding_voidwalker_stormwind_1689", "level=12 class=warlock race=human", "1689", "0;-8980;1038;101.5;0" },
+        { "quest_the_binding_succubus_stormwind_1739", "level=22 class=warlock race=gnome", "1739", "0;-8980;1038;101.5;0" },
+        { "quest_the_binding_voidwalker_orgrimmar_1504", "level=12 class=warlock race=orc", "1504", "1;1848;-4359;-14.7;0" },
+        { "quest_the_binding_succubus_undercity_1474", "level=22 class=warlock race=undead", "1474", "0;1711;55;-62.2;0" } })
+        RegisterTest(name, {
+            needAlive,
+            "monitor quest complete " + quest + " => pass \"The warlock bound its demon after <time elapsed>\"",
+            "monitor time > 600 => fail \"The warlock did not finish The Binding, it is at <current position>\"",
+            "require bot is " + who,
+            "money 0", // Or it goes shopping first, which takes minutes.
+            "nc -bg,-grind,-gather",
+            "accept quest " + quest,
+            "give 4541 20", "give 1179 20",
+            "teleport " + place,
+            "observe"
+        });
+
     // The same for a feral druid, who fights as a bear and has to talk to the spirit afterwards.
     RegisterTest("quest_event_body_and_heart_as_bear_6002", {
         needAlive,

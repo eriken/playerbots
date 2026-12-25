@@ -126,6 +126,62 @@ const std::map<uint32, std::set<uint32>>& NeedQuestObjectiveValue::FocusEventQue
 	return quests;
 }
 
+const std::map<uint32, std::map<uint32, std::set<uint32>>>& NeedQuestObjectiveValue::SummonAtFocusQuests()
+{
+	static const std::map<uint32, std::map<uint32, std::set<uint32>>> quests = []()
+	{
+		std::map<uint32, std::map<uint32, std::set<uint32>>> found;
+		std::shared_ptr<ScriptMapMapName> scriptMaps = sScriptMgr.GetScriptMap(SCRIPT_TYPE_EVENT);
+		if (!scriptMaps)
+			return found;
+
+		std::map<uint32, std::set<uint32>> focusObjects;
+		for (uint32 entry = 0; entry < sGOStorage.GetMaxEntry(); ++entry)
+		{
+			GameObjectInfo const* info = sGOStorage.LookupEntry<GameObjectInfo>(entry);
+			if (info && info->type == GAMEOBJECT_TYPE_SPELL_FOCUS)
+				focusObjects[info->spellFocus.focusId].insert(entry);
+		}
+
+		for (auto& [questId, questPtr] : sObjectMgr.GetQuestTemplates())
+		{
+			Quest const* quest = questPtr.get();
+			ItemPrototype const* proto = quest->GetSrcItemId() ? sObjectMgr.GetItemPrototype(quest->GetSrcItemId()) : nullptr;
+			if (!proto)
+				continue;
+
+			for (auto& spell : proto->Spells)
+			{
+				SpellEntry const* spellInfo = spell.SpellId ? sServerFacade.LookupSpellInfo(spell.SpellId) : nullptr;
+				auto objects = spellInfo && spellInfo->RequiresSpellFocus ? focusObjects.find(spellInfo->RequiresSpellFocus) : focusObjects.end();
+				if (objects == focusObjects.end())
+					continue;
+
+				std::set<uint32> summoned;
+				for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+				{
+					if (spellInfo->Effect[i] != SPELL_EFFECT_SEND_EVENT)
+						continue;
+
+					auto script = scriptMaps->second.find(spellInfo->EffectMiscValue[i]);
+					if (script != scriptMaps->second.end())
+						for (auto& [delay, step] : script->second)
+							if (step && step->command == SCRIPT_COMMAND_TEMP_SPAWN_CREATURE)
+								summoned.insert(step->summonCreature.creatureEntry);
+				}
+
+				for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; objective++)
+					if (quest->ReqCreatureOrGOId[objective] > 0 && summoned.count(quest->ReqCreatureOrGOId[objective]))
+						found[questId][objective].insert(objects->second.begin(), objects->second.end());
+			}
+		}
+
+		return found;
+	}();
+
+	return quests;
+}
+
 const std::map<uint32, std::map<uint32, NeedQuestObjectiveValue::FetchedItem>>& NeedQuestObjectiveValue::FetchQuests()
 {
 	static const std::map<uint32, std::map<uint32, FetchedItem>> quests = []()
@@ -320,6 +376,12 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 	for (auto& [questId, objects] : NeedQuestObjectiveValue::FocusEventQuests())
 		for (uint32 entry : objects)
 			rMap[-(int32)entry][questId] |= (uint8)TravelDestinationPurpose::QuestObjective3;
+
+	//Creatures that only come when the start item is used at an object: that object stands for them.
+	for (auto& [questId, objectives] : NeedQuestObjectiveValue::SummonAtFocusQuests())
+		for (auto& [objective, objects] : objectives)
+			for (uint32 entry : objects)
+				rMap[-(int32)entry][questId] |= (uint8)(1 << (objective + 1));
 
 	//Items to fetch before they can be used at another objective: what drops them is the fourth objective.
 	for (auto& [questId, objectives] : NeedQuestObjectiveValue::FetchQuests())

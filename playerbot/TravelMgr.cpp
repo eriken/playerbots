@@ -420,6 +420,10 @@ bool QuestObjectiveTravelDestination::IsActive(Player* bot, const PlayerTravelIn
     if (!AI_VALUE2(bool, "group or", "following party,need quest objective::" + Qualified::MultiQualify(qualifier, ","))) //Noone needs the quest objective.
         return false;
 
+    // An object to summon a creature at with the start item is of no use without that item.
+    if (GetEntry() < 0 && NeedQuestObjectiveValue::SummonAtFocusQuests().count(GetQuestId()) && !bot->HasItemCount(GetQuestTemplate()->GetSrcItemId(), 1))
+        return false;
+
     // Of several items to fetch, only what drops one that is still missing.
     if (GetObjective() == 3 && NeedQuestObjectiveValue::FetchQuests().count(GetQuestId()) && !bot->GetGroup() &&
         !NeedQuestObjectiveValue::IsNeeded(ai, GetQuestId(), GetObjective(), GetEntry()))
