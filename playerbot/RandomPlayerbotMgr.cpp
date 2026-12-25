@@ -1551,7 +1551,7 @@ uint32 RandomPlayerbotMgr::AddRandomBots()
                         continue;
                     }
 
-                    if (GetEventValue(guid, "logout"))
+                    if (GetEventValue(guid, "logout") || GetEventValue(guid, "temporary"))
                         continue;
 
                     if (GetPlayerBot(guid))
@@ -3574,8 +3574,11 @@ std::list<uint32> RandomPlayerbotMgr::GetBots()
 {
     if (!currentBots.empty()) return currentBots;
 
+    // Not the characters of tests cut short by a restart: each held the place of a world bot, also once it was deleted, and two
+    // world bots stayed offline (2026-12-25).
     auto results = CharacterDatabase.Query(
-            "SELECT bot FROM ai_playerbot_random_bots WHERE owner = 0 AND event = 'add'");
+            "SELECT bot FROM ai_playerbot_random_bots b WHERE owner = 0 AND event = 'add' AND EXISTS (SELECT 1 FROM characters c WHERE c.guid = b.bot)"
+            " AND NOT EXISTS (SELECT 1 FROM ai_playerbot_random_bots t WHERE t.owner = 0 AND t.bot = b.bot AND t.event = 'temporary' AND t.value <> 0)");
 
     if (results)
     {
