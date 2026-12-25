@@ -301,8 +301,9 @@ bool BankAction::AutoWithdraw()
         const std::string itemQualifier = ItemQualifier(pItem).GetQualifier();
 
         ItemUsage usage = AI_VALUE2(ItemUsage, "item usage", itemId);
-        if (usage == ItemUsage::ITEM_USAGE_BANK)
-            return false;        
+        // Something to keep is as safe here. Many are only kept up to some number in the bags, and would come straight back.
+        if (usage == ItemUsage::ITEM_USAGE_BANK || usage == ItemUsage::ITEM_USAGE_KEEP)
+            return false;
 
         ItemPosCountVec dest;
         uint8 bagSlot;

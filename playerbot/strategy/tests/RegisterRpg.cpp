@@ -58,6 +58,24 @@ void TestRegistry::RegisterBankTests()
         "observe"
     });
 
+    // Feladya, a hunter with 50 pieces of food for her pet, took the meat among them to the bank as too much, and from there to the
+    // bags as too little, for two and a half days (2026-12-25). It is for the auction house or a vendor.
+    RegisterTest("bank_not_for_pet_food", {
+        "require bot is level=12 class=hunter race=troll",
+        "release pet keep spells",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "gm on",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 3099 dist=25 level=10", // A boar, which eats anything, to tame
+        "gm off",
+        "wait 45",
+        "learn 2550", // Cooking, which makes meat something to craft with later
+        "monitor value uint32 item count::usage " + bankUsage + " > 0 => fail \"The bot would take its pet's food to the bank\"",
+        "monitor time > 75 => pass \"The pet's food stays out of the bank\"",
+        "give 3173 60",
+        "observe"
+    });
+
     // Having talked to an innkeeper once, a bot goes on. Natharo talked to this one for minutes (2026-12-22).
     // The bot starts within reach of her and has nothing else to do; leaving is what shows that the talk ended.
     RegisterTest("rpg_one_talk_with_innkeeper", {

@@ -332,10 +332,12 @@ ItemUsage ItemUsageValue::Calculate()
     }
 
     // Food for a hunter's pet: keep about a stack of what it eats, and buy some when there is less.
+    bool isPetFood = false;
     if (Pet* pet = bot->GetPet())
     {
         if (pet->getPetType() == HUNTER_PET && pet->HaveInDiet(proto) && pet->GetCurrentFoodBenefitLevel(proto->ItemLevel))
         {
+            isPetFood = true;
             uint32 count = 0;
             for (Item* item : PetFood(bot))
                 count += item->GetCount();
@@ -560,7 +562,9 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
         if (IsItemUsefulForFutureEquip(proto))
             return ItemUsage::ITEM_USAGE_BANK;
 
-        if (IsItemUsefulForFutureCraft(proto))
+        // Not the pet's food, too much as it may be: with it in the bank there is too little in the bags. Feladya took the same 19
+        // pieces of meat to the bank and back for two and a half days (2026-12-25).
+        if (!isPetFood && IsItemUsefulForFutureCraft(proto))
             return ItemUsage::ITEM_USAGE_BANK;
     }
 

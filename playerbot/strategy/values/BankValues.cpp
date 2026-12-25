@@ -28,7 +28,8 @@ bool ShouldBankWithdrawValue::Calculate()
         return false;
 
     uint32 inBankCount = AI_VALUE2(uint32, "bank item count", "all");
-    uint32 stayInBankCount = AI_VALUE2(uint32, "bank item count", "usage " + std::to_string((uint8)ItemUsage::ITEM_USAGE_BANK));
+    uint32 stayInBankCount = AI_VALUE2(uint32, "bank item count", "usage " + std::to_string((uint8)ItemUsage::ITEM_USAGE_BANK)) +
+        AI_VALUE2(uint32, "bank item count", "usage " + std::to_string((uint8)ItemUsage::ITEM_USAGE_KEEP)); // See BankAction::AutoWithdraw
 
     if (inBankCount == stayInBankCount)
         return false;    
