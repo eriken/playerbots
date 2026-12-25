@@ -511,7 +511,21 @@ bool MovementAction::UseTaxi(PlayerbotAI* ai, uint32 entry, bool needNpc)
             return false;
 
         ai->Unmount();
-        return bot->ActivateTaxiPathTo({ tEntry->from, tEntry->to }, nullptr, 1);
+        if (!bot->ActivateTaxiPathTo({ tEntry->from, tEntry->to }, nullptr, 1))
+            return false;
+
+        // It ends in the village, whatever the route says next. With the next flight right behind it on the path the two look like
+        // one that is over, and the druids went on foot to where the second one lands: across the sea to Darkshore (2026-12-25).
+        TravelPath& path = AI_VALUE(LastMovement&, "last movement").lastPath;
+        std::vector<PathNodePoint> const& steps = path.getPath();
+        for (size_t i = steps.size(); i-- > 0;)
+            if (steps[i].type == PathNodeType::NODE_FLIGHTPATH && steps[i].entry == entry)
+            {
+                path.cutTo(i, true);
+                break;
+            }
+
+        return true;
     }
 
     Creature* unit = nullptr;

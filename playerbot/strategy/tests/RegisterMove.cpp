@@ -1547,6 +1547,7 @@ void TestRegistry::RegisterMoveTests()
         { "sea_druid_flies_from_auberdine", "class=druid race=night_elf", "1;6343;562;16.5;0", "1;8641;841;23.5;0", "200", 0 },
         { "sea_druid_flies_in_cat_form", "class=druid race=night_elf", "1;6343;562;16.5;0", "1;8641;841;23.5;0", "200", 768 },
         { "sea_druid_flies_from_moonglade", "class=druid race=night_elf", "1;7454;-2491;462.5;0", "1;8641;841;23.5;0", "290", 0 },
+        { "sea_druid_flies_on_from_moonglade", "class=druid race=night_elf", "1;7992;-2680;512.2;0", "1;6407;519;8.7;0", "450", 0 }, // Two flights, with a stop between
         { "sea_priest_sails_from_auberdine", "class=priest race=night_elf", "1;6581;769;5.6;0", "1;8553;1020;5.6;0", "600", 0 },
         { "sea_druid_sails_in_cat_form", "class=druid race=night_elf", "1;6581;769;5.6;0", "1;8553;1020;5.6;0", "600", 768 } })
     {
@@ -1560,6 +1561,7 @@ void TestRegistry::RegisterMoveTests()
             "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
             "teleport " + std::string(from),
             "wait 3",
+            std::string(name) == "sea_druid_flies_on_from_moonglade" ? "forget flights" : "wait 1", // Those of the world know few
             form ? "stealth self spell=" + std::to_string(form) : std::string("wait 1"),
             "set destination " + std::string(to),
             "observe"
@@ -1612,8 +1614,6 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
-    // The threshadons of the Loch live thirty yards down: bots fetch one and fight it at the surface.
-    for (auto const& [name, who, where] : std::vector<std::tuple<std::string, std::string, std::string>>{
     // Off Teldrassil it is farther to anywhere, and no way is found from there: the druids lay still at this spot until they died.
     RegisterTest("sea_bot_turns_back_off_teldrassil", {
         needAlive,
@@ -1630,6 +1630,8 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The threshadons of the Loch live thirty yards down: bots fetch one and fight it at the surface.
+    for (auto const& [name, who, where] : std::vector<std::tuple<std::string, std::string, std::string>>{
         { "breath_warrior_fights_at_surface", "class=warrior race=human", "0;-5290;-3400;" },
         { "breath_mage_fights_at_surface", "class=mage race=gnome", "0;-5420;-3321;" } })
     {
