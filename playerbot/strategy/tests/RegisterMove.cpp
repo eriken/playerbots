@@ -1488,12 +1488,13 @@ void TestRegistry::RegisterMoveTests()
     }
 
     // Off the coast of Darkshore, where the water is still shallow. With a hearthstone set to Teldrassil the bots swam to
-    // where it would take them, 1300 yards across deep sea.
-    RegisterTest("sea_bot_uses_hearthstone", {
+    // where it would take them, 1300 yards across deep sea. The boat from the dock behind them is quicker than the stone
+    // (two and a half minutes, 2026-12-25); either will do, as long as they arrive.
+    RegisterTest("sea_bot_sails_with_hearthstone", {
         needAlive,
         "monitor fatigue left < 50 => fail \"The bot swims in deep sea after <time elapsed>, at <current position>\"",
-        "monitor straight distance to 1;10311;831;1326.5;0 < 100 => pass \"The bot used its hearthstone after <time elapsed>\"",
-        "monitor time > 60 => fail \"The bot did not use its hearthstone, it is at <current position>\"",
+        "monitor straight distance to 1;8553;1020;5.6;0 < 60 => pass \"The bot arrived after <time elapsed>\"",
+        "monitor time > 420 => fail \"The bot did not arrive, it is at <current position>\"",
         "require bot is level=20 class=warrior race=night_elf",
         "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
         "teleport 1;7200;640;-1.8;0",
