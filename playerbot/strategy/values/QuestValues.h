@@ -127,6 +127,9 @@ namespace ai
     public:
         AvailableClassQuestsValue(PlayerbotAI* ai) : CalculatedValue<std::vector<uint32>>(ai, "available class quests", 30) {}
         virtual std::vector<uint32> Calculate() override;
+
+        //Whether the bot has, or is after, the same reward from another version of this quest, such as that of another city.
+        static bool HasOtherVersion(Player* bot, Quest const* quest);
     };
 
     //Free quest log slots

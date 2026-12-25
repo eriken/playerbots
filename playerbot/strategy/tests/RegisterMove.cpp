@@ -335,6 +335,52 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Each city has its own version of a class quest, for the same reward: one is enough. A rogue's dagger from Ironforge,
+    // Stormwind (2206) or Darnassus (2242), a warrior's Defensive Stance from Stormwind, Ironforge (1679) or Darnassus (1684).
+    RegisterTest("quest_class_one_version_rogue", {
+        gmInvisible,
+        "monitor time > 5 => pass \"The rogue wants one version of the quest\"",
+        "require bot is level=12 class=rogue race=dwarf",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "require class quest wanted 2242",
+        "require class quest wanted 2238",
+        "reward quest 2238",
+        "require class quest wanted 2239",
+        "reward quest 2239",
+        "require class quest unwanted 2242",
+        "require class quest unwanted 2206",
+        "observe",
+        gmVisible
+    });
+
+    RegisterTest("quest_class_one_version_warrior", {
+        gmInvisible,
+        "monitor time > 5 => pass \"The warrior wants one version of the quest\"",
+        "require bot is level=12 class=warrior race=dwarf",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "require class quest wanted 1684",
+        "accept quest 1679",
+        "require class quest unwanted 1684",
+        "require class quest unwanted 1638",
+        "reward quest 1679",
+        "require class quest wanted 1678",
+        "observe",
+        gmVisible
+    });
+
+    // A class quest to hand in at Syurna in Darnassus, behind the Wetlands: not at level 12 (2026-12-25).
+    RegisterTest("quest_class_not_through_wetlands", {
+        needAlive,
+        "monitor straight distance to 0;-4318;-2438;210;0 < 200 => fail \"The rogue went into the Wetlands after <time elapsed>\"",
+        "monitor on map 1 => fail \"The rogue went to Kalimdor after <time elapsed>\"",
+        "monitor time > 200 => pass \"The rogue did not go through the Wetlands\"",
+        "require bot is level=12 class=rogue race=dwarf",
+        "nc -bg",
+        "accept quest 2241",
+        "teleport 0;-4830;-2670;326;0",
+        "observe"
+    });
+
     // The last step of Call of Fire, done but for the way to Kranal Fiss, 350 yards off, with other quests in the log.
     RegisterTest("quest_shaman_hands_in_call_of_fire_1527", {
         needAlive,

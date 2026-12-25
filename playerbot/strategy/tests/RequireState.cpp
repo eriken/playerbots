@@ -149,6 +149,26 @@ TestResult RequireBotKnows::Execute(const std::string& params, Player* bot,
     return TestResult::FAIL;
 }
 
+static bool WantsClassQuest(const std::string& params, PlayerbotAI* ai)
+{
+    const std::vector<uint32> quests = AvailableClassQuestsValue(ai).Calculate();
+    return std::find(quests.begin(), quests.end(), uint32(std::strtoul(params.c_str(), nullptr, 10))) != quests.end();
+}
+
+TestResult RequireClassQuestWanted::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    message = "The bot would not go for class quest " + params;
+    return WantsClassQuest(params, ai) ? TestResult::PASS : TestResult::FAIL;
+}
+
+TestResult RequireClassQuestUnwanted::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    message = "The bot would go for class quest " + params;
+    return WantsClassQuest(params, ai) ? TestResult::FAIL : TestResult::PASS;
+}
+
 static float TripDangerTo(const std::string& params, Player* bot)
 {
     uint32 mapId = 0;

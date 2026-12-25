@@ -97,8 +97,21 @@ bool ChooseTravelTargetAction::Execute(Event& event)
         newTarget.SetRelevance(targetRelevance);
     }
 
-    if (!SetBestTarget(requester, &newTarget, destinationList))
+    const bool onlyClassQuests = futureTravelPurpose == "quest" && AI_VALUE2(bool, "manual bool", "future travel only class quests");
+
+    bool tooDangerous = false;
+
+    if (!SetBestTarget(requester, &newTarget, destinationList, true, &tooDangerous))
     {
+        // Only class quests were looked at, and the way to them is too dangerous now: the other quests for a while.
+        if (onlyClassQuests && tooDangerous)
+        {
+            SET_AI_VALUE2(time_t, "manual time", "class quests out of reach until", time(0) + 10 * MINUTE);
+            RESET_AI_VALUE(bool, "has class quest work");
+            ai->TellDebug(ai->GetMaster(), "No class quest within reach", "debug travel");
+            return false;
+        }
+
         SET_AI_VALUE2(bool, "no active travel destinations", futureTravelPurpose, true);
         ai->TellDebug(ai->GetMaster(), "No target set", "debug travel");
         return false;
@@ -344,9 +357,9 @@ inline std::string PrintPartion(uint32 sqPartition)
 }
 
 //Sets the target to the best destination.
-bool ChooseTravelTargetAction::SetBestTarget(Player* requester, TravelTarget* target, PartitionedTravelList& partitionedList, bool onlyActive)
+bool ChooseTravelTargetAction::SetBestTarget(Player* requester, TravelTarget* target, PartitionedTravelList& partitionedList, bool onlyActive, bool* tooDangerous)
 {
-    TravelPoint picked = PickBestTarget(bot, requester, ai, target->IsForced(), PlayerTravelInfo(bot), partitionedList);
+    TravelPoint picked = PickBestTarget(bot, requester, ai, target->IsForced(), PlayerTravelInfo(bot), partitionedList, tooDangerous);
 
     if (!std::get<0>(picked))
         return false;
@@ -358,7 +371,7 @@ bool ChooseTravelTargetAction::SetBestTarget(Player* requester, TravelTarget* ta
     return true;
 }
 
-// Class quests are worth any trip.
+// Class quests are worth a long trip, but not a deadly one.
 static bool IsForOwnClass(TravelDestination* destination)
 {
     QuestTravelDestination* questDestination = dynamic_cast<QuestTravelDestination*>(destination);
@@ -382,7 +395,7 @@ bool ChooseTravelTargetAction::IsAreaTooHigh(Player* bot, TravelDestination* des
     return TripDanger::HostileLevel(position.getMapId(), position.getX(), position.getY(), bot->GetTeam() == ALLIANCE) > bot->GetLevel() + above;
 }
 
-TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* requester, PlayerbotAI* botAi, bool forced, const PlayerTravelInfo& info, PartitionedTravelList& partitionedList)
+TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* requester, PlayerbotAI* botAi, bool forced, const PlayerTravelInfo& info, PartitionedTravelList& partitionedList, bool* tooDangerous)
 {
     bool distanceCheck = true;
     std::unordered_map<TravelDestination*, bool> isActive;
@@ -438,7 +451,7 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
                     continue;
                 }
 
-                if (weighWay && position->distance(here) > 300.0f && !IsForOwnClass(destination))
+                if (weighWay && position->distance(here) > 300.0f)
                 {
                     auto seen = std::find_if(waysSeen.begin(), waysSeen.end(), [&, to = position](auto const& way) { return way.first->distance(*to) < 500.0f; });
                     if (seen == waysSeen.end() && !waysLeft)
@@ -447,6 +460,8 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
                     const float danger = seen != waysSeen.end() ? seen->second : TripDanger::ExtraYardsToGo(bot, *position);
                     if (danger > TripDanger::TOO_MUCH)
                     {
+                        if (tooDangerous)
+                            *tooDangerous = true;
                         if (seen == waysSeen.end())
                         {
                             --waysLeft;
@@ -1693,7 +1708,8 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
         // Class quests teach what makes the class (a druid's Bear Form, a shaman's totems), so they come first three
         // times in four (one in eleven before 2026-12-21); the fourth leaves a bot whose class quest it can't finish
         // the rest of its quests.
-        bool onlyClassQuest = bot == player && urand(0, 3);
+        const bool outOfReach = AI_VALUE2(time_t, "manual time", "class quests out of reach until") > time(0);
+        bool onlyClassQuest = bot == player && !outOfReach && urand(0, 3);
         bool classMode = false;
 
         // Open to one class only: quests for several (Vile Familiars) are ordinary ones.
@@ -1702,7 +1718,7 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
         // One that is finished is handed in before anything else, nine times in ten in case the bot can't get there: two shamans
         // went about with the last step of Call of Fire done, and no fire totem (2026-12-23).
         bool onlyHandIn = false;
-        if (bot == player && urand(0, 9))
+        if (bot == player && !outOfReach && urand(0, 9))
             for (auto& [questId, questStatus] : questMap)
                 if (Quest const* quest = questStatus.m_rewarded ? nullptr : sObjectMgr.GetQuestTemplate(questId))
                     onlyHandIn = onlyHandIn || (isClassQuest(quest) && player->CanRewardQuest(quest, false));
@@ -1768,6 +1784,9 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
             for (uint32 questId : available)
                 destinationFetches.push_back({ (uint32)TravelDestinationPurpose::QuestGiver, questId, 1000 + (bot->GetLevel() * bot->GetLevel()) * 75 });
         }
+
+        if (bot == player)
+            SET_AI_VALUE2(bool, "manual bool", "future travel only class quests", classMode);
     }
 
     *AI_VALUE(FutureDestinations*, "future travel destinations") = std::async(std::launch::async, [partitions = travelPartitions, travelInfo = PlayerTravelInfo(bot), center, destinationFetches]()

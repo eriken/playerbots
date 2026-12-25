@@ -29,6 +29,23 @@ namespace ai
         std::string GetName() const override { return "require bot knows"; }
     };
 
+    // "require class quest wanted <questId>", "require class quest unwanted <questId>": whether the bot would go and pick it up
+    class RequireClassQuestWanted : public TestRequire
+    {
+    public:
+        virtual TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "require class quest wanted"; }
+    };
+
+    class RequireClassQuestUnwanted : public TestRequire
+    {
+    public:
+        virtual TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "require class quest unwanted"; }
+    };
+
     // "require trip too dangerous <map;x;y;z>", "require trip safe enough <map;x;y;z>": what the bot thinks of the way there
     class RequireTripTooDangerous : public TestRequire
     {

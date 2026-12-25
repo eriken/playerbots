@@ -1346,6 +1346,10 @@ bool NeedForQuestValue::Calculate()
 
 bool HasClassQuestWorkValue::Calculate()
 {
+	// None of it could be reached safely when the bot last looked: other quests and errands meanwhile.
+	if (AI_VALUE2(time_t, "manual time", "class quests out of reach until") > time(0))
+		return false;
+
 	for (auto& [questId, questStatus] : bot->getQuestStatusMap())
 	{
 		if (questStatus.m_rewarded || (questStatus.m_status != QUEST_STATUS_INCOMPLETE && questStatus.m_status != QUEST_STATUS_COMPLETE))
@@ -1368,6 +1372,53 @@ bool HasClassQuestWorkValue::Calculate()
 	return !AI_VALUE(std::vector<uint32>, "available class quests").empty();
 }
 
+// The first quest that gives gear or a spell, from this one on along its chain.
+static Quest const* ClassQuestReward(Quest const* quest, uint32& spell, uint32& item)
+{
+	for (uint32 step = 0; quest && step < 10; ++step)
+	{
+		spell = quest->GetRewSpellCast() ? quest->GetRewSpellCast() : quest->GetRewSpell();
+		ItemPrototype const* proto = quest->RewItemId[0] ? sObjectMgr.GetItemPrototype(quest->RewItemId[0]) : nullptr;
+		item = proto && proto->InventoryType != INVTYPE_NON_EQUIP ? proto->ItemId : 0;
+		if (spell || item)
+			return quest;
+
+		const uint32 next = quest->GetBreadcrumbForQuestId() ? quest->GetBreadcrumbForQuestId() : quest->GetNextQuestInChain();
+		quest = next ? sObjectMgr.GetQuestTemplate(next) : nullptr;
+	}
+
+	return nullptr;
+}
+
+bool AvailableClassQuestsValue::HasOtherVersion(Player* bot, Quest const* quest)
+{
+	uint32 spell = 0, item = 0;
+	Quest const* reward = ClassQuestReward(quest, spell, item);
+	if (!reward)
+		return false;
+
+	for (auto const& [otherId, status] : bot->getQuestStatusMap())
+	{
+		if (status.m_status == QUEST_STATUS_NONE && !status.m_rewarded)
+			continue;
+
+		Quest const* other = sObjectMgr.GetQuestTemplate(otherId);
+		if (!other || other->GetRequiredClasses() != bot->getClassMask())
+			continue;
+
+		// A rewarded step counts only when it gave the reward itself, or two versions half done would block each other.
+		uint32 otherSpell = 0, otherItem = 0;
+		Quest const* otherReward = ClassQuestReward(other, otherSpell, otherItem);
+		if (!otherReward || otherReward == reward || (status.m_rewarded && otherReward != other))
+			continue;
+
+		if ((spell && spell == otherSpell) || (item && item == otherItem))
+			return true;
+	}
+
+	return false;
+}
+
 std::vector<uint32> AvailableClassQuestsValue::Calculate()
 {
 	std::vector<uint32> quests;
@@ -1379,6 +1430,11 @@ std::vector<uint32> AvailableClassQuestsValue::Calculate()
 			continue;
 
 		if (bot->GetQuestStatus(questId) != QUEST_STATUS_NONE || !bot->CanTakeQuest(quest.get(), false))
+			continue;
+
+		// Every Alliance city has its own version. Ridu, a dwarf with the dagger of the dwarven rogues, crossed the Wetlands
+		// at level 12 for the same dagger in Darnassus, and died there again and again (2026-12-25).
+		if (HasOtherVersion(bot, quest.get()))
 			continue;
 
 		quests.push_back(questId);

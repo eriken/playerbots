@@ -50,6 +50,8 @@ TestAction::TestAction(PlayerbotAI* ai, std::string name)
     commands.push_back(std::make_unique<RequireTripSafeEnough>());
     commands.push_back(std::make_unique<RequireGoalPutOff>());
     commands.push_back(std::make_unique<RequireStartsInOwnValley>());
+    commands.push_back(std::make_unique<RequireClassQuestWanted>());
+    commands.push_back(std::make_unique<RequireClassQuestUnwanted>());
     commands.push_back(std::make_unique<RequireGraveyardNearBody>());
     commands.push_back(std::make_unique<RequireLeavesStealthForLoot>());
     commands.push_back(std::make_unique<CleanupParty>());

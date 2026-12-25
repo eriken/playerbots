@@ -16,12 +16,12 @@ namespace ai
         virtual bool Execute(Event& event) override;
         virtual bool isUseful() override;
         static void ReportTravelTarget(Player* bot, Player* requester, TravelTarget* newTarget, TravelTarget* oldTarget);
-        static TravelPoint PickBestTarget(Player* bot, Player* requester, PlayerbotAI* ai, bool forced, const PlayerTravelInfo& info, PartitionedTravelList& partitionedList);
+        static TravelPoint PickBestTarget(Player* bot, Player* requester, PlayerbotAI* ai, bool forced, const PlayerTravelInfo& info, PartitionedTravelList& partitionedList, bool* tooDangerous = nullptr);
         static bool IsAreaTooHigh(Player* bot, TravelDestination* destination, const WorldPosition& position);
     protected:
         void setNewTarget(Player* requester, TravelTarget* newTarget, TravelTarget* oldTarget);        
 
-        bool SetBestTarget(Player* requester, TravelTarget* target, PartitionedTravelList& travelPartitions, bool onlyActive = true);
+        bool SetBestTarget(Player* requester, TravelTarget* target, PartitionedTravelList& travelPartitions, bool onlyActive = true, bool* tooDangerous = nullptr);
     public:
         static DestinationList FindDestination(PlayerTravelInfo info, std::string name, bool zones = true, bool npcs = true, bool quests = true, bool mobs = true, bool bosses = true, bool gather = true);
     private:
