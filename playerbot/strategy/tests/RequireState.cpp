@@ -275,6 +275,17 @@ TestResult RequireGoalPutOff::Execute(const std::string& params, Player* bot,
     if (!once.Avoids(goal, level, now + 2 * HOUR - MINUTE) || once.Avoids(goal, level, now + 2 * HOUR + MINUTE))
         return fail("One death does not put the goal off for two hours");
 
+    // What a restart leaves of a death: the line saved for it
+    DeadlyGoals afterRestart;
+    const bool recalled = afterRestart.Recall("death", DeadlyGoals::DeathLine(goal, level, now - HOUR), level, now);
+    if (!recalled || !afterRestart.Avoids(goal, level, now) || afterRestart.Avoids(goal, level, now + HOUR + MINUTE))
+        return fail("A death an hour before a restart does not put the goal off for one hour more");
+    afterRestart.Recall("death", DeadlyGoals::DeathLine(goal, level, now), level, now);
+    if (!afterRestart.Avoids(goal, level, now + 5 * HOUR))
+        return fail("After a restart a second death does not count as one");
+    if (afterRestart.Recall("death", DeadlyGoals::DeathLine(goal, level, now - 7 * HOUR), level, now))
+        return fail("A death seven hours ago still counts after a restart");
+
     ai->deadlyGoals.DiedAmongTooHigh(WorldPosition(bot), level + 5);
     if (ai->deadlyGoals.AvoidsPlace(goal, WorldPosition(bot), level + 5) || !ai->deadlyGoals.AvoidsPlace(goal, WorldPosition(bot), level + 4))
         return fail("The place is not left alone until the bot's level is right for it");
