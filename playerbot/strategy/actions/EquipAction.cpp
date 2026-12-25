@@ -374,6 +374,18 @@ bool EquipUpgradesAction::Execute(Event& event)
             return false;
         }
     }
+    else if (event.getSource() == "mail result")
+    {
+        WorldPacket p(event.getPacket());
+        if (p.size() < 12)
+            return false;
+
+        p.rpos(0);
+        uint32 mailId, action, error;
+        p >> mailId >> action >> error;
+        if (action == MAIL_SEND || error != MAIL_OK) // Of several at once, such as the mail deleted after its item, only one gets here.
+            return false;
+    }
     else if (event.getSource() == "item push result")
     {
         bool valid = false;

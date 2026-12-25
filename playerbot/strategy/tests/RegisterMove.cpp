@@ -2365,8 +2365,8 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("rpg_buys_best_gear_at_auction", {
         needAlive,
         "monitor has item 3302 > 0 => fail \"The bot bought the lesser boots\"",
-        "monitor has item 12982 > 0 => pass \"The bot had the better boots after <time elapsed>\"",
-        "monitor time > 400 => fail \"The bot got no boots, it is at <current position>\"",
+        "monitor wears 12982 => pass \"The bot wore the better boots after <time elapsed>\"",
+        "monitor time > 420 => fail \"The bot wears no new boots, it is at <current position>\"",
         "require bot is level=16 class=warrior race=orc",
         "money 100000",
         "give 929 40",

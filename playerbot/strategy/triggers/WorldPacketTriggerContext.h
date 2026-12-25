@@ -35,6 +35,7 @@ namespace ai
             creators["quest update failed"] = [](PlayerbotAI* ai) { return new WorldPacketTrigger(ai, "quest update failed"); };
             creators["quest update failed timer"] = [](PlayerbotAI* ai) { return new WorldPacketTrigger(ai, "quest update failed timer"); };
             creators["quest update complete"] = [](PlayerbotAI* ai) { return new WorldPacketTrigger(ai, "quest update complete"); };
+            creators["mail result"] = [](PlayerbotAI* ai) { return new WorldPacketTrigger(ai, "mail result"); };
             creators["item push result"] = [](PlayerbotAI* ai) { return new WorldPacketTrigger(ai, "item push result"); };
             creators["party command"] = [](PlayerbotAI* ai) { return new WorldPacketTrigger(ai, "party command"); };
             creators["taxi done"] = [](PlayerbotAI* ai) { return new WorldPacketTrigger(ai, "taxi done"); };

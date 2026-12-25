@@ -92,6 +92,11 @@ void WorldPacketHandlerStrategy::InitNonCombatTriggers(std::list<TriggerNode*> &
         "loot response",
         NextAction::array(0, new NextAction("store loot", relevance), NULL)));
 
+    // No push result comes for what was in the mail: gear lay in the bags until the next level or quest reward (2026-12-25).
+    triggers.push_back(new TriggerNode(
+        "mail result",
+        NextAction::array(0, new NextAction("equip upgrades", relevance), NULL)));
+
     triggers.push_back(new TriggerNode(
         "item push result",
         NextAction::array(0, new NextAction("query item usage", relevance), new NextAction("equip upgrades", relevance), NULL)));
