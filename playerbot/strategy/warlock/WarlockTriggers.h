@@ -268,6 +268,22 @@ namespace ai
         uint32 entry;
     };
 
+    // No demon out, and no voidwalker to be had. The imp costs less mana: while that comes back it would always be first,
+    // and with a demon out nothing asks for the voidwalker again.
+    class NoPetOrVoidwalkerTrigger : public NoPetTrigger
+    {
+    public:
+        NoPetOrVoidwalkerTrigger(PlayerbotAI* ai) : NoPetTrigger(ai) {}
+        std::string getName() override { return "no pet or voidwalker"; }
+
+        bool IsActive() override
+        {
+            constexpr uint32 SUMMON_VOIDWALKER = 697;
+            constexpr uint32 SOUL_SHARD = 6265;
+            return NoPetTrigger::IsActive() && !(bot->HasSpell(SUMMON_VOIDWALKER) && bot->HasItemCount(SOUL_SHARD, 1));
+        }
+    };
+
     class NoImpTrigger : public NoSpecificPetTrigger
     {
     public:
