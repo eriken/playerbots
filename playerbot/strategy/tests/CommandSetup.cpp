@@ -1513,7 +1513,14 @@ TestResult CommandSetValue::Execute(const std::string& params, Player* bot, Play
     std::string datatype;
     std::string valueStr;
 
-    if (TrySplitOnce(params, " ", datatype, valueStr, message, GetName()) != TestResult::PASS)
+    // "set value seconds ago <valueName> => <seconds>": the datatype is two words
+    const std::string ago = "seconds ago ";
+    if (params.find(ago) == 0)
+    {
+        datatype = "seconds ago";
+        valueStr = params.substr(ago.size());
+    }
+    else if (TrySplitOnce(params, " ", datatype, valueStr, message, GetName()) != TestResult::PASS)
     {
         message = "Invalid format for set value: " + params;
         return TestResult::IMPOSSIBLE;
@@ -1551,6 +1558,12 @@ TestResult CommandSetValue::Execute(const std::string& params, Player* bot, Play
     {
         std::string value = isAiValue ? AI_VALUE(std::string, valueToSetTo) : valueToSetTo;
         SET_AI_VALUE(std::string, valueName, value);
+        return TestResult::PASS;
+    }
+
+    else if (datatype == "seconds ago")
+    {
+        SET_AI_VALUE(time_t, valueName, time(0) - atoi(valueToSetTo.c_str()));
         return TestResult::PASS;
     }
 

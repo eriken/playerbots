@@ -314,6 +314,7 @@ bool BankAction::AutoWithdraw()
 
         bot->RemoveItem(pItem->GetBagSlot(), pItem->GetSlot(), true);
         bot->StoreItem(dest, pItem, true);
+        SET_AI_VALUE2(time_t, "manual time", "from bank " + itemId, time(0)); // See ItemUsageValue: it isn't taken back
         ResetBankActionItemCaches(ai, itemId, itemQualifier);
         return true;
     };

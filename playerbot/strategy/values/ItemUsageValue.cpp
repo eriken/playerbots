@@ -559,13 +559,17 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
     //BANK - items for future use
     if (!ai->HasActivePlayerMaster() && sRandomPlayerbotMgr.IsFreeBot(bot))
     {
+        // What it fetched from the bank in the last day stays in the bags: whatever makes an item wanted there and too much here,
+        // the bot is not to carry it to and fro. Dillara stood between two bankers most of a night (2026-12-25).
+        const bool fetched = AI_VALUE2(time_t, "manual time", "from bank " + std::to_string(itemId)) + DAY > time(0);
+
         if (IsItemUsefulForFutureEquip(proto))
-            return ItemUsage::ITEM_USAGE_BANK;
+            return fetched ? ItemUsage::ITEM_USAGE_KEEP : ItemUsage::ITEM_USAGE_BANK;
 
         // Not the pet's food, too much as it may be: with it in the bank there is too little in the bags. Feladya took the same 19
         // pieces of meat to the bank and back for two and a half days (2026-12-25).
         if (!isPetFood && IsItemUsefulForFutureCraft(proto))
-            return ItemUsage::ITEM_USAGE_BANK;
+            return fetched ? ItemUsage::ITEM_USAGE_KEEP : ItemUsage::ITEM_USAGE_BANK;
     }
 
     if (proto->Class == ItemClass::ITEM_CLASS_CONSUMABLE)

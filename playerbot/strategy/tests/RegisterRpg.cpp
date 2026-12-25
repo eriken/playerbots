@@ -58,6 +58,19 @@ void TestRegistry::RegisterBankTests()
         "observe"
     });
 
+    // What a bot fetched from the bank isn't taken back the same day. Feladya and Dillara did nothing else for hours (2026-12-25).
+    for (const bool lately : { true, false })
+        RegisterTest(lately ? "bank_keeps_what_it_fetched" : "bank_takes_back_after_a_day", {
+            "require bot is level=22 class=warrior",
+            "nc -travel,-rpg",
+            std::string("set value seconds ago manual time::from bank 3840 => ") + (lately ? "3600" : "90000"),
+            "give 3840", // Green Iron Shoulders, for level 27
+            "monitor value uint32 item count::3840 == 0 => fail \"Item not added to inventory\"",
+            "monitor value uint32 item count::usage " + bankUsage + " > 0 => " + (lately ? "fail" : "pass") + " \"The bot wants it in the bank\"",
+            std::string("monitor time > 15 => ") + (lately ? "pass" : "fail") + " \"The bot leaves it in its bags\"",
+            "observe"
+        });
+
     // Feladya, a hunter with 50 pieces of food for her pet, took the meat among them to the bank as too much, and from there to the
     // bags as too little, for two and a half days (2026-12-25). It is for the auction house or a vendor.
     RegisterTest("bank_not_for_pet_food", {
