@@ -233,6 +233,14 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
         //A bot that came here with broken gear goes to the repairer first.
         const bool needsRepairHere = isTravelTarget && guidP.HasNpcFlag(UNIT_NPC_FLAG_REPAIR) && AI_VALUE(bool, "should repair") && AI_VALUE(bool, "can repair");
 
+        //A bot that came to its class trainer learns first. In the inn of Brill one looked around for five minutes instead (2026-12-25).
+        bool learnsHere = false;
+        if (isTravelTarget && guidP.HasNpcFlag(UNIT_NPC_FLAG_TRAINER) && AI_VALUE2(bool, "should travel named", "trainer class"))
+        {
+            std::vector<int32> trainers = AI_VALUE2(std::vector<int32>, "available trainers", (uint32)TRAINER_TYPE_CLASS);
+            learnsHere = std::find(trainers.begin(), trainers.end(), (int32)guidP.GetEntry()) != trainers.end();
+        }
+
         //Short of potions near an auctioneer, or potions waiting in the mailbox: that before looking around.
         const bool potionsHere = (guidP.HasNpcFlag(UNIT_NPC_FLAG_AUCTIONEER) && (AI_VALUE(bool, "should buy potions") || AI_VALUE(bool, "can top up potions"))) ||
             (guidP.isGoType(GAMEOBJECT_TYPE_MAILBOX) && AI_VALUE(bool, "potions in mail"));
@@ -265,7 +273,7 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
         //If this rpg target is our travel target increase the relevance by 50% to make it more likely to be picked.
         if (isTravelTarget)
         {
-            if (needsRepairHere || flightHere || handsInHere)
+            if (needsRepairHere || flightHere || handsInHere || learnsHere)
                 relevance *= 1000.0f;
             else if (focusList.empty() && !travelHasQuest && !buysHere)
                 relevance *= 1.5f;
@@ -281,7 +289,7 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
             //Scale relevance based on distance
             hasGoodRelevance = true;
 
-            bool skipDistanceScaling = needsRepairHere || (isTravelTarget && flightHere) || (isTravelTarget && (!focusList.empty() || travelHasQuest || buysHere));
+            bool skipDistanceScaling = needsRepairHere || learnsHere || (isTravelTarget && flightHere) || (isTravelTarget && (!focusList.empty() || travelHasQuest || buysHere));
             if (!skipDistanceScaling)
             {
                 newRelevance = newRelevance / (1 + sqrt(guidP.sqDistance(bot)) / 30);
