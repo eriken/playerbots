@@ -2648,6 +2648,42 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Critters give no experience and next to no loot: Klickish (28) killed a rat and stood by its corpse (2026-12-25).
+    {
+        std::vector<std::string> lines = {
+            needAlive,
+            "monitor spawned mob dead => fail \"The bot killed a rat after <time elapsed>\"",
+            "monitor time > 90 => pass \"The bot left the rats alone\"",
+            // At 28 a rat now and then joined a fight with a boar and went for the voidwalker, and then it may be killed.
+            "require bot is level=20 class=warlock race=orc",
+            "nc -bg,-travel,-rpg,-wander",
+            "gm on",
+            "teleport 1;172;-4700;19;0" };
+        for (int dist = 6; dist < 26; dist += 2)
+            lines.push_back("spawn mob 2110 dist=" + std::to_string(dist) + " still");
+        lines.insert(lines.end(), { "gm off", "nc +grind", "observe" });
+        RegisterTest("grind_leaves_critters_alone", lines);
+    }
+
+    // But the horde's Dig Rat Stew wants eight of them.
+    RegisterTest("quest_dig_rat_stew_862", {
+        needAlive,
+        "monitor has item 5051 => pass \"The bot has a dig rat after <time elapsed>\"",
+        "monitor time > 120 => fail \"The bot got no dig rat, it is at <current position>\"",
+        "require bot is level=25 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander",
+        "learn 2550",
+        "accept quest 862",
+        "gm on",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 3444 dist=10 still",
+        "spawn mob 3444 dist=16 still",
+        "spawn mob 3444 dist=22 still",
+        "gm off",
+        "nc +grind",
+        "observe"
+    });
+
     // The warlock's The Binding: use the start item at the summoning circle and kill the demon that comes. In Stormwind the
     // circle is in the cellar, fifty yards below the quest giver, and all nine Alliance warlocks were stuck there: only the
     // demon was a destination, and that is nowhere until it is summoned (2026-12-25). Starts by the quest giver.

@@ -232,7 +232,9 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
             continue;
         }
 
-        if (creature && creature->IsCritter() && urand(0, 10))
+        // No experience and next to no loot, unless a quest wants it (Dig Rat Stew). One that attacks the bot is fought all the same.
+        // One time in eleven they went for it until 2026-12-25.
+        if (creature && creature->IsCritter() && unit->GetVictim() != bot && !AI_VALUE2(bool, "need for quest", std::to_string(unit->GetEntry())))
         {
             if (ai->HasStrategy("debug grind", BotState::BOT_STATE_NON_COMBAT))
                 ai->TellPlayer(GetMaster(), chat->formatWorldobject(unit) + " ignored (ignore critters).");
