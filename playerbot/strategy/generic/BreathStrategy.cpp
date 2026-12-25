@@ -135,6 +135,13 @@ bool LeaveDeepSeaTrigger::IsActive()
             return false;
         }
 
+        // On land already: it died out there, and came back to life at a graveyard.
+        if (!breath.ashore && !bot->IsInWater() && !here.isDeepSea())
+        {
+            breath.shore = WorldPosition();
+            return false;
+        }
+
         const bool there = !here.isDeepSea() && here.sqDistance2d(breath.shore) < 8.0f * 8.0f;
         // Out of danger, now ashore: far out in the water it finds no way to anywhere.
         if (there && bot->IsInWater() && !breath.ashore && Breath::FindShore(bot, breath.shore))
@@ -195,7 +202,12 @@ bool LeaveDeepSeaAction::Execute(Event& event)
         // From there it plans anew, and not across the sea.
         AI_VALUE(LastMovement&, "last movement").clear();
         breath.movedAt = now;
-        MoveTo(breath.shore, false, false, true, true);
+
+        // Far out MoveTo finds no way and stops the bot: the druids off Teldrassil lay still until they died (2026-12-25).
+        if (!breath.ashore && bot->IsInWater())
+            SwimTo(breath.shore);
+        else
+            MoveTo(breath.shore, false, false, true, true);
     }
 
     SetDuration(500);
@@ -203,7 +215,7 @@ bool LeaveDeepSeaAction::Execute(Event& event)
 }
 
 // MoveTo plans along the ground, also when told not to. In a wreck that leads nowhere, or on to where the bot was going.
-void SurfaceAction::SwimTo(WorldPosition const& there)
+void SwimAction::SwimTo(WorldPosition const& there)
 {
     if (!ai->CanMove())
         return;

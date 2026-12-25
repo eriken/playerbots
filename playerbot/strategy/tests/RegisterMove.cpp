@@ -1614,6 +1614,22 @@ void TestRegistry::RegisterMoveTests()
 
     // The threshadons of the Loch live thirty yards down: bots fetch one and fight it at the surface.
     for (auto const& [name, who, where] : std::vector<std::tuple<std::string, std::string, std::string>>{
+    // Off Teldrassil it is farther to anywhere, and no way is found from there: the druids lay still at this spot until they died.
+    RegisterTest("sea_bot_turns_back_off_teldrassil", {
+        needAlive,
+        "monitor value uint8 health::self target < 90 => fail \"The bot dies of exhaustion, at <current position>\"",
+        "monitor straight distance to 1;6407;519;8.7;0 < 60 => pass \"The bot turned back, and got to Auberdine after <time elapsed>\"",
+        "monitor time > 540 => fail \"The bot did not arrive, it is at <current position>\"",
+        "require bot is level=20 class=druid race=night_elf",
+        "money 200000",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "take hearthstone",
+        "teleport 1;8290;760;-1.8;0",
+        "wait 2",
+        "set destination 1;6407;519;8.7;0",
+        "observe"
+    });
+
         { "breath_warrior_fights_at_surface", "class=warrior race=human", "0;-5290;-3400;" },
         { "breath_mage_fights_at_surface", "class=mage race=gnome", "0;-5420;-3321;" } })
     {

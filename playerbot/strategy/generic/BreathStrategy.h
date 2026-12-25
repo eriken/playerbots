@@ -43,22 +43,28 @@ namespace ai
         bool IsActive() override;
     };
 
-    class LeaveDeepSeaAction : public MovementAction
+    class SwimAction : public MovementAction
     {
     public:
-        LeaveDeepSeaAction(PlayerbotAI* ai) : MovementAction(ai, "leave deep sea") {}
+        SwimAction(PlayerbotAI* ai, std::string name) : MovementAction(ai, name) {}
+
+    protected:
+        void SwimTo(WorldPosition const& there);
+    };
+
+    class LeaveDeepSeaAction : public SwimAction
+    {
+    public:
+        LeaveDeepSeaAction(PlayerbotAI* ai) : SwimAction(ai, "leave deep sea") {}
         bool Execute(Event& event) override;
         bool isUseful() override { return true; }
     };
 
-    class SurfaceAction : public MovementAction
+    class SurfaceAction : public SwimAction
     {
     public:
-        SurfaceAction(PlayerbotAI* ai) : MovementAction(ai, "surface") {}
+        SurfaceAction(PlayerbotAI* ai) : SwimAction(ai, "surface") {}
         bool Execute(Event& event) override;
         bool isUseful() override { return true; }
-
-    private:
-        void SwimTo(WorldPosition const& there);
     };
 }
