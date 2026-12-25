@@ -99,12 +99,13 @@ bool ChooseTravelTargetAction::Execute(Event& event)
 
     const bool onlyClassQuests = futureTravelPurpose == "quest" && AI_VALUE2(bool, "manual bool", "future travel only class quests");
 
-    bool tooDangerous = false;
+    bool outdated = false;
 
-    if (!SetBestTarget(requester, &newTarget, destinationList, true, &tooDangerous))
+    if (!SetBestTarget(requester, &newTarget, destinationList, true, &outdated))
     {
-        // Only class quests were looked at, and the way to them is too dangerous now: the other quests for a while.
-        if (onlyClassQuests && tooDangerous)
+        // Only class quests were looked at, and none can be done now: the other quests for a while. Onjain (24) had two rogue quests
+        // it could not do, and killed creatures of level 16 for hours (2026-12-25).
+        if (onlyClassQuests && !outdated)
         {
             SET_AI_VALUE2(time_t, "manual time", "class quests out of reach until", time(0) + 10 * MINUTE);
             RESET_AI_VALUE(bool, "has class quest work");
@@ -357,9 +358,9 @@ inline std::string PrintPartion(uint32 sqPartition)
 }
 
 //Sets the target to the best destination.
-bool ChooseTravelTargetAction::SetBestTarget(Player* requester, TravelTarget* target, PartitionedTravelList& partitionedList, bool onlyActive, bool* tooDangerous)
+bool ChooseTravelTargetAction::SetBestTarget(Player* requester, TravelTarget* target, PartitionedTravelList& partitionedList, bool onlyActive, bool* outdated)
 {
-    TravelPoint picked = PickBestTarget(bot, requester, ai, target->IsForced(), PlayerTravelInfo(bot), partitionedList, tooDangerous);
+    TravelPoint picked = PickBestTarget(bot, requester, ai, target->IsForced(), PlayerTravelInfo(bot), partitionedList, outdated);
 
     if (!std::get<0>(picked))
         return false;
@@ -395,7 +396,7 @@ bool ChooseTravelTargetAction::IsAreaTooHigh(Player* bot, TravelDestination* des
     return TripDanger::HostileLevel(position.getMapId(), position.getX(), position.getY(), bot->GetTeam() == ALLIANCE) > bot->GetLevel() + above;
 }
 
-TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* requester, PlayerbotAI* botAi, bool forced, const PlayerTravelInfo& info, PartitionedTravelList& partitionedList, bool* tooDangerous)
+TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* requester, PlayerbotAI* botAi, bool forced, const PlayerTravelInfo& info, PartitionedTravelList& partitionedList, bool* outdated)
 {
     bool distanceCheck = true;
     std::unordered_map<TravelDestination*, bool> isActive;
@@ -434,6 +435,8 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
                 if (position->distance(center) > distance * 2 && position->distance(center) > 100)
                 {
                     botAi->TellDebug(requester, "We had some destinations but we moved too far since. Trying to get a new list.", "debug travel");
+                    if (outdated)
+                        *outdated = true;
                     return {};
                 }
 
@@ -460,8 +463,6 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
                     const float danger = seen != waysSeen.end() ? seen->second : TripDanger::ExtraYardsToGo(bot, *position);
                     if (danger > TripDanger::TOO_MUCH)
                     {
-                        if (tooDangerous)
-                            *tooDangerous = true;
                         if (seen == waysSeen.end())
                         {
                             --waysLeft;
