@@ -247,7 +247,7 @@ bool MonitorHasItem::IsConditionMet(const std::string& monitorStr, Player* bot, 
 bool MonitorOnMap::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     uint32 mapId = ExtractLeadingId(monitorStr);
-    if (!mapId && monitorStr.find(" 0 ") == std::string::npos) // map 0 is valid
+    if (!mapId && (" " + monitorStr + " ").find(" 0 ") == std::string::npos) // map 0 is valid, also at the end
         return false;
 
     return bot->GetMapId() == mapId;
