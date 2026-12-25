@@ -338,6 +338,9 @@ bool RpgTrainTrigger::IsActive()
         uint32 reqLevel = 0;
 
         reqLevel = tSpell->isProvidedReqLevel ? tSpell->reqLevel : std::max(reqLevel, tSpell->reqLevel);
+        if (tSpell->conditionId && !sObjectMgr.IsConditionSatisfied(tSpell->conditionId, bot, bot->GetMap(), nullptr, CONDITION_FROM_TRAINER))
+            continue;
+
         TrainerSpellState state = bot->GetTrainerSpellState(tSpell, reqLevel);
         if (state != TRAINER_SPELL_GREEN)
             continue;

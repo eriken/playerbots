@@ -236,6 +236,19 @@ TestResult CommandSetupMoney::Execute(const std::string& params, Player* bot, Pl
     return TestResult::PASS;
 }
 
+TestResult CommandSetupReachLevel::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    const uint32 level = std::strtoul(params.c_str(), nullptr, 10);
+    if (level <= bot->GetLevel() || level > sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL))
+    {
+        message = "reach level: give a level above the bot's own";
+        return TestResult::IMPOSSIBLE;
+    }
+    while (bot->GetLevel() < level)
+        bot->GiveLevel(bot->GetLevel() + 1);
+    return TestResult::PASS;
+}
+
 TestResult CommandSetupAuction::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
     std::istringstream in(params);

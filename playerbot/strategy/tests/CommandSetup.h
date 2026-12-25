@@ -56,6 +56,15 @@ namespace ai
         std::string GetName() const override { return "money"; }
     };
 
+    // "reach level <n>": the bot gains the levels up to this one, as from experience.
+    class CommandSetupReachLevel : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "reach level"; }
+    };
+
     // "auction <item> <copper>": someone else has it up for sale at this buyout, for ten minutes, in the bot's auction house.
     class CommandSetupAuction : public TestCommand
     {

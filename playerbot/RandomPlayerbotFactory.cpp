@@ -136,6 +136,13 @@ bool RandomPlayerbotFactory::isAvailableRace(uint8 cls, uint8 race)
 #endif
         return false;
 
+#ifdef MANGOSBOT_ZERO
+    // Our realm has these since 2026-12-25 (mangos-classic, singleplayer/sql/world/dwarf_shamans_undead_paladins.sql), but only
+    // when asked for: they are not in availableRaces, from which a race is drawn at random.
+    if ((cls == CLASS_SHAMAN && race == RACE_DWARF) || (cls == CLASS_PALADIN && race == RACE_UNDEAD))
+        return sObjectMgr.GetPlayerInfo(race, cls) != nullptr;
+#endif
+
     return std::find(availableRaces[cls].begin(), availableRaces[cls].end(), race) != availableRaces[cls].end();
 }
 

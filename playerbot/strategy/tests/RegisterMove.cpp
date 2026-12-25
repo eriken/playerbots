@@ -1996,6 +1996,55 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+#ifdef MANGOSBOT_ZERO
+    // Dwarf shamans and undead paladins (2026-12-25) learn from their own trainers what others get for class quests.
+    struct NewPair { std::string name, bot, place; uint32 spell; };
+    for (NewPair const& pair : std::vector<NewPair>{
+            { "dwarf_shaman_learns_searing_totem", "level=10 class=shaman race=dwarf", "0;-5597.7;-521.9;399.7;4.8", 3599 },    // Kharanos
+            { "undead_paladin_learns_redemption", "level=12 class=paladin race=undead", "0;2262.3;244.3;33.7;3.4", 7328 } })    // Brill
+    {
+        const std::string spell = std::to_string(pair.spell);
+        RegisterTest(pair.name, {
+            needAlive,
+            "monitor knows " + spell + " => pass \"The bot learned the spell after <time elapsed>\"",
+            "monitor time > 400 => fail \"The bot did not learn the spell, it is at <current position>\"",
+            "require bot is " + pair.bot,
+            "unlearn " + spell,
+            "money 9000",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "teleport " + pair.place,
+            "wait 35", // What it can pay for is looked up every 30 seconds.
+            "nc +travel,+rpg",
+            "observe"
+        });
+    }
+
+    // A human paladin still has Redemption from a quest, so it doesn't look for a trainer of it: that one is in Brill.
+    RegisterTest("human_paladin_wants_no_redemption_lesson", {
+        needAlive,
+        "require bot is level=12 class=paladin race=human",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "unlearn 7328",
+        "wait 35",
+        // Redemption costs 1000.
+        "monitor value uint32 train cost::0 > 999 => fail \"The bot wants the lesson\"",
+        "monitor time > 45 => pass \"The bot does not want the lesson\"",
+        "observe"
+    });
+
+    // Earth at level 4 and fire at 10, but not water, which comes at 20.
+    RegisterTest("dwarf_shaman_gets_totems", {
+        needAlive,
+        "require bot is level=1 class=shaman race=dwarf",
+        "reach level 10",
+        "monitor has item 5175 < 1 => fail \"The bot has no Earth Totem\"",
+        "monitor has item 5176 < 1 => fail \"The bot has no Fire Totem\"",
+        "monitor has item 5177 > 0 => fail \"The bot has a Water Totem too early\"",
+        "monitor time > 20 => pass \"The bot has the totems for its level\"",
+        "observe"
+    });
+#endif
+
     RegisterTest("rogue_goes_for_arrows", {
         needAlive,
         "monitor has item 2515 > 199 => pass \"The rogue bought a stack of Sharp Arrows after <time elapsed>\"",

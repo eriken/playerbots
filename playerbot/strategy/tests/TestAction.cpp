@@ -68,6 +68,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandSetupWalkTowardLava>());
     commands.push_back(std::make_unique<CommandSetupGM>());
     commands.push_back(std::make_unique<CommandSetupMoney>());
+    commands.push_back(std::make_unique<CommandSetupReachLevel>());
     commands.push_back(std::make_unique<CommandSetupAuction>());
     commands.push_back(std::make_unique<CommandSetupSetDestination>());
     commands.push_back(std::make_unique<CommandSetupTravelCopy>());

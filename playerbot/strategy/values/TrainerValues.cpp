@@ -176,6 +176,10 @@ std::vector<TrainerSpell const*> TrainableSpellsValue::Calculate()
                 if (state != TRAINER_SPELL_GREEN)
                     continue;
 
+                // Some lessons are only for one race; the others learn the spell by a quest.
+                if (trainerSpell->conditionId && !sObjectMgr.IsConditionSatisfied(trainerSpell->conditionId, bot, bot->GetMap(), nullptr, CONDITION_FROM_TRAINER))
+                    continue;
+
                 if (RaisesSkillOfOtherClass(bot, trainerSpell->spell))
                     continue;
 
