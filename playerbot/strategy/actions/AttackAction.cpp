@@ -224,6 +224,11 @@ bool AttackAction::PetAttack(Player* requester, Unit* target)
     Unit* ccTarget = ai->GetUnit(AI_VALUE(ObjectGuid, "rti cc target"));
     if (pet && (!ccTarget || (ccTarget && target->GetObjectGuid() != ccTarget->GetObjectGuid())))
     {
+        // A pull or a flight that was cut short (a death, a restart) leaves the pet passive, and it is saved like that.
+        // An imp in Phase Shift would then never fight again.
+        if (!ai->GetMaster() && !ai->GetSoloPull().IsActive() && pet->AI() && pet->AI()->HasReactState(REACT_PASSIVE))
+            pet->AI()->SetReactState(REACT_DEFENSIVE);
+
         constexpr uint32 PET_IMP = 416;
         constexpr uint32 PHASE_SHIFT = 4511;
         if (!(bot->getClass() == CLASS_WARLOCK &&

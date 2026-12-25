@@ -163,7 +163,8 @@ void SoloPull::Begin(PlayerbotAI* ai, Unit* prey, Plan const& chosen)
     if (Pet* pet = ai->GetBot()->GetPet())
         if (pet->AI())
         {
-            petState = pet->AI()->GetReactState();
+            // Passive is what an earlier pull left behind when it was cut short: a bot on its own never wants that.
+            petState = pet->AI()->GetReactState() == REACT_PASSIVE ? REACT_DEFENSIVE : pet->AI()->GetReactState();
             pet->AI()->SetReactState(REACT_PASSIVE);
         }
 }

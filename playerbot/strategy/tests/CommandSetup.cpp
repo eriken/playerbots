@@ -1100,6 +1100,49 @@ TestResult CommandReleasePet::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandSummonPet::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    uint32 const entry = static_cast<uint32>(std::strtoul(params.c_str(), nullptr, 10));
+    uint32 const spellId = entry == 416 ? 688 : entry == 1860 ? 697 : 0;
+    if (!spellId)
+    {
+        message = "summon pet: only 416 (imp) and 1860 (voidwalker)";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    if (!bot->GetPet() || bot->GetPet()->GetEntry() != entry)
+    {
+        if (bot->GetPet())
+            bot->RemovePet(PET_SAVE_NOT_IN_SLOT);
+        bot->CastSpell(bot, spellId, TRIGGERED_OLD_TRIGGERED);
+    }
+
+    Pet* pet = bot->GetPet();
+    if (!pet || pet->GetEntry() != entry || !pet->AI())
+        return TestResult::PENDING;
+
+    if (params.find("passive") != std::string::npos)
+        pet->AI()->SetReactState(REACT_PASSIVE);
+    return TestResult::PASS;
+}
+
+TestResult CommandTakeItem::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    uint32 const itemId = static_cast<uint32>(std::strtoul(params.c_str(), nullptr, 10));
+    if (uint32 const count = bot->GetItemCount(itemId))
+        bot->DestroyItemCount(itemId, count, true);
+    return bot->HasItemCount(itemId, 1) ? TestResult::IMPOSSIBLE : TestResult::PASS;
+}
+
+TestResult CommandSetMana::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    bot->SetPower(POWER_MANA, bot->GetMaxPower(POWER_MANA) * std::atoi(params.c_str()) / 100);
+    return TestResult::PASS;
+}
+
 TestResult CommandLearn::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

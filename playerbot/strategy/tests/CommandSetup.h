@@ -169,6 +169,33 @@ namespace ai
         std::string GetName() const override { return "break weapon"; }
     };
 
+    // summon pet <entry> [passive]: a warlock's demon out at once, left passive as after a pull that was cut short
+    class CommandSummonPet : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai,
+            TestContext& ctx, std::string& message) override;
+        std::string GetName() const override { return "summon pet"; }
+    };
+
+    // take item <id>: all of them, out of the bags
+    class CommandTakeItem : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai,
+            TestContext& ctx, std::string& message) override;
+        std::string GetName() const override { return "take item"; }
+    };
+
+    // set mana <percent>
+    class CommandSetMana : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai,
+            TestContext& ctx, std::string& message) override;
+        std::string GetName() const override { return "set mana"; }
+    };
+
     // release pet: a hunter as a world bot is before the taming quests: no pet, saved or out, and
     // none of the pet spells those quests teach.
     class CommandReleasePet : public TestCommand

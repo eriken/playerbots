@@ -88,6 +88,22 @@ namespace ai
         std::string GetName() const override { return "has pet"; }
     };
 
+    // "pet fights" => the bot's pet has a victim
+    class MonitorPetFights : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "pet fights"; }
+    };
+
+    // "demon out <entry>" => that demon is out: 416 imp, 1860 voidwalker
+    class MonitorDemonOut : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "demon out"; }
+    };
+
     // "has aura <spellId>" => the bot has that aura, such as a druid's form
     class MonitorHasAura : public TestMonitor
     {

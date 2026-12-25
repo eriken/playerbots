@@ -1009,6 +1009,50 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Kravoz's imp stood by (2026-12-25): passive, as a pull that was cut short had left it, and in Phase Shift.
+    RegisterTest("warlock_imp_fights_after_cut_short_pull", {
+        needAlive,
+        "monitor pet fights => pass \"The imp fights after <time elapsed>\"",
+        "monitor time > 90 => fail \"The imp stood by\"",
+        "require bot is level=20 class=warlock race=orc",
+        "nc -bg,-travel,-rpg,-wander",
+        "summon pet 416 passive",
+        "gm on",
+        "teleport 1;172;-4700;19;0",
+        "spawn mob 3099 dist=25 level=17",
+        "gm off",
+        "observe"
+    });
+
+    // With a soul shard at hand the voidwalker comes first, also while the mana for it is still coming back: at 40% there
+    // was enough for the imp only, and that then stayed (Kravoz, 2026-12-25).
+    RegisterTest("warlock_waits_for_mana_for_voidwalker", {
+        needAlive,
+        "monitor demon out 1860 => pass \"The voidwalker is out after <time elapsed>\"",
+        "monitor demon out 416 => fail \"The warlock settled for the imp\"",
+        "monitor time > 180 => fail \"The warlock has no demon\"",
+        "require bot is level=20 class=warlock race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "learn 697", "give 6265",
+        "teleport 1;172;-4700;19;0",
+        "release pet keep spells",
+        "set mana 40",
+        "observe"
+    });
+
+    // Without a soul shard it is the imp.
+    RegisterTest("warlock_without_shard_takes_imp", {
+        needAlive,
+        "monitor demon out 416 => pass \"The imp is out after <time elapsed>\"",
+        "monitor time > 180 => fail \"The warlock has no demon\"",
+        "require bot is level=20 class=warlock race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "learn 697", "take item 6265",
+        "teleport 1;172;-4700;19;0",
+        "release pet keep spells",
+        "observe"
+    });
+
     // A newly tamed pet is unhappy: the hunter feeds it from its bags with Feed Pet (no free happiness since 2026-12-21).
     RegisterTest("hunter_feeds_its_pet", {
         needAlive,

@@ -264,6 +264,18 @@ bool MonitorHasPet::IsConditionMet(const std::string& monitorStr, Player* bot, T
     return pet && pet->IsAlive() && pet->getPetType() == HUNTER_PET;
 }
 
+bool MonitorPetFights::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    Pet* pet = bot->GetPet();
+    return pet && pet->IsAlive() && pet->GetVictim();
+}
+
+bool MonitorDemonOut::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    Pet* pet = bot->GetPet();
+    return pet && pet->IsAlive() && pet->GetEntry() == ExtractLeadingId(monitorStr);
+}
+
 // =====================================================
 // MonitorHasAura
 // Format: "has aura <spellId> => pass/fail \"message\""
