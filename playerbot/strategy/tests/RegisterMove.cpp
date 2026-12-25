@@ -620,6 +620,22 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // From Theramore to Dun Morogh by the ship to Menethil. It went through the marsh for the ship of Ratchet, to take the
+    // teleporter in Booty Bay that it has no transponder for (2026-12-25).
+    RegisterTest("travel_sails_out_of_theramore", {
+        needAlive,
+        "monitor on map 0 => pass \"The bot sailed after <time elapsed>\"",
+        "monitor straight distance to 1;-2900;-3870;30;0 < 700 => fail \"The bot went into the marsh, it is at <current position>\"",
+        "monitor time > 500 => fail \"The bot did not sail, it is at <current position>\"",
+        "require bot is level=10 class=warrior race=night_elf",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "take hearthstone",
+        "teleport 1;-3619;-4471;14.3;0",
+        "wait 2",
+        "set destination 0;-6240;331;382.8;0",
+        "observe"
+    });
+
     // With all its gear broken, far from home, a bot goes home by hearthstone and repairs there instead of walking to the
     // nearest repairer: for an undead rogue at Sentinel Hill that is the Defias Profiteer, among the Defias in Moonbrook.
     // Iniand died 73 times on the way to repairers there (2026-12-21).
