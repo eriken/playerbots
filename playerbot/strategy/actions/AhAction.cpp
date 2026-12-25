@@ -1,5 +1,6 @@
 
 #include "playerbot/playerbot.h"
+#include "Mails/Mail.h"
 #include "AhAction.h"
 #include "playerbot/strategy/values/ItemCountValue.h"
 #include "playerbot/RandomItemMgr.h"
@@ -197,8 +198,9 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
         if (totalcount > 10) //Already have 10 bids, stop.
             return false;
 
-        // Potions first, and on purpose: the look at the rest of the house below is at a random part of it.
-        if (BuyPotions(requester, auctionHouse, auctioneer))
+        // Potions first, then gear, and on purpose: the look at the rest of the house below is at a random part of it.
+        const uint32 potions = BuyPotions(requester, auctionHouse, auctioneer);
+        if (BuyGear(requester, auctionHouse, auctioneer, potions) || potions)
             return true;
 
         // Only for what the bot has a use for. Nothing to sell on, at an auction house or to a vendor (the user's wish, 2026-12-24):
@@ -244,7 +246,7 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
             if (!proto || !auction->itemCount)
                 continue;
 
-            if (ItemUsageValue::IsPotion(proto))
+            if (ItemUsageValue::IsPotion(proto) || proto->InventoryType != INVTYPE_NON_EQUIP)
                 continue;
 
             uint32 totalCost = std::min(auction->buyout, uint32(std::max(auction->bid, auction->startbid) * frand(1.05f, 1.25f)));
@@ -404,7 +406,7 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
 }
 
 // Fills the bot up to ItemUsageValue::PotionsWanted, as far as its money and its bags go.
-bool AhBidAction::BuyPotions(Player* requester, AuctionHouseObject* auctionHouse, Unit* auctioneer)
+uint32 AhBidAction::BuyPotions(Player* requester, AuctionHouseObject* auctionHouse, Unit* auctioneer)
 {
     RESET_AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo);
     RESET_AI_VALUE(uint32, "potion money");
@@ -419,6 +421,7 @@ bool AhBidAction::BuyPotions(Player* requester, AuctionHouseObject* auctionHouse
 
     // The bids go out only after this, so the auctions stay up and the money in the purse until then.
     std::set<uint32> bought;
+    uint32 spent = 0;
     for (bool mana : { false, true })
     {
         if (mana && !bot->HasMana())
@@ -435,6 +438,7 @@ bool AhBidAction::BuyPotions(Player* requester, AuctionHouseObject* auctionHouse
                 ItemUsageValue::LogPotions(bot, "bought", proto, auction->itemCount, auction->buyout);
 
             bought.insert(auction->Id);
+            spent += auction->buyout;
             money -= auction->buyout;
             spare -= std::min(spare, auction->buyout);
             have += auction->itemCount;
@@ -443,7 +447,104 @@ bool AhBidAction::BuyPotions(Player* requester, AuctionHouseObject* auctionHouse
         }
     }
 
-    return !bought.empty();
+    return spent;
+}
+
+// Items that take each other's place: of these the bot buys one at a time.
+static uint32 GearPlace(ItemPrototype const* proto)
+{
+    switch (proto->InventoryType)
+    {
+        case INVTYPE_ROBE:
+            return INVTYPE_CHEST;
+        case INVTYPE_WEAPON:
+        case INVTYPE_WEAPONMAINHAND:
+        case INVTYPE_WEAPONOFFHAND:
+        case INVTYPE_2HWEAPON:
+        case INVTYPE_SHIELD:
+        case INVTYPE_HOLDABLE:
+            return INVTYPE_WEAPON;
+        case INVTYPE_THROWN:
+        case INVTYPE_RANGEDRIGHT:
+            return INVTYPE_RANGED;
+        default:
+            return proto->InventoryType;
+    }
+}
+
+// Looks at everything in the house that can be worn, and buys the best the bot can pay for each place.
+uint32 AhBidAction::BuyGear(Player* requester, AuctionHouseObject* auctionHouse, Unit* auctioneer, uint32 spent)
+{
+    RESET_AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::gear);
+    const uint32 free = AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::gear);
+    if (free <= spent)
+        return 0;
+
+    uint32 money = free - spent;
+
+    // What it bought before can lie in the mailbox for hours, and is no reason to buy the same again.
+    std::set<uint32> coming;
+    for (PlayerMails::iterator mail = bot->GetMailBegin(); mail != bot->GetMailEnd(); ++mail)
+        if ((*mail)->state != MAIL_STATE_DELETED && PotionsInMailValue::IsWonGear(*mail))
+            for (auto& item : (*mail)->items)
+                if (ItemPrototype const* proto = sObjectMgr.GetItemPrototype(item.item_template))
+                    coming.insert(GearPlace(proto));
+
+    struct Offer
+    {
+        AuctionEntry* auction;
+        uint32 place;
+        ItemUsage usage;
+        uint32 weight;
+    };
+
+    std::vector<Offer> offers;
+    for (auto& [id, auction] : auctionHouse->GetAuctions())
+    {
+        if (!auction || !auction->buyout || auction->buyout > money || !auction->itemCount || auction->owner == bot->GetGUIDLow())
+            continue;
+
+        ItemPrototype const* proto = sObjectMgr.GetItemPrototype(auction->itemTemplate);
+        if (!proto || proto->InventoryType == INVTYPE_NON_EQUIP || proto->InventoryType == INVTYPE_AMMO ||
+            proto->InventoryType == INVTYPE_BODY || proto->InventoryType == INVTYPE_TABARD || coming.count(GearPlace(proto)))
+            continue;
+
+        ItemQualifier qualifier(auction);
+        const ItemUsage usage = AI_VALUE2(ItemUsage, "item usage", qualifier.GetQualifier());
+        if (usage != ItemUsage::ITEM_USAGE_EQUIP && usage != ItemUsage::ITEM_USAGE_BAD_EQUIP)
+            continue;
+
+        // A bag is as good as it is big, a quiver as its level.
+        const uint32 weight = proto->Class == ITEM_CLASS_CONTAINER ? proto->ContainerSlots :
+            proto->Class == ITEM_CLASS_QUIVER ? proto->ItemLevel : sRandomItemMgr.ItemStatWeight(bot, qualifier);
+        offers.push_back({ auction, GearPlace(proto), usage, weight });
+    }
+
+    // Upgrades before stopgaps for an empty slot, then the best, then the cheapest.
+    std::sort(offers.begin(), offers.end(), [](Offer const& a, Offer const& b)
+    {
+        if (a.usage != b.usage)
+            return a.usage == ItemUsage::ITEM_USAGE_EQUIP;
+        if (a.weight != b.weight)
+            return a.weight > b.weight;
+        return a.auction->buyout < b.auction->buyout;
+    });
+
+    uint32 paid = 0;
+    for (Offer const& offer : offers)
+    {
+        if (offer.auction->buyout > money || coming.count(offer.place))
+            continue;
+
+        if (!BidItem(requester, offer.auction, offer.auction->buyout, auctioneer, true, "to wear"))
+            continue;
+
+        coming.insert(offer.place);
+        money -= offer.auction->buyout;
+        paid += offer.auction->buyout;
+    }
+
+    return paid;
 }
 
 bool AhBidAction::BidItem(Player* requester, AuctionEntry* auction, uint32 price, Unit* auctioneer, bool isBuyout, std::string reason)

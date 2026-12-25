@@ -171,14 +171,17 @@ namespace ai
         virtual bool Calculate() override;
     };
 
-    // Potions for its level, just bought, are in the mail.
+    // Potions for its level, or gear won at an auction, are in the mail.
     class PotionsInMailValue : public BoolCalculatedValue
     {
     public:
         PotionsInMailValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "potions in mail", 5) {}
         virtual bool Calculate() override;
     
-        static bool IsPotionMail(Mail const* mail, Player const* bot);
+        // Worth a trip to the mailbox at once: such potions or gear.
+        static bool IsWantedMail(Mail const* mail, Player const* bot);
+        // Gear the bot bought at an auction, not its own that nobody wanted.
+        static bool IsWonGear(Mail const* mail);
         static uint32 FreeSlots(Player const* bot);
         // Bag slots that potions leave free, for loot
         static constexpr uint32 SPARE_SLOTS = 5;

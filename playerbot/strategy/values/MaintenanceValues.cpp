@@ -137,8 +137,26 @@ bool LeaveForPotionsValue::Calculate()
     return false;
 }
 
-bool PotionsInMailValue::IsPotionMail(Mail const* mail, Player const* bot)
+bool PotionsInMailValue::IsWonGear(Mail const* mail)
 {
+    // The subject is "item:suffix:outcome".
+    static const std::string won = ":" + std::to_string(uint32(AUCTION_WON));
+    if (mail->stationery != MAIL_STATIONERY_AUCTION || mail->subject.size() < won.size() || mail->subject.compare(mail->subject.size() - won.size(), won.size(), won))
+        return false;
+
+    for (auto& item : mail->items)
+        if (ItemPrototype const* proto = sObjectMgr.GetItemPrototype(item.item_template))
+            if (proto->InventoryType != INVTYPE_NON_EQUIP)
+                return true;
+
+    return false;
+}
+
+bool PotionsInMailValue::IsWantedMail(Mail const* mail, Player const* bot)
+{
+    if (IsWonGear(mail))
+        return true;
+
     for (auto& item : mail->items)
     {
         ItemPrototype const* proto = sObjectMgr.GetItemPrototype(item.item_template);
@@ -176,7 +194,7 @@ bool PotionsInMailValue::Calculate()
         if ((*itr)->state == MAIL_STATE_DELETED || now < (*itr)->deliver_time)
             continue;
 
-        if (IsPotionMail(*itr, bot))
+        if (IsWantedMail(*itr, bot))
             return true;
     }
 

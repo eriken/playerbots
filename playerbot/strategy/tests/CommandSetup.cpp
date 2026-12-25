@@ -236,6 +236,25 @@ TestResult CommandSetupMoney::Execute(const std::string& params, Player* bot, Pl
     return TestResult::PASS;
 }
 
+TestResult CommandSetupAuction::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    std::istringstream in(params);
+    uint32 itemId = 0, buyout = 0;
+    in >> itemId >> buyout;
+
+    AuctionHouseEntry const* house = sAuctionHouseStore.LookupEntry(bot->GetTeam() == ALLIANCE ? 1 : 6);
+    AuctionHouseObject* auctionHouse = house ? sAuctionMgr.GetAuctionsMap(house) : nullptr;
+    Item* item = auctionHouse && buyout ? Item::CreateItem(itemId, 1) : nullptr;
+    if (!item)
+    {
+        message = "auction: give an item and its buyout in copper, not " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
+    auctionHouse->AddAuction(house, item, 10 * MINUTE, buyout, buyout);
+    return TestResult::PASS;
+}
+
 TestResult CommandSetupGM::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
     if (params == "on")

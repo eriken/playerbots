@@ -297,7 +297,7 @@ bool MailAction::Execute(Event& event)
     // Potions first, and nothing else while the bags are nearly full: the rest can wait until the bot has sold.
     if (event.getSource() == "rpg action" && action == "take")
     {
-        auto const others = std::stable_partition(mailList.begin(), mailList.end(), [this](Mail* mail) { return PotionsInMailValue::IsPotionMail(mail, bot); });
+        auto const others = std::stable_partition(mailList.begin(), mailList.end(), [this](Mail* mail) { return PotionsInMailValue::IsWantedMail(mail, bot); });
         if (others != mailList.begin() && AI_VALUE(bool, "should sell"))
             mailList.erase(others, mailList.end());
     }

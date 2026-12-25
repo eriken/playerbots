@@ -51,7 +51,9 @@ namespace ai
     private:
         virtual bool ExecuteCommand(Player* requester, std::string text, Unit* auctioneer);
         bool BidItem(Player* requester, AuctionEntry* auction, uint32 price, Unit* auctioneer, bool isBuyout, std::string reason = "");
-        bool BuyPotions(Player* requester, AuctionHouseObject* auctionHouse, Unit* auctioneer);
+        // Both give the money they spent. The bids go out only after the action, so the purse is still full until then.
+        uint32 BuyPotions(Player* requester, AuctionHouseObject* auctionHouse, Unit* auctioneer);
+        uint32 BuyGear(Player* requester, AuctionHouseObject* auctionHouse, Unit* auctioneer, uint32 spent);
     };
 
     class AuctionCommandAction : public AhAction

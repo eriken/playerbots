@@ -2360,6 +2360,26 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Of two pairs of boots among the thousands of auctions it has to find both, and buy the better pair only (2026-12-25).
+    // It has its potions, which would send it to the mailbox anyway. Any other bot that buys at the same time may take the boots.
+    RegisterTest("rpg_buys_best_gear_at_auction", {
+        needAlive,
+        "monitor has item 3302 > 0 => fail \"The bot bought the lesser boots\"",
+        "monitor has item 12982 > 0 => pass \"The bot had the better boots after <time elapsed>\"",
+        "monitor time > 400 => fail \"The bot got no boots, it is at <current position>\"",
+        "require bot is level=16 class=warrior race=orc",
+        "money 100000",
+        "give 929 40",
+        "nc -bg",
+        "auction 3302 1000",
+        "auction 12982 9000",
+        "teleport 1;1684;-4455;20;4.7",
+        "wait 2",
+        "set value GuidPosition rpg target => closest entry::9856",
+        "set value string next rpg action => rpg ah buy",
+        "observe"
+    });
+
     // With money to spare it takes along four stacks, and keeps them: more than two stacks used to count as surplus.
     RegisterTest("rpg_stocks_up_on_potions", {
         needAlive,
