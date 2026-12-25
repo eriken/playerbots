@@ -17,7 +17,8 @@ namespace ai
         // own: most camps, whose creatures no reader of the spawns saw before 2026-12-25.
         std::vector<CreatureInfo const*> SpawnsOf(CreatureDataPair const& spawn);
 
-        // The mean level of those creatures in the square of 100 yards around a place, 0 where there are none.
+        // The mean level of those creatures in the square of 100 yards around a place, 0 where there are none. A camp counts as
+        // two levels higher, a big one as four.
         uint8 HostileLevel(uint32 map, float x, float y, bool alliance);
 
         // How many times as far a yard counts among creatures of that level: 1 up to three levels above the traveller, 6 at most.

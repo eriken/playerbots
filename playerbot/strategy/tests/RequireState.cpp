@@ -195,6 +195,19 @@ TestResult RequireTripSafeEnough::Execute(const std::string& params, Player* bot
     return danger > TripDanger::TOO_MUCH ? TestResult::FAIL : TestResult::PASS;
 }
 
+TestResult RequireAreaLevel::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    uint32 mapId = 0, from = 0, to = 0;
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+    char separator;
+    std::istringstream in(params);
+    in >> mapId >> separator >> x >> separator >> y >> separator >> z >> from >> separator >> to;
+    const uint32 level = TripDanger::HostileLevel(mapId, x, y, bot->GetTeam() == ALLIANCE);
+    message = "The creatures at " + params + " count as level " + std::to_string(level);
+    return level >= from && level <= to ? TestResult::PASS : TestResult::FAIL;
+}
+
 TestResult RequireStartsInOwnValley::Execute(const std::string& params, Player* bot,
             PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

@@ -187,6 +187,23 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Redridge had one death in four on 2026-12-25: bots of 24 to 27 among creatures of 19 to 25, in camps. Those of the gnolls and
+    // orcs are spawns with several creatures to choose from, which counted for nothing.
+    RegisterTest("travel_camps_count_as_higher", {
+        gmInvisible,
+        "monitor time > 5 => pass \"Camps count as higher than their creatures\"",
+        "require bot is level=24 class=warrior race=human",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 0;-9240;-2150;64;0",
+        "wait 3",
+        "require area level 0;-8690;-2243;154 27-30", // Blackrock Champions of 24 and 25, ten around
+        "require area level 0;-9110;-3260;103 27-31", // Lieutenant Fangore's gnolls of 24 to 26
+        "require area level 0;-9110;-2025;128 16-19", // Four Redridge Brutes of 17 and 18
+        "require area level 0;-9180;-3190;101 22-26", // Shadowhide gnolls that count for themselves
+        "observe",
+        gmVisible
+    });
+
     RegisterTest("travel_way_through_jungle_fine_at_45", {
         gmInvisible,
         "monitor time > 5 => pass \"The jungle is fine for a bot of 45\"",

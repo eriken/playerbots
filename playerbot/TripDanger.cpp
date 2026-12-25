@@ -13,6 +13,14 @@ namespace
 {
     constexpr float SQUARE = 100.0f;
 
+    // Creatures this near one another count as a camp, and make a place as dangerous as higher ones would: of the fights from level
+    // 10 among creatures up to three levels below the bot, it died in 1.3% with up to three others around, in 4 to 6% with seven to nine
+    // and in 6 to 13% with ten or more (71,000 fights, 2026-12-25). Below level 10 it makes little difference.
+    constexpr float CAMP = 50.0f;
+    constexpr uint32 CAMP_FROM_LEVEL = 10;
+
+    uint32 LevelsForCamp(uint32 creatures) { return creatures >= 10 ? 4 : creatures >= 7 ? 2 : 0; }
+
     class HostileLevels
     {
     public:
@@ -41,20 +49,43 @@ namespace
 
                 Square& square = squares[Key(data.mapid, data.posX, data.posY)];
                 if (alliance.count)
+                {
                     square.alliance.Add(alliance.Level());
+                    square.allianceSpots.push_back({ data.posX, data.posY, alliance.Level() });
+                }
                 if (horde.count)
+                {
                     square.horde.Add(horde.Level());
+                    square.hordeSpots.push_back({ data.posX, data.posY, horde.Level() });
+                }
             }
         }
 
         uint8 Get(uint32 map, float x, float y, bool alliance) const
         {
-            auto square = squares.find(Key(map, x, y));
-            if (square == squares.end())
-                return 0;
+            uint32 level = 0;
+            Average near;
+            for (int8 dx : { -1, 0, 1 })
+                for (int8 dy : { -1, 0, 1 })
+                {
+                    auto found = squares.find(Key(map, x + dx * CAMP, y + dy * CAMP));
+                    // Half a square away is often the same square again.
+                    if (found == squares.end() || (dx && Side(x + dx * CAMP) == Side(x)) || (dy && Side(y + dy * CAMP) == Side(y)))
+                        continue;
 
-            const Average& hostile = alliance ? square->second.alliance : square->second.horde;
-            return hostile.count ? uint8(std::min(255u, hostile.Level())) : 0;
+                    Square const& square = found->second;
+                    Average const& hostile = alliance ? square.alliance : square.horde;
+                    if (!dx && !dy && hostile.count)
+                        level = hostile.Level();
+                    for (Spot const& spot : alliance ? square.allianceSpots : square.hordeSpots)
+                        if ((spot.x - x) * (spot.x - x) + (spot.y - y) * (spot.y - y) < CAMP * CAMP)
+                            near.Add(spot.level);
+                }
+
+            if (near.count && near.Level() >= CAMP_FROM_LEVEL)
+                if (uint32 const more = LevelsForCamp(near.count))
+                    level = std::max(level, near.Level() + more);
+            return uint8(std::min(255u, level));
         }
 
     private:
@@ -65,11 +96,14 @@ namespace
             uint32 Level() const { return (sum + count / 2) / count; }
         };
 
-        struct Square { Average alliance, horde; };
+        struct Spot { float x, y; uint32 level; };
+        struct Square { Average alliance, horde; std::vector<Spot> allianceSpots, hordeSpots; };
+
+        static int32 Side(float at) { return int32(std::floor(at / SQUARE)); }
 
         static uint64 Key(uint32 map, float x, float y)
         {
-            return uint64(map) << 32 | uint64(uint16(int32(std::floor(x / SQUARE)))) << 16 | uint16(int32(std::floor(y / SQUARE)));
+            return uint64(map) << 32 | uint64(uint16(Side(x))) << 16 | uint16(Side(y));
         }
 
         std::unordered_map<uint64, Square> squares;
