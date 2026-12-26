@@ -58,7 +58,11 @@ bool HelpPartyAction::Execute(Event& /*event*/)
             allHere = false;
     }
 
-    if (over.empty() && isLeader && bot->GetQuestStatus(party->need.quest) != QUEST_STATUS_INCOMPLETE)
+    // Done, they first walk out together: a healer left alone in Gallywix's tower was killed by the next Lookouts.
+    const bool walksOut = isLeader && party->gathered && bot->GetQuestStatus(party->need.quest) == QUEST_STATUS_COMPLETE &&
+        party->need.place.distance(WorldPosition(bot)) < HelpParty::OUT_OF_DANGER;
+
+    if (over.empty() && isLeader && !walksOut && bot->GetQuestStatus(party->need.quest) != QUEST_STATUS_INCOMPLETE)
         over = bot->GetQuestStatus(party->need.quest) == QUEST_STATUS_COMPLETE ? "the quest is done" : "the quest is gone";
     if (over.empty() && party->deaths >= HelpParty::MOST_DEATHS)
         over = "too many deaths";
@@ -98,7 +102,12 @@ bool HelpPartyAction::Execute(Event& /*event*/)
     }
 
     // The leader does the quest and nothing else, and the helpers follow.
-    if (target->IsForced())
+    if (walksOut)
+    {
+        if (!IsErrandTo(target, party->meeting))
+            SetErrand(ai, party->meeting, "help party walks out");
+    }
+    else if (target->IsForced())
     {
         target->SetForced(false);
         sTravelMgr.SetNullTravelTarget(target);

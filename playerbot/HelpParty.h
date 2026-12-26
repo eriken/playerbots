@@ -34,6 +34,7 @@ namespace ai
         };
 
         static constexpr float MEETING_RANGE = 25.0f;
+        static constexpr float OUT_OF_DANGER = 150.0f; // From the elite, where they part
         static constexpr uint32 MOST_AT_ONCE = 4;
         static constexpr uint32 MOST_DEATHS = 4;
         static constexpr time_t TIME_TO_GATHER = 30 * MINUTE;
