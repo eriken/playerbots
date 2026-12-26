@@ -32,6 +32,14 @@ namespace ai
 
         static bool WanderOnDeck(PlayerbotAI* ai, GenericTransport* transport);
     protected:
+        // The yards between a place and the nearest creature that would attack a bot there. Asks for a look around first.
+        float Room(const WorldPosition& place);
+        // With wholeRound, creatures that wander count as being anywhere on their round: for a place to stay at.
+        void LookAround(bool wholeRound = false);
+        std::vector<std::pair<WorldPosition, float>> attackers; // Where they stand, and from how far they attack
+        // The place with the most room, within reach of the center (a body, a graveyard)
+        WorldPosition SafestSpot(const WorldPosition& center, float reach);
+
         // Where on its own way to someone the bot can stop and talk: the first point within reach and in sight.
         bool FindTalkPoint(const WorldPosition& target, WorldPosition& point);
         bool ChaseTo(WorldObject *obj, float distance = 0.0f, float angle = 0.0f);
@@ -124,12 +132,16 @@ namespace ai
         time_t since = 0;
     };
 
-    // Stays by the spirit healer until the resurrection sickness is over. Back to it, if a fight led the bot away.
+    // Stays by the spirit healer until the resurrection sickness is over. Back to it, if a fight led the bot away. Where
+    // creatures come too near the healer, it waits at the safest spot around.
     class WaitOutSicknessAction : public MovementAction
     {
     public:
         WaitOutSicknessAction(PlayerbotAI* ai) : MovementAction(ai, "wait out sickness") {}
         virtual bool Execute(Event& event) override;
+
+    private:
+        WorldPosition spot;
     };
 
     // Breaks off a fight the bot is unfit for, and runs on towards the repairer it was going to.

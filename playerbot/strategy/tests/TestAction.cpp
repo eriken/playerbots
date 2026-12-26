@@ -140,6 +140,7 @@ void TestAction::RegisterCommands()
 void TestAction::RegisterMonitors()
 {
     monitors.push_back(std::make_unique<MonitorStateDead>());
+    monitors.push_back(std::make_unique<MonitorStateDeadFor>());
     monitors.push_back(std::make_unique<MonitorStateTime>());
     monitors.push_back(std::make_unique<MonitorCombatHp>());
     monitors.push_back(std::make_unique<MonitorNotInCombat>());

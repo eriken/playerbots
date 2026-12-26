@@ -4293,6 +4293,66 @@ bool ReachQuestItemObjectAction::Execute(Event& event)
     return MoveNear(use.gameObject, 1.0f);
 }
 
+float MovementAction::Room(const WorldPosition& place)
+{
+    float room = 30.0f; // More makes no difference
+    for (auto const& [unit, reach] : attackers)
+        room = std::min(room, place.distance(unit) - reach);
+    return room;
+}
+
+void MovementAction::LookAround(bool wholeRound)
+{
+    // The lists of possible targets are for the living: a ghost has next to nothing in them.
+    std::list<Unit*> units;
+    MaNGOS::AnyUnitInObjectRangeCheck check(bot, 100.0f);
+    MaNGOS::UnitListSearcher<MaNGOS::AnyUnitInObjectRangeCheck> searcher(units, check);
+    Cell::VisitAllObjects(bot, searcher, 100.0f);
+
+    attackers.clear();
+    for (Unit* unit : units)
+        if (unit->IsCreature() && unit->IsAlive() && sServerFacade.IsHostileTo(unit, bot) &&
+            !(static_cast<Creature*>(unit)->GetCreatureInfo()->ExtraFlags & CREATURE_EXTRA_FLAG_NO_AGGRO_ON_SIGHT))
+        {
+            attackers.push_back({ WorldPosition(unit), unit->GetAttackDistance(bot) });
+
+            Creature* creature = static_cast<Creature*>(unit);
+            if (wholeRound && creature->GetDefaultMovementType() == RANDOM_MOTION_TYPE)
+            {
+                float x, y, z, radius;
+                creature->GetRespawnCoord(x, y, z, nullptr, &radius);
+                attackers.push_back({ WorldPosition(creature->GetMapId(), x, y, z), unit->GetAttackDistance(bot) + radius });
+            }
+        }
+}
+
+WorldPosition MovementAction::SafestSpot(const WorldPosition& center, float reach)
+{
+    std::vector<std::pair<float, WorldPosition>> spots = { { Room(center), center } };
+    for (float distance : { reach / 3.0f, reach * 2.0f / 3.0f, reach - 2.0f })
+        for (uint32 direction = 0; direction < 12; ++direction)
+        {
+            const float angle = direction * M_PI_F / 6.0f;
+            float x = center.getX() + std::cos(angle) * distance, y = center.getY() + std::sin(angle) * distance, z = center.getZ() + 2.0f;
+            bot->UpdateAllowedPositionZ(x, y, z);
+            const WorldPosition spot(center.getMapId(), x, y, z);
+            if (std::fabs(z - center.getZ()) < 10.0f && !spot.isInWater() && center.distance(spot) < reach)
+                spots.push_back({ Room(spot), spot });
+        }
+
+    // The roomiest one that can be walked to
+    std::stable_sort(spots.begin(), spots.end(), [](auto const& a, auto const& b) { return a.first > b.first; });
+    uint32 tries = 6;
+    for (auto const& [room, spot] : spots)
+    {
+        if (spot == center || (tries && center.canPathTo(spot, bot)))
+            return spot;
+        if (tries)
+            --tries;
+    }
+    return center;
+}
+
 bool WaitOutSicknessAction::Execute(Event& event)
 {
     // Standing still is the point here, so it must not count as being stuck.
@@ -4305,9 +4365,26 @@ bool WaitOutSicknessAction::Execute(Event& event)
         bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(), bot->GetMapId(), bot->GetTeam());
     if (grave && grave->map_id == bot->GetMapId())
     {
+        const WorldPosition healer(grave->map_id, grave->x, grave->y, grave->z);
         const float distance = bot->GetDistance(grave->x, grave->y, grave->z);
-        if (distance > INTERACTION_DISTANCE * 3 && distance < maxDistance && MoveTo(grave->map_id, grave->x, grave->y, grave->z))
-            return true;
+        if (distance < maxDistance)
+        {
+            const float reach = 45.0f;
+            LookAround(true);
+            if (Room(healer) > 0.0f)
+                spot = healer;
+            else if (!spot || spot.getMapId() != healer.getMapId() || spot.distance(healer) > reach || Room(spot) <= 0.0f)
+            {
+                // Not for every step of a creature, or the bot would run to and fro
+                const WorldPosition better = SafestSpot(healer, reach);
+                if (!spot || spot.getMapId() != healer.getMapId() || spot.distance(healer) > reach || Room(better) > Room(spot) + 5.0f)
+                    spot = better;
+            }
+
+            const float tolerance = spot == healer ? INTERACTION_DISTANCE * 3 : INTERACTION_DISTANCE;
+            if (WorldPosition(bot).distance(spot) > tolerance && MoveTo(spot.getMapId(), spot.getX(), spot.getY(), spot.getZ()))
+                return true;
+        }
     }
 
     if (bot->IsMoving())

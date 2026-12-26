@@ -276,6 +276,22 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // A Highland Strider roams within reach of the graveyard of Arathi Highlands. Feladya (level 20) got up in front of it and
+    // waited there for its sickness to pass, 99 times in two hours (2026-12-26).
+    RegisterTest("dead_gets_up_out_of_reach_at_graveyard", {
+        "monitor value uint8 my attacker count > 0 => fail \"The bot was attacked after <time elapsed>, at <current position>\"",
+        "monitor value uint32 death count > 1 => fail \"The bot died again after <time elapsed>, at <current position>\"",
+        "monitor dead for > 330 => fail \"The bot is still dead, at <current position>\"",
+        "monitor time > 420 => pass \"The bot got up and waits in peace, at <current position>\"",
+        "require bot is level=20 class=warrior race=human",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 0;-1475;-2660;48;0",
+        "ghost 0;-1472.29;-2617.96;49.28;0",
+        "wait 2",
+        "gm off", // Nothing is hostile to a game master, and all of it is safe
+        "observe"
+    });
+
     // New bots of level 1 went to the trainers of Dolanaar and Razor Hill, and died on the way (2026-12-24).
     RegisterTest("travel_new_bot_stays_in_valley", {
         gmInvisible,

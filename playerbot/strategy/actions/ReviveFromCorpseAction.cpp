@@ -58,56 +58,6 @@ bool ReviveFromCorpseAction::Execute(Event& event)
     return true;
 }
 
-float FindCorpseAction::Room(const WorldPosition& place)
-{
-    float room = 30.0f; // More makes no difference
-    for (auto const& [unit, reach] : attackers)
-        room = std::min(room, place.distance(unit) - reach);
-    return room;
-}
-
-void FindCorpseAction::LookAround()
-{
-    // The lists of possible targets are for the living: a ghost has next to nothing in them.
-    std::list<Unit*> units;
-    MaNGOS::AnyUnitInObjectRangeCheck check(bot, 100.0f);
-    MaNGOS::UnitListSearcher<MaNGOS::AnyUnitInObjectRangeCheck> searcher(units, check);
-    Cell::VisitAllObjects(bot, searcher, 100.0f);
-
-    attackers.clear();
-    for (Unit* unit : units)
-        if (unit->IsCreature() && unit->IsAlive() && sServerFacade.IsHostileTo(unit, bot) &&
-            !(static_cast<Creature*>(unit)->GetCreatureInfo()->ExtraFlags & CREATURE_EXTRA_FLAG_NO_AGGRO_ON_SIGHT))
-            attackers.push_back({ WorldPosition(unit), unit->GetAttackDistance(bot) });
-}
-
-WorldPosition FindCorpseAction::SafestSpot(const WorldPosition& body, float reach)
-{
-    std::vector<std::pair<float, WorldPosition>> spots = { { Room(body), body } };
-    for (float distance : { reach / 3.0f, reach * 2.0f / 3.0f, reach - 2.0f })
-        for (uint32 direction = 0; direction < 12; ++direction)
-        {
-            const float angle = direction * M_PI_F / 6.0f;
-            float x = body.getX() + std::cos(angle) * distance, y = body.getY() + std::sin(angle) * distance, z = body.getZ() + 2.0f;
-            bot->UpdateAllowedPositionZ(x, y, z);
-            const WorldPosition spot(body.getMapId(), x, y, z);
-            if (std::fabs(z - body.getZ()) < 10.0f && !spot.isInWater() && body.distance(spot) < reach)
-                spots.push_back({ Room(spot), spot });
-        }
-
-    // The roomiest one that can be walked to
-    std::stable_sort(spots.begin(), spots.end(), [](auto const& a, auto const& b) { return a.first > b.first; });
-    uint32 tries = 6;
-    for (auto const& [room, spot] : spots)
-    {
-        if (spot == body || (tries && body.canPathTo(spot, bot)))
-            return spot;
-        if (tries)
-            --tries;
-    }
-    return body;
-}
-
 bool FindCorpseAction::Execute(Event& event)
 {
     if (bot->InBattleGround())
@@ -281,6 +231,20 @@ bool SpiritHealerAction::Execute(Event& event)
 
     if (grave && grave.fDist(bot) < sPlayerbotAIConfig.sightDistance)
     {
+        // A creature that would attack at once can be the end of it, again and again: a ghost has nothing to fear, so it waits for
+        // the creature to wander off. Not forever, some never do.
+        LookAround();
+        time_t& waitsSince = ai->ghostPlan.waitsAtHealerSince;
+        if (!waitsSince)
+            waitsSince = time(nullptr);
+        if (!ai->HasActivePlayerMaster() && Room(WorldPosition(bot)) <= 5.0f && time(nullptr) - waitsSince < 5 * MINUTE)
+        {
+            // Standing still is the point here, so it must not count as being stuck.
+            RESET_AI_VALUE(WorldPosition, "current position");
+            RESET_AI_VALUE(uint32, "progress");
+            return true;
+        }
+
         bool foundSpiritHealer = false;
         std::list<ObjectGuid> npcs = AI_VALUE(std::list<ObjectGuid>, "nearest npcs");
         for (std::list<ObjectGuid>::iterator i = npcs.begin(); i != npcs.end(); i++)

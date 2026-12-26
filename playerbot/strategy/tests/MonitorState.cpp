@@ -43,6 +43,18 @@ bool MonitorStateDead::IsConditionMet(const std::string& monitorStr, Player* bot
     return !bot->IsAlive();
 }
 
+bool MonitorStateDeadFor::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    std::string valueName, op, valueStr, message;
+    uint32 seconds = 0;
+    if (TryParseComparisonValue(monitorStr, valueName, op, valueStr, message, GetName()) != TestResult::PASS ||
+        TryParseUInt32Strict(valueStr, seconds, message, GetName()) != TestResult::PASS)
+        return false;
+
+    Corpse* corpse = bot->IsAlive() ? nullptr : bot->GetCorpse();
+    return corpse && time(nullptr) - corpse->GetGhostTime() > int64(seconds);
+}
+
 bool MonitorStateFaction::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     size_t arrowPos = monitorStr.find("=>");

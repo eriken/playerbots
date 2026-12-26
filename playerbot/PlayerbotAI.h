@@ -778,6 +778,7 @@ public:
         WorldPosition spot; // Where to get up near the body
         time_t waitsSince = 0; // for creatures near it to move on
         time_t noWaySince = 0;
+        time_t waitsAtHealerSince = 0; // for creatures near the spirit healer to move on
     };
     GhostPlan ghostPlan;
     ai::DeadlyGoals deadlyGoals; // Where it keeps dying, to stay away from for a while

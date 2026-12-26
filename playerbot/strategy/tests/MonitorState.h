@@ -21,6 +21,14 @@ namespace ai
         std::string GetName() const override { return "bot dead"; }
     };
 
+    // dead for > <seconds>
+    class MonitorStateDeadFor : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "dead for"; }
+    };
+
     class MonitorStateFaction : public TestMonitor
     {
     private:
