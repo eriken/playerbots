@@ -133,7 +133,7 @@ void TravelNodePath::calculateHostileYards()
         std::map<uint8, float> yards;
         for (size_t i = 1; i < path.size(); ++i)
             if (path[i].getMapId() == path[i - 1].getMapId())
-                if (uint8 const hostile = TripDanger::HostileLevel(path[i].getMapId(), path[i].getX(), path[i].getY(), alliance))
+                if (uint8 const hostile = TripDanger::HostileLevel(path[i].getMapId(), path[i].getX(), path[i].getY(), path[i].getZ(), alliance))
                     yards[hostile] += path[i].distance(path[i - 1]);
         hostileYards[alliance].assign(yards.begin(), yards.end());
     }

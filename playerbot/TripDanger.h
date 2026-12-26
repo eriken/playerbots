@@ -18,8 +18,8 @@ namespace ai
         std::vector<CreatureInfo const*> SpawnsOf(CreatureDataPair const& spawn);
 
         // The mean level of those creatures in the square of 100 yards around a place, 0 where there are none. A camp counts as
-        // two levels higher, a big one as four.
-        uint8 HostileLevel(uint32 map, float x, float y, bool alliance);
+        // two levels higher, a big one as four. Elites near by and at that height count as ten more, one by itself as five.
+        uint8 HostileLevel(uint32 map, float x, float y, float z, bool alliance);
 
         // How many times as far a yard counts among creatures of that level: 1 up to three levels above the traveller, 6 at most.
         float Factor(float hostileLevel, uint32 level);
@@ -32,7 +32,7 @@ namespace ai
         float ExtraYardsToGo(Player* bot, const WorldPosition& to);
 
         // The level from which a place is fit for a bot: three below the creatures around, or below the one that killed it there.
-        uint32 FitFrom(uint32 map, float x, float y, bool alliance, uint32 killerLevel = 0);
+        uint32 FitFrom(uint32 map, float x, float y, float z, bool alliance, uint32 killerLevel = 0);
 
         // Above this a trip is not worth it: 1,000 yards among creatures five levels above the bot, or 200 where they are 13 above.
         constexpr float TOO_MUCH = 1000.0f;

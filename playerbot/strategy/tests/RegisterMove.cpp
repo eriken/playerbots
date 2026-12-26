@@ -243,6 +243,38 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Kravoz (32) walked past the elites of 33 and 34 before Razorfen Downs to a copper vein, died there twice in two minutes and
+    // got up by its body each time (2026-12-26). 159 deaths were for the Serpentbloom before the Wailing Caverns.
+    RegisterTest("travel_elites_count_as_much_higher", {
+        gmInvisible,
+        "monitor time > 5 => pass \"Elites count as much higher than their level\"",
+        "require bot is level=32 class=warlock race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 1;-441;-2596;96;0",
+        "wait 3",
+        "require area level 1;-4837;-2192;83 43-45", // Before Razorfen Downs
+        "require area level 1;-4921;-2151;-56 20-32", // The canyon below
+        "require area level 1;-651;-2351;21 24-27", // Serpentbloom, among Deviates of 15 to 17
+        "require area level 1;-651;-2351;95 0-20", // The Barrens above, where nothing attacks
+        "require trip too dangerous 1;-4640;-2266;84",
+        "observe",
+        gmVisible
+    });
+
+    RegisterTest("dead_among_elites_to_graveyard", {
+        gmInvisible,
+        "monitor value uint8 health::self target > 20 => pass \"The bot got up after <time elapsed>, at <current position>\"",
+        "monitor value bool should spirit healer == false => fail \"The bot wants to go back to its body\"",
+        "monitor time > 240 => fail \"The bot is still dead, at <current position>\"",
+        "require bot is level=32 class=warlock race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 1;-4837;-2192;83;0",
+        "ghost 1;-4640;-2266;84;0", // Among them as well: the bot looks where it is once the ghost has moved
+        "wait 2",
+        "observe",
+        gmVisible
+    });
+
     // Redridge had one death in four on 2026-12-25: bots of 24 to 27 among creatures of 19 to 25, in camps. Those of the gnolls and
     // orcs are spawns with several creatures to choose from, which counted for nothing.
     RegisterTest("travel_camps_count_as_higher", {

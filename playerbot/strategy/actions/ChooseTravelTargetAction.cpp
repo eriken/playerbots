@@ -393,7 +393,7 @@ bool ChooseTravelTargetAction::IsAreaTooHigh(Player* bot, TravelDestination* des
         return false;
 
     const uint32 above = destination->GetPurpose() == TravelDestinationPurpose::QuestTaker ? MAX_LEVELS_ABOVE_ALONE : 0;
-    return TripDanger::HostileLevel(position.getMapId(), position.getX(), position.getY(), bot->GetTeam() == ALLIANCE) > bot->GetLevel() + above;
+    return TripDanger::HostileLevel(position.getMapId(), position.getX(), position.getY(), position.getZ(), bot->GetTeam() == ALLIANCE) > bot->GetLevel() + above;
 }
 
 TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* requester, PlayerbotAI* botAi, bool forced, const PlayerTravelInfo& info, PartitionedTravelList& partitionedList, bool* outdated)
@@ -411,7 +411,7 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
     const WorldPosition here(bot);
     const bool weighWay = !forced && bot->IsAlive() && !bot->GetGroup();
     const bool amongEnemies = here.HasFaction(bot->GetTeam() == ALLIANCE ? HORDE : ALLIANCE) && !here.HasFaction(bot->GetTeam()) && !bot->HasItemCount(6948, 1);
-    const bool inDanger = weighWay && (amongEnemies || TripDanger::Factor(TripDanger::HostileLevel(here.getMapId(), here.getX(), here.getY(), bot->GetTeam() == ALLIANCE), bot->GetLevel()) > 1.0f);
+    const bool inDanger = weighWay && (amongEnemies || TripDanger::Factor(TripDanger::HostileLevel(here.getMapId(), here.getX(), here.getY(), here.getZ(), bot->GetTeam() == ALLIANCE), bot->GetLevel()) > 1.0f);
     TravelPoint safest;
     float safestDanger = FLT_MAX;
     uint32 waysLeft = 6;

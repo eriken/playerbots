@@ -3159,7 +3159,8 @@ float TravelMgr::GetTripCost(const WorldPosition& from, const WorldPosition& to,
         const float part = float(step) / steps;
         const float x = sameMap ? from.getX() + (to.getX() - from.getX()) * part : to.getX();
         const float y = sameMap ? from.getY() + (to.getY() - from.getY()) * part : to.getY();
-        danger += TripDanger::Factor(TripDanger::HostileLevel(to.getMapId(), x, y, info.GetTeam() == ALLIANCE), info.GetLevel());
+        const float z = sameMap ? from.getZ() + (to.getZ() - from.getZ()) * part : to.getZ();
+        danger += TripDanger::Factor(TripDanger::HostileLevel(to.getMapId(), x, y, z, info.GetTeam() == ALLIANCE), info.GetLevel());
     }
 
     // The wildlife on the other faction's land is no measure of its guards and patrols.

@@ -19,6 +19,15 @@ namespace
     constexpr float CAMP = 50.0f;
     constexpr uint32 CAMP_FROM_LEVEL = 10;
 
+    // Elites on the continents, where a bot is mostly alone. They killed bots five to eight levels above them more often than any
+    // others, and hardly any from nine up (680 deaths, 2026-12-23 to 26). One by itself can be passed or run from. They count for
+    // themselves: as three levels more, in one average with the Grimtotem next to them, those before Razorfen Downs were nothing
+    // to a bot of 32. And only at about their height: there the canyon lies below, and at the Wailing Caverns the Barrens above.
+    constexpr float ELITE_NEAR = 50.0f;
+    constexpr float ELITE_HEIGHT = 30.0f;
+
+    uint32 LevelsForElites(uint32 elites) { return elites > 1 ? 10 : 5; }
+
     uint32 LevelsForCamp(uint32 creatures) { return creatures >= 10 ? 4 : creatures >= 7 ? 2 : 0; }
 
     class HostileLevels
@@ -29,7 +38,9 @@ namespace
             for (CreatureDataPair const* pair : WorldPosition().getCreaturesNear())
             {
                 CreatureData const& data = pair->second;
-                Average alliance, horde;
+                Average alliance, horde, allianceElite, hordeElite;
+                MapEntry const* map = sMapStore.LookupEntry(data.mapid);
+                const bool continent = map && !map->Instanceable();
                 for (CreatureInfo const* info : TripDanger::SpawnsOf(*pair))
                 {
                     // A rare one is seldom there, and has up to fourteen places where it may be.
@@ -40,31 +51,36 @@ namespace
                     if (!faction)
                         continue;
 
-                    const uint32 level = info->MaxLevel + (info->Rank > CREATURE_ELITE_NORMAL ? 3 : 0);
+                    const bool elite = info->Rank > CREATURE_ELITE_NORMAL;
+                    const uint32 level = info->MaxLevel + (elite && !continent ? 3 : 0);
                     if (faction->IsHostileToPlayers() || (faction->enemyGroupMask & FACTION_GROUP_MASK_ALLIANCE))
-                        alliance.Add(level);
+                        (elite && continent ? allianceElite : alliance).Add(level);
                     if (faction->IsHostileToPlayers() || (faction->enemyGroupMask & FACTION_GROUP_MASK_HORDE))
-                        horde.Add(level);
+                        (elite && continent ? hordeElite : horde).Add(level);
                 }
 
                 Square& square = squares[Key(data.mapid, data.posX, data.posY)];
                 if (alliance.count)
                 {
                     square.alliance.Add(alliance.Level());
-                    square.allianceSpots.push_back({ data.posX, data.posY, alliance.Level() });
+                    square.allianceSpots.push_back({ data.posX, data.posY, data.posZ, alliance.Level() });
                 }
                 if (horde.count)
                 {
                     square.horde.Add(horde.Level());
-                    square.hordeSpots.push_back({ data.posX, data.posY, horde.Level() });
+                    square.hordeSpots.push_back({ data.posX, data.posY, data.posZ, horde.Level() });
                 }
+                if (allianceElite.count)
+                    square.allianceElites.push_back({ data.posX, data.posY, data.posZ, allianceElite.Level() });
+                if (hordeElite.count)
+                    square.hordeElites.push_back({ data.posX, data.posY, data.posZ, hordeElite.Level() });
             }
         }
 
-        uint8 Get(uint32 map, float x, float y, bool alliance) const
+        uint8 Get(uint32 map, float x, float y, float z, bool alliance) const
         {
             uint32 level = 0;
-            Average near;
+            Average near, elites;
             for (int8 dx : { -1, 0, 1 })
                 for (int8 dy : { -1, 0, 1 })
                 {
@@ -80,11 +96,16 @@ namespace
                     for (Spot const& spot : alliance ? square.allianceSpots : square.hordeSpots)
                         if ((spot.x - x) * (spot.x - x) + (spot.y - y) * (spot.y - y) < CAMP * CAMP)
                             near.Add(spot.level);
+                    for (Spot const& spot : alliance ? square.allianceElites : square.hordeElites)
+                        if ((spot.x - x) * (spot.x - x) + (spot.y - y) * (spot.y - y) < ELITE_NEAR * ELITE_NEAR && std::abs(spot.z - z) < ELITE_HEIGHT)
+                            elites.Add(spot.level);
                 }
 
             if (near.count && near.Level() >= CAMP_FROM_LEVEL)
                 if (uint32 const more = LevelsForCamp(near.count))
                     level = std::max(level, near.Level() + more);
+            if (elites.count)
+                level = std::max(level, elites.Level() + LevelsForElites(elites.count));
             return uint8(std::min(255u, level));
         }
 
@@ -96,8 +117,8 @@ namespace
             uint32 Level() const { return (sum + count / 2) / count; }
         };
 
-        struct Spot { float x, y; uint32 level; };
-        struct Square { Average alliance, horde; std::vector<Spot> allianceSpots, hordeSpots; };
+        struct Spot { float x, y, z; uint32 level; };
+        struct Square { Average alliance, horde; std::vector<Spot> allianceSpots, hordeSpots, allianceElites, hordeElites; };
 
         static int32 Side(float at) { return int32(std::floor(at / SQUARE)); }
 
@@ -117,7 +138,8 @@ namespace
         for (uint32 step = 0; step <= steps; ++step)
         {
             const float part = float(step) / steps;
-            line.emplace_back(from.getMapId(), from.getX() + (to.getX() - from.getX()) * part, from.getY() + (to.getY() - from.getY()) * part, from.getZ());
+            line.emplace_back(from.getMapId(), from.getX() + (to.getX() - from.getX()) * part, from.getY() + (to.getY() - from.getY()) * part,
+                from.getZ() + (to.getZ() - from.getZ()) * part);
         }
         return line;
     }
@@ -144,11 +166,11 @@ std::vector<CreatureInfo const*> TripDanger::SpawnsOf(CreatureDataPair const& sp
     return creatures;
 }
 
-uint8 TripDanger::HostileLevel(uint32 map, float x, float y, bool alliance)
+uint8 TripDanger::HostileLevel(uint32 map, float x, float y, float z, bool alliance)
 {
     // Made on first use, also when several searches start at once.
     static const HostileLevels levels;
-    return levels.Get(map, x, y, alliance);
+    return levels.Get(map, x, y, z, alliance);
 }
 
 float TripDanger::Factor(float hostileLevel, uint32 level)
@@ -156,9 +178,9 @@ float TripDanger::Factor(float hostileLevel, uint32 level)
     return hostileLevel > 0.0f ? 1.0f + 0.5f * std::clamp(hostileLevel - (level + 3.0f), 0.0f, 10.0f) : 1.0f;
 }
 
-uint32 TripDanger::FitFrom(uint32 map, float x, float y, bool alliance, uint32 killerLevel)
+uint32 TripDanger::FitFrom(uint32 map, float x, float y, float z, bool alliance, uint32 killerLevel)
 {
-    const uint32 highest = std::max(killerLevel, uint32(HostileLevel(map, x, y, alliance)));
+    const uint32 highest = std::max(killerLevel, uint32(HostileLevel(map, x, y, z, alliance)));
     return highest > 3 ? highest - 3 : 1;
 }
 
@@ -167,7 +189,7 @@ float TripDanger::ExtraYards(const std::vector<WorldPosition>& path, bool allian
     float extra = 0.0f;
     for (size_t i = 1; i < path.size(); ++i)
         if (path[i].getMapId() == path[i - 1].getMapId())
-            extra += path[i].distance(path[i - 1]) * (Factor(HostileLevel(path[i].getMapId(), path[i].getX(), path[i].getY(), alliance), level) - 1.0f);
+            extra += path[i].distance(path[i - 1]) * (Factor(HostileLevel(path[i].getMapId(), path[i].getX(), path[i].getY(), path[i].getZ(), alliance), level) - 1.0f);
     return extra;
 }
 

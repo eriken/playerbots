@@ -1232,7 +1232,7 @@ void PlayerbotAI::OnDeath()
                 // the bot, its body anywhere else.
                 const bool alliance = bot->GetTeam() == ALLIANCE;
                 const WorldPosition place(bot);
-                const uint32 fitFrom = TripDanger::FitFrom(place.getMapId(), place.getX(), place.getY(), alliance, bot->GetLastDeath().recorded ? bot->GetLastDeath().killerLevel : 0);
+                const uint32 fitFrom = TripDanger::FitFrom(place.getMapId(), place.getX(), place.getY(), place.getZ(), alliance, bot->GetLastDeath().recorded ? bot->GetLastDeath().killerLevel : 0);
                 if (!bot->GetGroup() && place.isOverworld() && bot->GetLevel() < fitFrom)
                 {
                     diedAmongTooHigh = true;
@@ -1242,7 +1242,7 @@ void PlayerbotAI::OnDeath()
                     if (goal && travelTarget->GetPosition())
                     {
                         const WorldPosition there = *travelTarget->GetPosition();
-                        const uint32 goalFitFrom = there.distance(place) < 500.0f ? fitFrom : TripDanger::FitFrom(there.getMapId(), there.getX(), there.getY(), alliance);
+                        const uint32 goalFitFrom = there.distance(place) < 500.0f ? fitFrom : TripDanger::FitFrom(there.getMapId(), there.getX(), there.getY(), there.getZ(), alliance);
                         if (bot->GetLevel() < goalFitFrom)
                             deadlyGoals.LeaveUntil(goal, goalFitFrom);
                         else

@@ -203,7 +203,7 @@ TestResult RequireAreaLevel::Execute(const std::string& params, Player* bot,
     char separator;
     std::istringstream in(params);
     in >> mapId >> separator >> x >> separator >> y >> separator >> z >> from >> separator >> to;
-    const uint32 level = TripDanger::HostileLevel(mapId, x, y, bot->GetTeam() == ALLIANCE);
+    const uint32 level = TripDanger::HostileLevel(mapId, x, y, z, bot->GetTeam() == ALLIANCE);
     message = "The creatures at " + params + " count as level " + std::to_string(level);
     return level >= from && level <= to ? TestResult::PASS : TestResult::FAIL;
 }
@@ -274,7 +274,7 @@ TestResult RequireGoalPutOff::Execute(const std::string& params, Player* bot,
         return fail("One death three hours ago still puts the goal off");
 
     // Its own level or lower: where it stands the creatures are of some level
-    const uint8 there = TripDanger::HostileLevel(bot->GetMapId(), bot->GetPositionX(), bot->GetPositionY(), bot->GetTeam() == ALLIANCE);
+    const uint8 there = TripDanger::HostileLevel(bot->GetMapId(), bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(), bot->GetTeam() == ALLIANCE);
     bot->SetUInt32Value(UNIT_FIELD_LEVEL, there);
     const bool fits = !ChooseTravelTargetAction::IsAreaTooHigh(bot, goal, WorldPosition(bot));
     bot->SetUInt32Value(UNIT_FIELD_LEVEL, there - 1);
