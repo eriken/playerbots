@@ -425,6 +425,8 @@ namespace ai
     {
     public:
         HammerOfJusticeOnEnemyTrigger(PlayerbotAI* ai) : Trigger(ai, "hammer of justice on enemy") {}
+        // Without this it looked at the paladin itself, and stunned the enemy whenever the paladin moved.
+        virtual std::string GetTargetName() override { return "current target"; }
         virtual bool IsActive() override;
     };
 
