@@ -74,6 +74,21 @@ const std::map<uint32, std::map<uint32, uint32>>& NeedQuestObjectiveValue::Emote
 	return quests;
 }
 
+bool NeedQuestObjectiveValue::OnlyEnemiesTake(Player* bot, uint32 questId)
+{
+	static const std::map<uint32, std::vector<uint32>> takers = []()
+	{
+		std::map<uint32, std::vector<uint32>> found;
+		for (auto [entry, quest] : ((QuestObjectMgr*)&sObjectMgr)->GetCreatureQuestInvolvedRelationsMap())
+			found[quest].push_back(entry);
+		return found;
+	}();
+
+	auto const quest = takers.find(questId);
+	return quest != takers.end() && std::all_of(quest->second.begin(), quest->second.end(),
+		[bot](uint32 entry) { return GuidPosition(HIGHGUID_UNIT, entry).IsHostileTo(bot); });
+}
+
 uint32 NeedQuestObjectiveValue::EmoteToEvent(uint32 questId, uint32 creatureEntry)
 {
 	auto const quest = EmoteEventQuests().find(questId);
@@ -1455,7 +1470,7 @@ bool HasClassQuestWorkValue::Calculate()
 		if (!quest || !quest->GetRequiredClasses() || (quest->GetRequiredClasses() & (quest->GetRequiredClasses() - 1)))
 			continue;
 
-		if (bot->CanRewardQuest(quest, false))
+		if (bot->CanRewardQuest(quest, false) && !NeedQuestObjectiveValue::OnlyEnemiesTake(bot, questId))
 			return true;
 
 		for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; objective++)

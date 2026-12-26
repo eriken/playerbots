@@ -257,6 +257,9 @@ namespace ai
         // quest -> creature -> the text emote that completes it there (The Shattered Salute). They are among GossipEventQuests too.
         static const std::map<uint32, std::map<uint32, uint32>>& EmoteEventQuests();
         static uint32 EmoteToEvent(uint32 questId, uint32 creatureEntry);
+
+        // Everyone the quest can be handed in to is an enemy (Taskmaster Fizzule in Deep Cover, until the flares are fired).
+        static bool OnlyEnemiesTake(Player* bot, uint32 questId);
         // The priests' Garments quests: the quest for which this wounded guard still wants its Lesser Heal and Fortitude.
         static uint32 NeededGarmentsQuest(Player* bot, uint32 creatureEntry);
         virtual bool Calculate() override;

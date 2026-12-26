@@ -1722,7 +1722,7 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
         if (bot == player && !outOfReach && urand(0, 9))
             for (auto& [questId, questStatus] : questMap)
                 if (Quest const* quest = questStatus.m_rewarded ? nullptr : sObjectMgr.GetQuestTemplate(questId))
-                    onlyHandIn = onlyHandIn || (isClassQuest(quest) && player->CanRewardQuest(quest, false));
+                    onlyHandIn = onlyHandIn || (isClassQuest(quest) && player->CanRewardQuest(quest, false) && !NeedQuestObjectiveValue::OnlyEnemiesTake(player, questId));
         onlyClassQuest = onlyClassQuest || onlyHandIn;
 
         //Find destinations related to the active quests.
@@ -1735,6 +1735,9 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
             Quest const* questTemplate = sObjectMgr.GetQuestTemplate(questId);
 
             if (!questTemplate)
+                continue;
+
+            if (NeedQuestObjectiveValue::OnlyEnemiesTake(player, questId) && player->CanRewardQuest(questTemplate, false))
                 continue;
 
             if (player->CanRewardQuest(questTemplate, false))
