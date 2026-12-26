@@ -254,6 +254,8 @@ void TestRegistry::RegisterMoveTests()
         "wait 3",
         "require area level 1;-4837;-2192;83 43-45", // Before Razorfen Downs
         "require area level 1;-4921;-2151;-56 20-32", // The canyon below
+        "require area level 0;1650;250;50 0-20", // The Undercity, where only the creatures of festivals are hostile
+        "require area level 0;1850;250;50 0-20",
         "require area level 1;-651;-2351;21 24-27", // Serpentbloom, among Deviates of 15 to 17
         "require area level 1;-651;-2351;95 0-20", // The Barrens above, where nothing attacks
         "require trip too dangerous 1;-4640;-2266;84",

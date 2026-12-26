@@ -3,6 +3,7 @@
 #include "TravelMgr.h"
 #include "TravelNode.h"
 #include "PlayerbotAI.h"
+#include "GameEvents/GameEventMgr.h"
 
 #include <cmath>
 #include <shared_mutex>
@@ -37,6 +38,11 @@ namespace
         {
             for (CreatureDataPair const* pair : WorldPosition().getCreaturesNear())
             {
+                // Those of a festival or invasion are seldom there either: markers of the Lunar Festival made the Undercity a place
+                // for level 57.
+                if (sGameEventMgr.GetGameEventId<Creature>(pair->first) > 0)
+                    continue;
+
                 CreatureData const& data = pair->second;
                 Average alliance, horde, allianceElite, hordeElite;
                 MapEntry const* map = sMapStore.LookupEntry(data.mapid);

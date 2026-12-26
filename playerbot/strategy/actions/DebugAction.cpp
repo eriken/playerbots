@@ -260,14 +260,16 @@ bool DebugAction::Execute(Event& event)
     }
     else if (text.find("danger ") == 0)
     {
-        // danger <map x y z>: the yards that much stronger creatures add to the way there, as when a destination is picked.
+        // danger <map x y z>: the yards that much stronger creatures add to the way there, as when a destination is picked, and the
+        // level the creatures there count as.
         std::istringstream in(text.substr(7));
         uint32 mapId = 0;
         float x = 0.0f, y = 0.0f, z = 0.0f;
         in >> mapId >> x >> y >> z;
         const uint32 start = WorldTimer::getMSTime();
         const float extra = TripDanger::ExtraYardsToGo(bot, WorldPosition(mapId, x, y, z));
-        ai->TellPlayerNoFacing(requester, "danger " + std::to_string(int(extra)) + " yards, looked at in " + std::to_string(WorldTimer::getMSTimeDiff(start, WorldTimer::getMSTime())) + " ms");
+        ai->TellPlayerNoFacing(requester, "danger " + std::to_string(int(extra)) + " yards, looked at in " + std::to_string(WorldTimer::getMSTimeDiff(start, WorldTimer::getMSTime())) + " ms; the creatures there count as level " +
+            std::to_string(TripDanger::HostileLevel(mapId, x, y, z, bot->GetTeam() == ALLIANCE)) + ", in " + WorldPosition(mapId, x, y, z).getAreaName(true, true));
         return true;
     }
     else if (text.find("weapons") == 0)
