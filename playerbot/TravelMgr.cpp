@@ -358,6 +358,22 @@ bool QuestObjectiveTravelDestination::IsActive(Player* bot, const PlayerTravelIn
 
     bool forceThisQuest = info.HasFocusQuest();
 
+    // An objective can be both a kill and an item from elsewhere: each has its own sources. For the head of Gallywix a rogue
+    // went on killing the drones that share its number, long after it had all of them (2478, 2026-12-26).
+    const Quest* quest = GetQuestTemplate();
+    const uint32 number = GetObjective();
+    if (quest->ReqItemId[number] && quest->ReqCreatureOrGOId[number] && bot->IsActiveQuest(GetQuestId()))
+    {
+        DropMap const* drops = GAI_VALUE(DropMap*, "drop map");
+        auto const [first, last] = drops->equal_range(quest->ReqItemId[number]);
+        const bool hasItem = std::any_of(first, last, [this](auto const& drop) { return drop.second == GetEntry(); });
+        const bool isKill = quest->ReqCreatureOrGOId[number] == GetEntry();
+        const bool needsKill = bot->getQuestStatusMap().at(GetQuestId()).m_creatureOrGOcount[number] < quest->ReqCreatureOrGOCount[number];
+        const bool needsItem = !bot->HasItemCount(quest->ReqItemId[number], quest->ReqItemCount[number]);
+        if ((isKill || hasItem) && !(isKill && needsKill) && !(hasItem && needsItem))
+            return false;
+    }
+
     bool skipKillableCheck = false;
 
     if (GetEntry() > 0)
