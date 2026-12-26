@@ -15,6 +15,7 @@
 #include "PlayerbotAI.h"
 #include "BotTests.h"
 #include "Globals/ObjectAccessor.h"
+#include "HelpParty.h"
 
 using namespace ai;
 using namespace MaNGOS;
@@ -1109,7 +1110,8 @@ void TravelTarget::SetStatus(TravelStatus status) {
         statusTime = tDestination->GetExpireDelay();
         break;
     case TravelStatus::TRAVEL_STATUS_COOLDOWN:
-        statusTime = tDestination->GetCooldownDelay();
+        // Others wait for the leader of a help party. For a minute after each goal it stood in the tower, and those below came back.
+        statusTime = HelpParty::HasMet(bot->GetObjectGuid()) ? 3 * IN_MILLISECONDS : tDestination->GetCooldownDelay();
     default: break;
     }
 }

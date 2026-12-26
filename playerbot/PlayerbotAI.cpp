@@ -61,6 +61,7 @@
 #include "AI/ScriptDevAI/ScriptDevAIMgr.h"
 #include "strategy/values/GroupValues.h"
 #include "strategy/values/GuildValues.h"
+#include "HelpParty.h"
 
 using namespace ai;
 
@@ -1223,6 +1224,7 @@ void PlayerbotAI::OnDeath()
         {
 
             SET_AI_VALUE(uint32, "death count", AI_VALUE(uint32, "death count") + 1);
+            HelpParty::Died(bot->GetObjectGuid());
 
             {
                 TravelTarget* travelTarget = AI_VALUE(TravelTarget*, "travel target");

@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "LeaveGroupAction.h"
+#include "playerbot/HelpParty.h"
 
 namespace ai
 {
@@ -49,6 +50,10 @@ namespace ai
 
     bool LeaveFarAwayAction::isUseful()
     {
+        // It parts when its work is done.
+        if (HelpParty::Of(bot->GetObjectGuid()))
+            return false;
+
         if (bot->InBattleGround())
             return false;
 

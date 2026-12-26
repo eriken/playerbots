@@ -1,5 +1,6 @@
 
 #include "playerbot/playerbot.h"
+#include "playerbot/HelpParty.h"
 #include "UseItemAction.h"
 
 #include "playerbot/PlayerbotAIConfig.h"
@@ -1422,6 +1423,9 @@ bool UseHearthStoneAction::Execute(Event& event)
 
 bool UseHearthStoneAction::isUseful() 
 {
+    if (HelpParty::HasMet(bot->GetObjectGuid()))
+        return false;
+
     uint32 spellId = 8690;
     if (!bot->HasItemCount(6948, 1)) //Hearthstone
     {

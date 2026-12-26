@@ -3,6 +3,7 @@
 #include "AddLootAction.h"
 
 #include "playerbot/LootObjectStack.h"
+#include "playerbot/HelpParty.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/ServerFacade.h"
 
@@ -220,6 +221,10 @@ bool AddGatheringLootAction::AddLoot(Player* requester, ObjectGuid guid)
         return false;
 
     if (loot.skillId == SKILL_NONE)
+        return false;
+
+    // No herbs and no ore while others wait. The leader's quest can be about a locked chest.
+    if (loot.skillId != SKILL_LOCKPICKING && HelpParty::Of(bot->GetObjectGuid()))
         return false;
 
     if (!loot.IsLootPossible(bot))

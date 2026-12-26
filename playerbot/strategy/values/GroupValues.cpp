@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "GroupValues.h"
+#include "playerbot/HelpParty.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/TravelMgr.h"
 
@@ -65,6 +66,11 @@ bool IsFollowingPartyValue::Calculate()
         return true;
 
     return false;
+}
+
+bool HelpPartyGathersValue::Calculate()
+{
+    return HelpParty::IsGathering(bot->GetObjectGuid());
 }
 
 bool IsNearLeaderValue::Calculate()

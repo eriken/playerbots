@@ -3,6 +3,22 @@
 
 namespace ai
 {
+    // Asks a tank and a healer to come along, see HelpParty.
+    class AskForHelpAction : public Action
+    {
+    public:
+        AskForHelpAction(PlayerbotAI* ai) : Action(ai, "ask for help") {}
+        virtual bool Execute(Event& event) override;
+    };
+
+    // To the meeting place, there until all have come, and then off with the leader.
+    class HelpPartyAction : public MovementAction
+    {
+    public:
+        HelpPartyAction(PlayerbotAI* ai) : MovementAction(ai, "help party") {}
+        virtual bool Execute(Event& event) override;
+    };
+
     // To the boxes where rogues practise picking locks.
     class PractiseLocksAction : public Action
     {

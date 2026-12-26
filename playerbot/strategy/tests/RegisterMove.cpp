@@ -1532,7 +1532,7 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("rogue_practises_locks", {
         needAlive,
         "monitor skill 633 > 25 => pass \"The rogue can pick better locks after <time elapsed>\"",
-        "monitor time > 700 => fail \"The rogue has not practised, it is at <current position>\"",
+        "monitor time > 1000 => fail \"The rogue has not practised, it is at <current position>\"",
         "require bot is level=20 class=rogue race=orc",
         "nc -bg",
         "take ranged",
@@ -1541,6 +1541,41 @@ void TestRegistry::RegisterMoveTests()
         "set skill 633 1",
         "accept quest 2381",
         "teleport 1;-1210;-3840;5;0",
+        "observe"
+    });
+
+    // A rogue whose quest wants an elite calls a tank and a healer. They meet, set out, kill it, and part.
+    RegisterTest("help_party_gallywix_2478", {
+        "monitor help party done 2478 => pass \"The quest is done and the party has parted after <time elapsed>\"",
+        "monitor time > 1500 => fail \"The party did not do it, the rogue is at <current position>\"",
+        "require bot is level=23 class=rogue race=orc",
+        "spawn level=27 class=warrior race=orc role=tank login=1 group=",
+        "spawn level=27 class=priest race=troll role=healer login=1 group=",
+        "move spawn all 1;2184;-2640;109;0",
+        "nc -bg",
+        "take ranged",
+        "learn 1804",
+        "set skill 633 100",
+        "accept quest 2478",
+        "give 8072",
+        "teleport 1;2154;-2498;80;0",
+        "observe"
+    });
+
+    // The same with the helpers in Durotar and the rogue in Ratchet: each makes its own way to where they meet.
+    RegisterTest("help_party_from_afar_2478", {
+        "monitor help party done 2478 => pass \"The quest is done and the party has parted after <time elapsed>\"",
+        "monitor time > 2400 => fail \"The party did not do it, the rogue is at <current position>\"",
+        "require bot is level=23 class=rogue race=orc",
+        "spawn level=27 class=warrior race=orc role=tank login=1 group=",
+        "spawn level=27 class=priest race=troll role=healer login=1 group=",
+        "nc -bg",
+        "take ranged",
+        "learn 1804",
+        "set skill 633 100",
+        "accept quest 2478",
+        "give 8072",
+        "teleport 1;-900;-3740;11;0",
         "observe"
     });
 

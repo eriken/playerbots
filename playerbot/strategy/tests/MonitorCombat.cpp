@@ -539,6 +539,12 @@ bool MonitorSkill::IsConditionMet(const std::string& monitorStr, Player* bot, Te
     return sscanf(monitorStr.c_str(), " %u > %u", &skill, &value) == 2 && bot->GetSkillValue(skill) > value;
 }
 
+bool MonitorHelpPartyDone::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    const uint32 quest = std::strtoul(monitorStr.c_str(), nullptr, 10);
+    return bot->GetQuestStatus(quest) == QUEST_STATUS_COMPLETE && !bot->GetGroup();
+}
+
 bool MonitorSpawnedMobDead::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     return std::any_of(ctx.spawnedMobs.begin(), ctx.spawnedMobs.end(), [bot](ObjectGuid guid)

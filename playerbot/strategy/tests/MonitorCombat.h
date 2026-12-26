@@ -167,6 +167,14 @@ namespace ai
         std::string GetName() const override { return "skill"; }
     };
 
+    // "help party done <quest>": the quest is complete and the party has parted, see HelpParty.
+    class MonitorHelpPartyDone : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "help party done"; }
+    };
+
     // "spawned mob dead": the bot has killed one of the creatures the test spawned.
     class MonitorSpawnedMobDead : public TestMonitor
     {

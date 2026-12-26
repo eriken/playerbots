@@ -204,6 +204,8 @@ namespace ai
             creators["honor gain"] = [](PlayerbotAI* ai) { return new HonorGainAction(ai); };
             creators["invite nearby"] = [](PlayerbotAI* ai) { return new InviteNearbyToGroupAction(ai); };
             creators["invite guild"] = [](PlayerbotAI* ai) { return new InviteGuildToGroupAction(ai); };
+            creators["ask for help"] = [](PlayerbotAI* ai) { return new AskForHelpAction(ai); };
+            creators["help party"] = [](PlayerbotAI* ai) { return new HelpPartyAction(ai); };
             creators["practise locks"] = [](PlayerbotAI* ai) { return new PractiseLocksAction(ai); };
             creators["pick pocket"] = [](PlayerbotAI* ai) { return new PickPocketAction(ai); };
             creators["win over quest taker"] = [](PlayerbotAI* ai) { return new WinOverQuestTakerAction(ai); };

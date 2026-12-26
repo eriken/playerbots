@@ -349,6 +349,7 @@ namespace ai
             creators["need quest objective"] = [](PlayerbotAI* ai) { return new NeedQuestObjectiveValue(ai); };
             creators["need for quest"] = [](PlayerbotAI* ai) { return new NeedForQuestValue(ai); };
             creators["needs lock practice"] = [](PlayerbotAI* ai) { return new NeedsLockPracticeValue(ai); };
+            creators["help party gathers"] = [](PlayerbotAI* ai) { return new HelpPartyGathersValue(ai); };
             creators["has class quest work"] = [](PlayerbotAI* ai) { return new HasClassQuestWorkValue(ai); };
             creators["available class quests"] = [](PlayerbotAI* ai) { return new AvailableClassQuestsValue(ai); };
             creators["can use item on"] = [](PlayerbotAI* ai) { return new CanUseItemOn(ai); };

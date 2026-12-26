@@ -22,6 +22,14 @@ namespace ai
         virtual bool Calculate() override;
     };
 
+    // On the way to where the bot that asked for help and its helpers meet.
+    class HelpPartyGathersValue : public BoolCalculatedValue
+    {
+    public:
+        HelpPartyGathersValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "help party gathers") {}
+        virtual bool Calculate() override;
+    };
+
     class IsNearLeaderValue : public BoolCalculatedValue
     {
     public:

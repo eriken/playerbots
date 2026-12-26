@@ -880,6 +880,21 @@ namespace ai
         virtual bool IsActive() override { return ItemUsageValue::PoisonToBrew(bot); }
     };
 
+    // Its class quest wants an elite, see HelpParty.
+    class NeedsEliteHelpTrigger : public Trigger
+    {
+    public:
+        NeedsEliteHelpTrigger(PlayerbotAI* ai) : Trigger(ai, "needs elite help", 30) {}
+        virtual bool IsActive() override;
+    };
+
+    class InHelpPartyTrigger : public Trigger
+    {
+    public:
+        InHelpPartyTrigger(PlayerbotAI* ai) : Trigger(ai, "in help party", 2) {}
+        virtual bool IsActive() override;
+    };
+
     class PocketToPickTrigger : public Trigger
     {
     public:

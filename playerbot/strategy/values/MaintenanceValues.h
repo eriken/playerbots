@@ -15,13 +15,16 @@ namespace ai
             if (bot->GetTradeData())
                 return false;
 
-            if (!AI_VALUE(bool, "group ready"))
+            // On the way to the others of a help party, each on its own: they are anywhere on the continent.
+            const bool gathers = AI_VALUE(bool, "help party gathers");
+
+            if (!gathers && !AI_VALUE(bool, "group ready"))
                 return false;
 
             if (AI_VALUE2(bool, "trigger active", "castnc"))
                 return false;
 
-            if (ai->HasStrategy("wander", BotState::BOT_STATE_NON_COMBAT))
+            if (!gathers && ai->HasStrategy("wander", BotState::BOT_STATE_NON_COMBAT))
             {
                 float dist = AI_VALUE2(float, "distance", "master target");
                 bool wanderTooFar = dist > ai->GetRange("wandermax");

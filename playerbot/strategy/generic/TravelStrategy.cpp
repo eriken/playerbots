@@ -2,6 +2,7 @@
 #include "playerbot/playerbot.h"
 #include "TravelStrategy.h"
 #include "playerbot/TravelMgr.h"
+#include "playerbot/HelpParty.h"
 
 using namespace ai;
 
@@ -11,6 +12,18 @@ float TravelActionMultiplier::GetValue(Action* action)
 
     bool hasTarget = AI_VALUE(bool, "travel target active");
     std::string name = action->getName();
+
+    // Nor does it stop for anybody on the way: no emotes, no strolls to townsfolk or players (the user's wish, 2026-12-26).
+    if (name.find("rpg") != std::string::npos || name == "greet" || name == "emote")
+        if (HelpParty::Of(ai->GetBot()->GetObjectGuid()))
+            return 0.0f;
+
+    // A party that helps with an elite has one goal: the leader's quest, once they have met.
+    if (name.find("request") == 0 || name.find("choose") == 0 || name.find("reset travel") == 0 || name.find("refresh travel") == 0)
+        if (auto party = HelpParty::Of(ai->GetBot()->GetObjectGuid()))
+            if (!party->gathered || party->leader != ai->GetBot()->GetObjectGuid() || (name.find("request") == 0 && name != "request quest travel target") ||
+                name == "choose group travel target")
+                return 0.0f;
 
     if (hasTarget && name.find("request") == 0)
     {

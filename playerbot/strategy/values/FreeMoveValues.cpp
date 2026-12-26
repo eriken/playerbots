@@ -9,6 +9,9 @@ using namespace ai;
 
 GuidPosition FreeMoveCenterValue::Calculate()
 {       
+    if (AI_VALUE(bool, "help party gathers"))
+        return bot;
+
     if (ai->HasStrategy("follow", ai->GetState()) ||
         ai->HasStrategy("wander", ai->GetState()))
     {
@@ -54,6 +57,10 @@ GuidPosition FreeMoveCenterValue::Calculate()
 
 float FreeMoveRangeValue::Calculate()
 {
+    // Everybody goes there alone.
+    if (AI_VALUE(bool, "help party gathers"))
+        return 0;
+
     if (ai->HasStrategy("stay", ai->GetState()))
         return INTERACTION_DISTANCE;
 

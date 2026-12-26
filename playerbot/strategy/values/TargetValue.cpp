@@ -96,6 +96,10 @@ TravelTarget* LeaderTravelTargetValue::Calculate()
 {
     TravelTarget* target = AI_VALUE(TravelTarget*, "travel target");
 
+    // To a help party everybody comes alone. Once the leader was there, the others stopped where they were.
+    if (AI_VALUE(bool, "help party gathers"))
+        return target;
+
     Player* player = ai->GetGroupMaster();
     if (!player || player == bot || !player->GetPlayerbotAI() || !ai->IsSafe(player))
         return target;

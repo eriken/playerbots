@@ -22,6 +22,7 @@
 #include "playerbot/RandomPlayerbotMgr.h"
 #include "playerbot/FlightPoints.h"
 #include "playerbot/TripDanger.h"
+#include "playerbot/HelpParty.h"
 
 using namespace ai;
 using namespace MaNGOS;
@@ -200,7 +201,7 @@ float TravelNodePath::getCost(Unit* unit, uint32 cGold)
 
         if (getPathType() == TravelNodePathType::flightPath && pathObject)
         {
-            if (!bot->IsAlive())
+            if (!bot->IsAlive() || HelpParty::HasMet(bot->GetObjectGuid()))
                 return -1;
 
             TaxiPathEntry const* taxiPath = sTaxiPathStore.LookupEntry(pathObject);
@@ -1887,7 +1888,7 @@ TravelNodeRoute TravelNodeMap::getRoute(TravelNode* start, TravelNode* goal, Uni
             if (bot->IsInCombat())
                 continue;
 
-            if (!bot->HasSpell(spellId))
+            if (!bot->HasSpell(spellId) || HelpParty::HasMet(bot->GetObjectGuid()))
                 continue;
 
             if (!sServerFacade.IsSpellReady(bot, spellId))
