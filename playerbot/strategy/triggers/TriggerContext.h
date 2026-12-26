@@ -44,6 +44,7 @@ namespace ai
             creators["collision"] = [](PlayerbotAI* ai) { return new CollisionTrigger(ai); };
 
             creators["can brew poison"] = [](PlayerbotAI* ai) { return new CanBrewPoisonTrigger(ai); };
+            creators["pocket to pick"] = [](PlayerbotAI* ai) { return new PocketToPickTrigger(ai); };
             creators["quest taker to win over"] = [](PlayerbotAI* ai) { return new QuestTakerToWinOverTrigger(ai); };
             creators["can make bandage"] = [](PlayerbotAI* ai) { return new CanMakeBandageTrigger(ai); };
             creators["timer"] = [](PlayerbotAI* ai) { return new TimerTrigger(ai); };

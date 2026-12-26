@@ -1,6 +1,7 @@
 #pragma once
 #include "playerbot/strategy/triggers/GenericTriggers.h"
 #include "playerbot/strategy/triggers/StealthTriggers.h"
+#include "playerbot/strategy/values/QuestValues.h"
 
 namespace ai
 {
@@ -131,6 +132,9 @@ namespace ai
         {
             if (ai->HasAura("stealth", bot) && !bot->InBattleGround())
             {
+                if (NeedQuestObjectiveValue::IsSneakingUp(bot))
+                    return false;
+
                 if (LootWaitsForStealth(ai, bot))
                     return true;
 

@@ -880,6 +880,13 @@ namespace ai
         virtual bool IsActive() override { return ItemUsageValue::PoisonToBrew(bot); }
     };
 
+    class PocketToPickTrigger : public Trigger
+    {
+    public:
+        PocketToPickTrigger(PlayerbotAI* ai) : Trigger(ai, "pocket to pick", 1) {}
+        virtual bool IsActive() override;
+    };
+
     class QuestTakerToWinOverTrigger : public Trigger
     {
     public:

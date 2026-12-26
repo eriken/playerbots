@@ -142,6 +142,11 @@ void TravelStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("reset travel target", 6.99f), NULL)));
 
     triggers.push_back(new TriggerNode(
+    // Before all else on the last yards to one.
+    triggers.push_back(new TriggerNode(
+        "pocket to pick",
+        NextAction::array(0, new NextAction("pick pocket", 9.0f), NULL)));
+
         "val::travel target ready",
         NextAction::array(0, new NextAction("check mount state", 1), new NextAction("move to travel target", 1), NULL)));
 

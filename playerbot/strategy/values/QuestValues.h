@@ -280,6 +280,13 @@ namespace ai
             Item* item = nullptr;
             Unit* unit = nullptr;
             GameObject* gameObject = nullptr;
+        // What only a pocket holds: creature -> quest -> objective. No rogue ever got the Foreman's tower key, nor what Destiny
+        // Calls wants (2026-12-26).
+        static const std::map<uint32, std::map<uint32, uint32>>& PocketQuests();
+        static bool IsPocketToPick(Player* bot, uint32 creatureEntry);
+        static Creature* PocketToPick(Player* bot); // Near by
+        static bool IsSneakingUp(Player* bot); // On the last yards to one, or waiting for him to come back
+
             bool tooFar = false; // The object is near, but the bot has to walk up to it before the item reaches it.
         };
 

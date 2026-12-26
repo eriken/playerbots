@@ -113,6 +113,89 @@ Creature* NeedQuestObjectiveValue::ToWinOver(Player* bot)
 	return handIn || (!sServerFacade.IsHostileTo(taker, bot) && taker->HasFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER)) ? taker : nullptr;
 }
 
+const std::map<uint32, std::map<uint32, uint32>>& NeedQuestObjectiveValue::PocketQuests()
+{
+	static const std::map<uint32, std::map<uint32, uint32>> pockets = []()
+	{
+		DropMap const* drops = GAI_VALUE(DropMap*, "drop map"); // What a corpse has too (the Defias Tower Key) takes no thief
+		std::map<uint32, std::pair<uint32, uint32>> wanted; // item -> quest, objective
+		for (auto& [questId, quest] : sObjectMgr.GetQuestTemplates())
+			if (quest->GetRequiredClasses() == (1 << (CLASS_ROGUE - 1)))
+				for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; ++objective)
+					if (quest->ReqItemId[objective] && !drops->count(quest->ReqItemId[objective]))
+						wanted[quest->ReqItemId[objective]] = { questId, objective };
+
+		std::map<uint32, std::map<uint32, uint32>> found;
+		for (uint32 entry = 0; entry < sCreatureStorage.GetMaxEntry(); ++entry)
+		{
+			CreatureInfo const* info = sCreatureStorage.LookupEntry<CreatureInfo>(entry);
+			LootTemplateAccess const* loot = info && info->PickpocketLootId ? DropMapValue::GetLootTemplate(ObjectGuid(HIGHGUID_UNIT, entry, uint32(1)), LOOT_PICKPOCKETING) : nullptr;
+			if (!loot)
+				continue;
+
+			LootStoreItemList items = loot->Entries;
+			for (LootLootGroupAccess const& group : loot->Groups)
+			{
+				items.insert(items.end(), group.ExplicitlyChanced.begin(), group.ExplicitlyChanced.end());
+				items.insert(items.end(), group.EqualChanced.begin(), group.EqualChanced.end());
+			}
+
+			for (LootStoreItem const& item : items)
+				if (auto want = wanted.find(item.itemid); want != wanted.end())
+					found[entry][want->second.first] = want->second.second;
+		}
+		return found;
+	}();
+
+	return pockets;
+}
+
+bool NeedQuestObjectiveValue::IsPocketToPick(Player* bot, uint32 creatureEntry)
+{
+	static constexpr uint32 PICK_POCKET = 921;
+	if (bot->getClass() != CLASS_ROGUE || !bot->HasSpell(PICK_POCKET))
+		return false;
+
+	auto const pocket = PocketQuests().find(creatureEntry);
+	if (pocket != PocketQuests().end())
+		for (auto& [questId, objective] : pocket->second)
+			if (bot->GetQuestStatus(questId) == QUEST_STATUS_INCOMPLETE)
+				if (Quest const* quest = sObjectMgr.GetQuestTemplate(questId))
+					if (!bot->HasItemCount(quest->ReqItemId[objective], quest->ReqItemCount[objective]))
+						return true;
+	return false;
+}
+
+Creature* NeedQuestObjectiveValue::PocketToPick(Player* bot)
+{
+	if (bot->getClass() != CLASS_ROGUE || bot->IsInCombat())
+		return nullptr;
+
+	for (auto& [entry, quests] : PocketQuests())
+		if (IsPocketToPick(bot, entry))
+			if (Creature* creature = GetClosestCreatureWithEntry(bot, entry, 50.0f))
+				if (creature->IsAlive() && !creature->IsInCombat()) // Also behind a wall: it goes unseen before he sees it.
+					return creature;
+	return nullptr;
+}
+
+bool NeedQuestObjectiveValue::IsSneakingUp(Player* bot)
+{
+	if (bot->getClass() != CLASS_ROGUE || bot->IsInCombat() || bot->IsTaxiFlying())
+		return false;
+
+	PlayerbotAI* ai = bot->GetPlayerbotAI();
+	AiObjectContext* context = ai->GetAiObjectContext();
+	if (PocketToPick(bot))
+		return true;
+
+	TravelTarget* target = AI_VALUE(TravelTarget*, "travel target");
+	if (!target->IsActive() || !target->GetPosition() || !IsPocketToPick(bot, target->GetEntry()))
+		return false;
+
+	return target->GetPosition()->getMapId() == bot->GetMapId() && target->GetPosition()->distance(WorldPosition(bot)) < 60.0f;
+}
+
 uint32 NeedQuestObjectiveValue::EmoteToEvent(uint32 questId, uint32 creatureEntry)
 {
 	auto const quest = EmoteEventQuests().find(questId);
@@ -461,6 +544,10 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 		for (auto& [objective, item] : objectives)
 			for (int32 entry : item.sources)
 				rMap[entry][questId] |= (uint8)TravelDestinationPurpose::QuestObjective4;
+	for (auto& [entry, quests] : NeedQuestObjectiveValue::PocketQuests())
+		for (auto& [questId, objective] : quests)
+			rMap[entry][questId] |= (uint8)(1 << (objective + 1));
+
 
 	//Hard coded:
 #ifdef MANGOSBOT_TWO

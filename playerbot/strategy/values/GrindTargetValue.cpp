@@ -42,6 +42,10 @@ ObjectGuid GrindTargetValue::Calculate()
 
 Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
 {
+    // A thief passes them by unseen.
+    if (NeedQuestObjectiveValue::IsSneakingUp(bot))
+        return nullptr;
+
     uint32 memberCount = 1;
     Group* group = bot->GetGroup();
     Player* master = GetMaster();
@@ -245,7 +249,7 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
         // on it (when it is not fighting), so it is not one to kill. Before 2026-12-21 hunters killed their scorpid.
         // Likewise a beast a hunter without a pet would tame.
         if ((unit->GetEntry() && NeedQuestObjectiveValue::IsStartItemTarget(bot, unit->GetEntry())) ||
-            (unit->GetVictim() != bot && TameableBeastValue::IsTameFor(bot, unit)))
+            (unit->GetVictim() != bot && (TameableBeastValue::IsTameFor(bot, unit) || NeedQuestObjectiveValue::IsPocketToPick(bot, unit->GetEntry()))))
         {
             if (ai->HasStrategy("debug grind", BotState::BOT_STATE_NON_COMBAT))
                 ai->TellPlayer(GetMaster(), chat->formatWorldobject(unit) + " ignored (to be tamed, or a quest item is to be used on it).");

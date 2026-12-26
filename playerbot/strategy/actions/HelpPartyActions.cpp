@@ -1,5 +1,6 @@
 #include "playerbot/playerbot.h"
 #include "HelpPartyActions.h"
+#include "playerbot/TravelMgr.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/values/QuestValues.h"
 
@@ -7,6 +8,46 @@ using namespace ai;
 
 bool WinOverQuestTakerAction::Execute(Event& /*event*/)
 {
+bool PickPocketAction::Execute(Event& /*event*/)
+{
+    static constexpr uint32 PICK_POCKET = 921;
+    Creature* target = NeedQuestObjectiveValue::PocketToPick(bot);
+    if (!target && !NeedQuestObjectiveValue::IsSneakingUp(bot))
+        return false;
+
+    if (!bot->HasStealthAura())
+    {
+        ai->StopMoving();
+        if (bot->IsMounted())
+            ai->Unmount();
+        SetDuration(1500);
+        ai->CastSpell("stealth", bot);
+        return true; // Also while stealth is not ready: it waits out of sight.
+    }
+
+    if (!target)
+    {
+        // Not there yet, or there before him.
+        if (AI_VALUE(TravelTarget*, "travel target")->GetStatus() != TravelStatus::TRAVEL_STATUS_WORK)
+            return false;
+        SetDuration(2000);
+        return true;
+    }
+
+    if (bot->IsWithinDistInMap(target, INTERACTION_DISTANCE - 1.0f))
+    {
+        ai->StopMoving();
+        sServerFacade.SetFacingTo(bot, target);
+        bot->CastSpell(target, PICK_POCKET, TRIGGERED_NONE);
+        SetDuration(2000);
+        return true;
+    }
+
+    float x, y, z;
+    target->GetClosePoint(x, y, z, bot->GetObjectBoundingRadius(), 2.0f, M_PI_F);
+    return MoveTo(target->GetMapId(), x, y, z, false, false);
+}
+
     Creature* taker = NeedQuestObjectiveValue::ToWinOver(bot);
     if (!taker)
         return false;

@@ -288,6 +288,10 @@ bool QuestObjectiveTravelDestination::IsPossible(const PlayerTravelInfo& info) c
         if (IsGossipEvent()) //A creature to talk to, not to fight.
             skipKillableCheck = true;
 
+        // One to steal from, not to fight.
+        if (NeedQuestObjectiveValue::PocketQuests().count(GetEntry()) && GetQuestTemplate()->ReqCreatureOrGOId[GetObjective()] != GetEntry())
+            skipKillableCheck = true;
+
         if (cInfo->NpcFlags & UNIT_NPC_FLAG_VENDOR && GetQuestTemplate()->ReqItemId[GetObjective()])
         {
             ItemPrototype const* proto = sObjectMgr.GetItemPrototype(GetQuestTemplate()->ReqItemId[GetObjective()]);
@@ -420,6 +424,14 @@ bool QuestObjectiveTravelDestination::IsActive(Player* bot, const PlayerTravelIn
     // among the possible targets below: near one, the destination went inactive and the bot turned away.
     if (!skipKillableCheck && GetEntry() > 0)
         skipKillableCheck = NeedQuestObjectiveValue::IsStartItemTarget(bot, GetEntry());
+
+    // One whose pocket is picked: not to be killed, and of no use to anybody else, or with the item already in the bags.
+    if (GetEntry() > 0 && NeedQuestObjectiveValue::PocketQuests().count(GetEntry()) && GetQuestTemplate()->ReqCreatureOrGOId[GetObjective()] != GetEntry())
+    {
+        if (!NeedQuestObjectiveValue::IsPocketToPick(bot, GetEntry()))
+            return false;
+        skipKillableCheck = true;
+    }
 
     std::vector<std::string> qualifier = { std::to_string(GetQuestTemplate()->GetQuestId()), std::to_string(GetObjective()) };
 

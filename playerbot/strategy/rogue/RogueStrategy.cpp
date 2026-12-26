@@ -1450,6 +1450,8 @@ public:
             (actionName == "choose rpg target") ||
             (actionName == "move to rpg target") ||
             (actionName == "move to travel target") ||
+            (actionName == "pick pocket") ||
+            (actionName == "store loot") ||
             (actionName == "choose travel target") ||
             (actionName == "reset travel target") ||
             (actionName == "bg move to start") ||

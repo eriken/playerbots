@@ -1512,6 +1512,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The tower key is in the Foreman's pocket.
+    RegisterTest("rogue_picks_pocket_for_key_8072", {
+        needAlive,
+        "monitor has item 8072 > 0 => pass \"The rogue has the key after <time elapsed>\"",
+        "monitor time > 600 => fail \"The rogue has no key, it is at <current position>\"",
+        "require bot is level=23 class=rogue race=orc",
+        "nc -bg",
+        "take ranged",
+        "money 0",
+        "learn 921",
+        "set skill 633 100",
+        "accept quest 2478",
+        "teleport 1;1162;-2955;93;0",
+        "observe"
+    });
+
     // The chest at the top of Klaven's Tower takes a lockpicking skill of 70.
     RegisterTest("quest_klavens_tower_2359", {
         needAlive,

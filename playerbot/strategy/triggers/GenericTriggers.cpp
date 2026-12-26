@@ -40,6 +40,11 @@ bool NeedsMealTrigger::IsActive()
 }
 
 bool QuestTakerToWinOverTrigger::IsActive()
+bool PocketToPickTrigger::IsActive()
+{
+    return bot->getClass() == CLASS_ROGUE && NeedQuestObjectiveValue::IsSneakingUp(bot);
+}
+
 {
     return bot->getClass() == CLASS_ROGUE && NeedQuestObjectiveValue::ToWinOver(bot);
 }
