@@ -179,6 +179,42 @@ std::vector<int32> AmmoVendorsValue::Calculate()
             if (std::find(entries.begin(), entries.end(), vendor) == entries.end())
                 entries.push_back(vendor);
 
+    for (int32 vendor : ForPoison())
+        if (std::find(entries.begin(), entries.end(), vendor) == entries.end())
+            entries.push_back(vendor);
+
+    return entries;
+}
+
+// A rogue nearly out of poison goes for what it is brewed from, best to somebody who sells all it lacks.
+std::vector<int32> AmmoVendorsValue::ForPoison()
+{
+    SpellEntry const* recipe = ItemUsageValue::BestPoisonRecipe(bot);
+    if (!recipe || bot->GetItemCount(recipe->EffectItemType[0]) >= 5)
+        return {};
+
+    uint32 lacks = 0, price = 0;
+    std::map<int32, uint32> sold;
+    for (uint32 i = 0; i < MAX_SPELL_REAGENTS; ++i)
+    {
+        ItemPrototype const* reagent = recipe->Reagent[i] > 0 ? sObjectMgr.GetItemPrototype(recipe->Reagent[i]) : nullptr;
+        if (!reagent || !ItemUsageValue::WantsPoisonReagent(bot, reagent->ItemId, 5))
+            continue;
+
+        ++lacks;
+        price += reagent->BuyPrice * recipe->ReagentCount[i] * 10;
+        for (int32 vendor : GAI_VALUE2(std::list<int32>, "item vendor list", reagent->ItemId))
+            ++sold[vendor];
+    }
+
+    std::vector<int32> entries;
+    if (!lacks || AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo) < price)
+        return entries;
+
+    for (auto const& [vendor, count] : sold)
+        if (count == lacks)
+            entries.push_back(vendor);
+
     return entries;
 }
 

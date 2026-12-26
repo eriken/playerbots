@@ -387,7 +387,6 @@ namespace ai
             // Pick a poison item
             uint32 poisonLevel = 0;
             uint32 poisonItemId = 0;
-            const ItemPrototype* poisonProto = nullptr;
             for (const uint32 itemId : poisonItemIds)
             {
                 // Check if bot can use the poison
@@ -395,11 +394,10 @@ namespace ai
                 if (proto && (bot->GetLevel() >= proto->RequiredLevel) && (poisonLevel < proto->RequiredLevel))
                 {
                     // Check if the bot has the poison in the bag
-                    if (ai->HasCheat(BotCheatMask::item) || bot->HasItemCount(itemId, 1))
+                    if (bot->HasItemCount(itemId, 1))
                     {
                         poisonItemId = itemId;
                         poisonLevel = proto->RequiredLevel;
-                        poisonProto = proto;
                     }
                 }
             }
@@ -411,55 +409,12 @@ namespace ai
                     ai->StopMoving();
 
                 const uint8 weaponSlot = mainHand ? EQUIPMENT_SLOT_MAINHAND : EQUIPMENT_SLOT_OFFHAND;
-                if (ai->HasCheat(BotCheatMask::item))
+                Item* poisonItem = bot->GetItemByEntry(poisonItemId);
+                if (poisonItem)
                 {
-                    Item* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, weaponSlot);
-                    if (weapon)
-                    {
-                        SpellCastTargets targets;
-                        targets.setItemTarget(weapon);
-                        targets.m_targetMask = TARGET_FLAG_ITEM;
-
-                        int count = 0;
-                        for (int i = 0; i < MAX_ITEM_PROTO_SPELLS; ++i)
-                        {
-                            const _Spell& spellData = poisonProto->Spells[i];
-                            if (spellData.SpellId)
-                            {
-                                const SpellEntry* spellInfo = sSpellTemplate.LookupEntry<SpellEntry>(spellData.SpellId);
-                                if (spellInfo)
-                                {
-                                    BotUseItemSpell* spell = new BotUseItemSpell(bot, spellInfo, (count > 0) ? TRIGGERED_OLD_TRIGGERED : TRIGGERED_NONE);
-                                    spell->m_clientCast = true;
-
-                                    if (spell->ForceSpellStart(&targets) == SPELL_CAST_OK)
-                                    {
-                                        bot->RemoveSpellCooldown(*spellInfo, false);
-                                        bot->AddCooldown(*spellInfo, poisonProto, false);
-                                        SetDuration(3000);
-                                    }
-                                    else
-                                    {
-                                        return false;
-                                    }
-
-                                    ++count;
-                                }
-                            }
-                        }
-
-                        return count;
-                    }
-                }
-                else
-                {
-                    Item* poisonItem = bot->GetItemByEntry(poisonItemId);
-                    if (poisonItem)
-                    {
-                        ai->ImbueItem(poisonItem, weaponSlot);
-                        SetDuration(3000);
-                        return true;
-                    }
+                    ai->ImbueItem(poisonItem, weaponSlot);
+                    SetDuration(3000);
+                    return true;
                 }
             }
 
@@ -474,7 +429,7 @@ namespace ai
                 const ItemPrototype* proto = sObjectMgr.GetItemPrototype(itemId);
                 if (proto && (bot->GetLevel() >= proto->RequiredLevel))
                 {
-                    if (ai->HasCheat(BotCheatMask::item) || bot->HasItemCount(itemId, 1))
+                    if (bot->HasItemCount(itemId, 1))
                     {
                         return true;
                     }

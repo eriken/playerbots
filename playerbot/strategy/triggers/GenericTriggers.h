@@ -872,6 +872,14 @@ namespace ai
         virtual bool IsActive() override { return ItemUsageValue::BandageToMake(bot); }
     };
 
+    // The same for a rogue's poison.
+    class CanBrewPoisonTrigger : public Trigger
+    {
+    public:
+        CanBrewPoisonTrigger(PlayerbotAI* ai) : Trigger(ai, "can brew poison", 4) {}
+        virtual bool IsActive() override { return ItemUsageValue::PoisonToBrew(bot); }
+    };
+
     class CollisionTrigger : public Trigger
     {
     public:

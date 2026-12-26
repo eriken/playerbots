@@ -6506,7 +6506,7 @@ bool PlayerbotAI::PaysReagents(SpellEntry const* spell)
             spell->Reagent[i] == ItemUsageValue::FISH_OIL || spell->Reagent[i] == ItemUsageValue::LIGHT_FEATHER)
             return true;
 
-    return ItemUsageValue::MakesBandage(spell);
+    return ItemUsageValue::MakesBandage(spell) || ItemUsageValue::MakesPoison(spell);
 }
 
 bool PlayerbotAI::HasSpellItems(uint32 spellId, const Item* castItem) const

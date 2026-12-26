@@ -1729,12 +1729,12 @@ bool MakeBandageAction::isUseful()
     if (ai->HasActivePlayerMaster() && master && master->IsMoving())
         return false;
 
-    return ItemUsageValue::BandageToMake(bot);
+    return SpellToCast();
 }
 
 bool MakeBandageAction::Execute(Event& event)
 {
-    const uint32 spellId = ItemUsageValue::BandageToMake(bot);
+    const uint32 spellId = SpellToCast();
     if (!spellId)
         return false;
 

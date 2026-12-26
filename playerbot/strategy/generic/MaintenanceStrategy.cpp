@@ -19,6 +19,10 @@ void MaintenanceStrategy::InitNonCombatTriggers(std::list<TriggerNode*> &trigger
         NextAction::array(0, new NextAction("make bandage", 7.0f), NULL)));
 
     triggers.push_back(new TriggerNode(
+        "can brew poison",
+        NextAction::array(0, new NextAction("brew poison", 7.0f), NULL)));
+
+    triggers.push_back(new TriggerNode(
         "random",
         NextAction::array(0, new NextAction("open random item", 0.9f), NULL)));
 

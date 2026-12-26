@@ -359,6 +359,24 @@ ItemUsage ItemUsageValue::Calculate()
             return ItemUsage::ITEM_USAGE_KEEP;
     }
 
+    // What the rogue's poison is brewed from, and the poison itself. The sum of both is its stock.
+    if (bot->getClass() == CLASS_ROGUE)
+    {
+        if (SpellEntry const* recipe = BestPoisonRecipe(bot))
+        {
+            const uint32 poisons = bot->GetItemCount(recipe->EffectItemType[0]);
+            if (poisons < 20 && WantsPoisonReagent(bot, proto->ItemId, 20 - poisons))
+                return ItemUsage::ITEM_USAGE_AMMO;
+            if (WantsPoisonReagent(bot, proto->ItemId, 41))
+                return ItemUsage::ITEM_USAGE_KEEP;
+        }
+
+        // Older grades as well, as long as they last.
+        static const std::set<uint32> poisons = { 6947, 6949, 6950, 8926, 8927, 8928, 3775, 3776, 5237, 6951, 9186, 2892, 2893, 8984, 8985, 20844, 10918, 10920, 10921, 10922 };
+        if (poisons.count(proto->ItemId) && bot->GetItemCount(proto->ItemId) <= 60)
+            return ItemUsage::ITEM_USAGE_KEEP;
+    }
+
     // From the start, a while before they learn the spells: Water Breathing at 22, Water Walking at 28, Levitate at 34.
     if (((bot->getClass() == CLASS_SHAMAN && (proto->ItemId == FISH_SCALES || proto->ItemId == FISH_OIL)) ||
         (bot->getClass() == CLASS_PRIEST && proto->ItemId == LIGHT_FEATHER)) && bot->GetItemCount(proto->ItemId) <= 20)
@@ -1671,6 +1689,69 @@ uint32 ItemUsageValue::BandageToMake(Player* bot)
     Item const* best = FindBandage(bot);
     const uint32 enough = best && best->GetProto()->RequiredSkillRank >= useRank ? bot->GetItemCount(best->GetEntry()) : 0;
     return enough < 20 && fits(forUse) ? forUse : 0;
+}
+
+bool ItemUsageValue::MakesPoison(SpellEntry const* spell)
+{
+    if (spell->Effect[0] != SPELL_EFFECT_CREATE_ITEM || spell->Reagent[0] <= 0)
+        return false;
+
+    SkillLineAbilityMapBounds bounds = sSpellMgr.GetSkillLineAbilityMapBoundsBySpellId(spell->Id);
+    for (auto ability = bounds.first; ability != bounds.second; ++ability)
+        if (ability->second->skillId == SKILL_POISONS)
+            return true;
+
+    return false;
+}
+
+SpellEntry const* ItemUsageValue::BestPoisonRecipe(Player* bot)
+{
+    if (bot->getClass() != CLASS_ROGUE || !bot->GetSkillValue(SKILL_POISONS))
+        return nullptr;
+
+    // Instant Poison for both weapons: that is what they put on (RoguePoisonsPveStrategy).
+    static const uint32 recipes[] = { 11343, 11342, 11341, 8691, 8687, 8681 };
+    for (uint32 recipe : recipes)
+        if (bot->HasSpell(recipe))
+        {
+            SpellEntry const* spell = sServerFacade.LookupSpellInfo(recipe);
+            ItemPrototype const* made = spell ? sObjectMgr.GetItemPrototype(spell->EffectItemType[0]) : nullptr;
+            if (made && made->RequiredLevel <= bot->GetLevel())
+                return spell;
+        }
+
+    return nullptr;
+}
+
+uint32 ItemUsageValue::PoisonToBrew(Player* bot)
+{
+    SpellEntry const* recipe = BestPoisonRecipe(bot);
+    if (!recipe)
+        return 0;
+
+    // Some more while it teaches: the next grade asks for skill.
+    if (bot->GetItemCount(recipe->EffectItemType[0]) >= (ShouldCraftSpellValue::SpellGivesSkillUp(recipe->Id, bot) ? 40u : 20u))
+        return 0;
+
+    for (uint32 i = 0; i < MAX_SPELL_REAGENTS; ++i)
+        if (recipe->Reagent[i] > 0 && !bot->HasItemCount(recipe->Reagent[i], recipe->ReagentCount[i]))
+            return 0;
+
+    ItemPosCountVec dest;
+    return bot->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, recipe->EffectItemType[0], 1) == EQUIP_ERR_OK ? recipe->Id : 0;
+}
+
+bool ItemUsageValue::WantsPoisonReagent(Player* bot, uint32 itemId, uint32 forPoisons)
+{
+    SpellEntry const* recipe = BestPoisonRecipe(bot);
+    if (!recipe)
+        return false;
+
+    for (uint32 i = 0; i < MAX_SPELL_REAGENTS; ++i)
+        if (recipe->Reagent[i] == int32(itemId))
+            return bot->GetItemCount(itemId) < forPoisons * recipe->ReagentCount[i];
+
+    return false;
 }
 
 bool ItemUsageValue::IsAntiVenom(ItemPrototype const* proto)

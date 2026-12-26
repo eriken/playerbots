@@ -495,9 +495,21 @@ namespace ai
     class MakeBandageAction : public Action
     {
     public:
-        MakeBandageAction(PlayerbotAI* ai) : Action(ai, "make bandage") {}
+        MakeBandageAction(PlayerbotAI* ai, std::string name = "make bandage") : Action(ai, name) {}
         bool Execute(Event& event) override;
         bool isUseful() override;
+
+    protected:
+        virtual uint32 SpellToCast() { return ItemUsageValue::BandageToMake(bot); }
+    };
+
+    class BrewPoisonAction : public MakeBandageAction
+    {
+    public:
+        BrewPoisonAction(PlayerbotAI* ai) : MakeBandageAction(ai, "brew poison") {}
+
+    protected:
+        uint32 SpellToCast() override { return ItemUsageValue::PoisonToBrew(bot); }
     };
 
     class ThrowGrenadeAction : public UseTargetedItemIdAction

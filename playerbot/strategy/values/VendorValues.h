@@ -77,6 +77,7 @@ namespace ai
     private:
         // Food and drink come first, when there are none left.
         std::vector<int32> ForMeals();
+        std::vector<int32> ForPoison();
         std::vector<int32> ForWeapon();
     };
 

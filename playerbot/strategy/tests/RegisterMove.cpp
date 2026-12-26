@@ -1270,6 +1270,46 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A rogue that knows Poisons brews from what it has and puts the poison on. Without any it has none (free until 2026-12-26).
+    RegisterTest("rogue_brews_poison", {
+        needAlive,
+        "monitor has item 6947 > 3 => pass \"The rogue brewed its poison after <time elapsed>\"",
+        "monitor time > 120 => fail \"The rogue has not brewed\"",
+        "require bot is level=22 class=rogue race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "learn 2842",
+        "take item 6947", "give 2928 10", "give 3371 10",
+        "teleport 1;172;-4700;19;0",
+        "observe"
+    });
+
+    RegisterTest("rogue_applies_own_poison", {
+        needAlive,
+        "monitor has item 6947 < 9 => pass \"The rogue poisoned both weapons after <time elapsed>\"",
+        "monitor time > 120 => fail \"The rogue has not used its poison\"",
+        "require bot is level=22 class=rogue race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "teleport 1;172;-4700;19;0",
+        "give 6947 10",
+        "observe"
+    });
+
+    // Out of poison and in a town whose vendor sells what it takes: it buys that, brews, and has the poison.
+    RegisterTest("rogue_shops_for_poison", {
+        needAlive,
+        "monitor has item 6947 > 9 => pass \"The rogue has a stock of poison after <time elapsed>\"",
+        "monitor time > 300 => fail \"The rogue has no stock of poison, it is at <current position>\"",
+        "require bot is level=22 class=rogue race=orc",
+        "learn 2842",
+        "take ranged", "take ammo",
+        "money 50000",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;-455;-2650;96;0",
+        "wait 35",
+        "nc +travel,+rpg",
+        "observe"
+    });
+
     // A newly tamed pet is unhappy: the hunter feeds it from its bags with Feed Pet (no free happiness since 2026-12-21).
     RegisterTest("hunter_feeds_its_pet", {
         needAlive,

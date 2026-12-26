@@ -164,6 +164,14 @@ namespace ai
         // And its Water Walking, and a priest's Levitate. These too are only looted.
         static constexpr int32 FISH_OIL = 17058;
         static constexpr int32 LIGHT_FEATHER = 17056;
+        // Warlocks get them with Drain Soul, and pay with them for their demons and stones (2026-12-26).
+        static constexpr int32 SOUL_SHARD = 6265;
+        // Poisons: rogues use only what they brewed, from what poison vendors sell (2026-12-26). The recipe to brew now, 0 for none;
+        // the best one they know; and how many of a reagent they lack for a stock.
+        static bool MakesPoison(SpellEntry const* spell);
+        static uint32 PoisonToBrew(Player* bot);
+        static SpellEntry const* BestPoisonRecipe(Player* bot);
+        static bool WantsPoisonReagent(Player* bot, uint32 itemId, uint32 forPoisons);
         // A book that teaches the bot's demon, and whether the one it has out can learn from it.
         static bool IsPetBook(ItemPrototype const* proto);
         static bool PetCanLearnFrom(ItemPrototype const* proto, Player* bot);
