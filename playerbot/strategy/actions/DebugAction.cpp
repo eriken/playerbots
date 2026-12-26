@@ -3200,6 +3200,51 @@ bool DebugAction::HandlePosition(Event& event, Player* requester, const std::str
         return true;
     }
 
+    // Whether nothing stands between two places on the bot's map, at the height of knees, chest and head.
+    if (param.substr(0, 6) == "sight ")
+    {
+        float a[3], b[3];
+        if (sscanf(param.c_str() + 6, "%f %f %f|%f %f %f", &a[0], &a[1], &a[2], &b[0], &b[1], &b[2]) != 6)
+        {
+            ai->TellPlayer(requester, "Usage: position sight <x y z>|<x y z>, on the bot's map");
+            return false;
+        }
+
+        WorldPosition const from(bot->GetMapId(), a[0], a[1], a[2]), to(bot->GetMapId(), b[0], b[1], b[2]);
+        std::string answer = "sight:";
+        for (float height : { 0.5f, 1.2f, 2.0f })
+            answer += from.IsInLineOfSight(to, height) ? " free" : " blocked";
+        ai->TellPlayer(requester, answer);
+        return true;
+    }
+
+    // The floors one can stand on around a place, 24 yards each way: to <LogsDir>/floors.csv, x,y,z from the top down.
+    if (param.substr(0, 7) == "floors ")
+    {
+        PositionTarget center = ParseLocation(param.substr(7), bot);
+        if (!center.valid || center.mapId != bot->GetMapId())
+        {
+            ai->TellPlayer(requester, "Usage: position floors <map x y z>, on the bot's map");
+            return true;
+        }
+
+        std::ofstream file(sConfig.GetStringDefault("LogsDir") + "/floors.csv", std::ios::trunc);
+        uint32 count = 0;
+        for (float x = center.x - 24.0f; x <= center.x + 24.0f; x += 2.0f)
+            for (float y = center.y - 24.0f; y <= center.y + 24.0f; y += 2.0f)
+                for (float z = center.z + 20.0f; z > center.z - 20.0f;)
+                {
+                    const float floor = bot->GetMap()->GetHeight(x, y, z);
+                    if (floor <= INVALID_HEIGHT || floor > z + 3.0f)
+                        break;
+                    file << x << "," << y << "," << floor << "\n";
+                    ++count;
+                    z = std::min(z, floor) - 3.0f;
+                }
+        ai->TellPlayer(requester, std::to_string(count) + " floors written to floors.csv");
+        return true;
+    }
+
     if (param.substr(0, 4) == "path")
     {
         std::string pathParam = param.size() > 4 ? param.substr(4) : "";

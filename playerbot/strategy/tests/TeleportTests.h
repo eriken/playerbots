@@ -43,7 +43,7 @@ namespace ai
         std::string GetName() const override { return "kill spawn"; }
     };
 
-    // Moves the test's spawned bot to a named location ("move spawn <name>"). Routed through
+    // Moves the test's spawned bot to a named location ("move spawn <name>", "move spawn all <name>" for each of them). Routed through
     // RunOnOwningThread so a cross-map move never touches another map from our own thread.
     class CommandMoveSpawn : public TestCommand
     {

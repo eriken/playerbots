@@ -185,8 +185,15 @@ TestResult CommandKillSpawn::Execute(const std::string& params, Player* bot, Pla
     return TestResult::PASS;
 }
 
-TestResult CommandMoveSpawn::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
+TestResult CommandMoveSpawn::Execute(const std::string& allParams, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
+    const bool all = allParams.compare(0, 4, "all ") == 0;
+    const std::string params = all ? allParams.substr(4) : allParams;
+    if (all)
+        for (ObjectGuid const& guid : ctx.spawnedBots)
+            if (!sObjectMgr.GetPlayer(guid))
+                return TestResult::PENDING;
+
     Player* target = GetSpawnedBot(ctx);
     if (!target)
         return TestResult::PENDING; // still logging in
@@ -206,10 +213,12 @@ TestResult CommandMoveSpawn::Execute(const std::string& params, Player* bot, Pla
     // Route through RunOnOwningThread: it runs inline when the spawned bot is already on our map,
     // and queues to the world messager otherwise - so a cross-map move never touches another map
     // from this thread.
-    ai->RunOnOwningThread(target, [mapId, x, y, z](Player* p)
-    {
-        PlayerbotAI::TeleportSafe(p, mapId, x, y, z, p->GetOrientation());
-    });
+    for (ObjectGuid const& guid : all ? ctx.spawnedBots : std::vector<ObjectGuid>{ target->GetObjectGuid() })
+        if (Player* spawned = sObjectMgr.GetPlayer(guid))
+            ai->RunOnOwningThread(spawned, [mapId, x, y, z](Player* p)
+            {
+                PlayerbotAI::TeleportSafe(p, mapId, x, y, z, p->GetOrientation());
+            });
 
     // Log the state right after the call: RunOnOwningThread runs inline when the bot shares our map,
     // so this reflects the teleport having been issued (beingTeleported=1) or silently refused.
