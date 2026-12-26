@@ -1207,10 +1207,26 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
-    // Without a soul shard it is the imp.
-    RegisterTest("warlock_without_shard_takes_imp", {
+    // Back from the dead at half its mana, a warlock gets its demon back before it goes on.
+    RegisterTest("warlock_summons_after_resurrection", {
+        gmInvisible,
+        "monitor demon out 1860 => pass \"The voidwalker is out after <time elapsed>\"",
+        "monitor time > 150 => fail \"The warlock has no demon, it is at <current position>\"",
+        "require bot is level=20 class=warlock race=orc",
+        "nc -bg",
+        "learn 697", "give 6265 3", "give 4541 20", "give 1179 20",
+        "teleport 1;-600;-2550;92;0",
+        "release pet keep spells",
+        "ghost 1;-600;-2570;92;0",
+        "observe",
+        gmVisible
+    });
+
+    // Without a soul shard it has a demon all the same: the item cheat pays for the voidwalker, and the imp costs none.
+    RegisterTest("warlock_without_shard_has_demon", {
         needAlive,
         "monitor demon out 416 => pass \"The imp is out after <time elapsed>\"",
+        "monitor demon out 1860 => pass \"The voidwalker is out after <time elapsed>\"",
         "monitor time > 180 => fail \"The warlock has no demon\"",
         "require bot is level=20 class=warlock race=orc",
         "nc -bg,-travel,-rpg,-grind,-wander",

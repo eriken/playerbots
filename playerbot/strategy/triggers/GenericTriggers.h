@@ -633,7 +633,7 @@ namespace ai
 	class NoPetTrigger : public Trigger
 	{
 	public:
-		NoPetTrigger(PlayerbotAI* ai) : Trigger(ai, "no pet", 30) {}
+		NoPetTrigger(PlayerbotAI* ai) : Trigger(ai, "no pet", 2) {} // 30 until 2026-12-26: a warlock back from the dead was off without its demon
 
 		virtual bool IsActive() override
         {

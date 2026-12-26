@@ -5811,6 +5811,9 @@ bool DebugAction::HandleWhy(Event& event, Player* requester, const std::string& 
         hp << (int)((float)target->GetHealth() / target->GetMaxHealth() * 100) << "%";
     else
         hp << "-";
+    if (bot->GetMaxPower(POWER_MANA))
+        hp << " mana=" << bot->GetPower(POWER_MANA) * 100 / bot->GetMaxPower(POWER_MANA) << "%";
+    hp << " pet=" << (bot->GetPet() ? bot->GetPet()->GetName() + std::string(" (") + bot->GetPet()->GetCreatureInfo()->Name + ")" : "none");
     ai->TellPlayerNoFacing(requester, hp.str());
 
     std::ostringstream combat;
