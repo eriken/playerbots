@@ -965,6 +965,14 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
     if (params.find("xp") != std::string::npos)
         spawned->SetNoXP(false);
 
+    // "hp=<n>": n times the health, for a fight that lasts.
+    if (size_t hpPos = params.find("hp="); hpPos != std::string::npos)
+        if (const uint32 times = (uint32)atoi(params.c_str() + hpPos + 3))
+        {
+            spawned->SetMaxHealth(spawned->GetMaxHealth() * times);
+            spawned->SetHealth(spawned->GetMaxHealth());
+        }
+
     if (leashRange > 0.0f)
     {
         float const sx = spawned->GetPositionX();

@@ -180,7 +180,8 @@ bool SoloPullAction::Execute(Event& event)
     // Wait for it: going to meet it would lead back to its friends.
     if (!coming && !target->IsInCombat())
         return end("gave up on the bot", false);
-    if (distance < 8.0f || ai->IsRanged(bot))
+    // Elemental shamans go on with Lightning Bolt while it comes.
+    if (distance < 8.0f || ai->IsRanged(bot) || ai->HasStrategy("elemental", BotState::BOT_STATE_COMBAT))
         return end("pulled", true);
 
     if (distance < pull.closest - 1.0f)

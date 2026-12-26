@@ -36,6 +36,9 @@ namespace ai
         uint32 waitTime;                        
         uint32 undergroundCount;
         uint32 foughtAt = 0;           // ms, when "totem" last saw the bot in combat
+        bool frostShockSeen = false;   // Whether "frost shock without" has seen the one that is on the victim
+        uint32 meleeSince = 0;         // ms, since when "fights close" has seen the bot swing at a mob in reach
+        uint32 reachSince = 0;         // ms, since when "bolts" has seen the victim in reach of the weapon
         uint32 notSwimmingSince = 0;   // ms, since when the bot has been in deep water without swimming
 
         // Consecutive ticks the "can not reach nodes" monitor saw no pathable node. Right after

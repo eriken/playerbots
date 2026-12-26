@@ -407,6 +407,73 @@ bool MonitorCombatDeadMobs::IsConditionMet(const std::string& monitorStr, Player
 
 }
 
+bool MonitorCombatFightsClose::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    std::string valueName, op, valueStr, message;
+    uint32 seconds = 0;
+    if (TryParseComparisonValue(monitorStr, valueName, op, valueStr, message, GetName()) != TestResult::PASS ||
+        TryParseUInt32Strict(valueStr, seconds, message, GetName()) != TestResult::PASS)
+        return false;
+
+    Unit* victim = bot->GetVictim();
+    const uint32 now = WorldTimer::getMSTime();
+    if (!victim || !victim->IsAlive() || !bot->hasUnitState(UNIT_STAT_MELEE_ATTACKING) || !bot->CanReachWithMeleeAttack(victim))
+    {
+        ctx.meleeSince = 0;
+        return false;
+    }
+
+    if (!ctx.meleeSince)
+        ctx.meleeSince = now;
+    return WorldTimer::getMSTimeDiff(ctx.meleeSince, now) > seconds * IN_MILLISECONDS;
+}
+
+bool MonitorCombatBolts::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    const uint32 now = WorldTimer::getMSTime();
+    Unit* victim = bot->GetVictim();
+    if (!victim || !victim->IsAlive() || !bot->CanReachWithMeleeAttack(victim))
+        ctx.reachSince = 0;
+    else if (!ctx.reachSince)
+        ctx.reachSince = now;
+
+    Spell* spell = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    Unit* target = spell && spell->GetCastTime() ? spell->m_targets.getUnitTarget() : nullptr;
+    if (!target || !bot->CanAttack(target))
+        return false;
+
+    if (monitorStr.find("far") != std::string::npos)
+        return bot->GetDistance(target) > 8.0f;
+
+    // The mob may walk in during the cast: only one that began with it there counts.
+    return target == victim && ctx.reachSince && WorldTimer::getMSTimeDiff(ctx.reachSince, now) > uint32(spell->GetCastTime()) + 500;
+}
+
+bool MonitorCombatFrostShock::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    PlayerbotAI* ai = bot->GetPlayerbotAI();
+    Unit* victim = bot->GetVictim();
+    if (!ai || !victim || !ai->HasMyAura("frost shock", victim))
+    {
+        ctx.frostShockSeen = false;
+        return false;
+    }
+
+    // Only as it lands: Flame Shock may run out before the slow does.
+    const bool with = monitorStr.find("without") == std::string::npos, flame = ai->HasMyAura("flame shock", victim);
+    if (with)
+        return flame;
+    const bool fresh = !ctx.frostShockSeen;
+    ctx.frostShockSeen = true;
+    return fresh && !flame;
+}
+
+bool MonitorCombatWeaponImbued::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    Item* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+    return weapon && weapon->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT);
+}
+
 bool MonitorSpawnedMobDead::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     return std::any_of(ctx.spawnedMobs.begin(), ctx.spawnedMobs.end(), [bot](ObjectGuid guid)

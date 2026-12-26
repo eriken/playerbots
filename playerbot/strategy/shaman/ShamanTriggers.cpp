@@ -41,6 +41,33 @@ bool FlameShockTrigger::IsActive()
     return SpellTrigger::IsActive() && !ai->HasAnyAuraOf(GetTarget(), "flame shock", NULL) && !HasMaxDebuffs();
 }
 
+bool LightningShieldTrigger::IsActive()
+{
+    // Its charges go fast in a fight, and heals and shocks come first.
+    return AI_VALUE2(uint8, "mana", "self target") >= sPlayerbotAIConfig.mediumMana && BuffTrigger::IsActive();
+}
+
+bool ShockWhileFlameShockBurnsTrigger::IsActive()
+{
+    Unit* target = GetTarget();
+    if (!target || !target->IsAlive())
+        return false;
+
+    return ai->HasMyAura("flame shock", target) || !AI_VALUE2(uint32, "spell id", "flame shock") || target->IsImmuneToDamage(SPELL_SCHOOL_MASK_FIRE);
+}
+
+bool EnemyFarOffForBoltTrigger::IsActive()
+{
+    Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
+    if (!target || !target->IsAlive() || (target->GetVictim() && target->GetVictim() != bot))
+        return false;
+
+    // Also from beyond its range: the bot then goes only as near as that. Once it runs for melee it can't cast. Without the mana
+    // it would stay there.
+    const SpellEntry* bolt = sServerFacade.LookupSpellInfo(AI_VALUE2(uint32, "spell id", "lightning bolt"));
+    return bolt && bot->GetPower(POWER_MANA) >= bolt->manaCost && bot->GetDistance(target, true, DIST_CALC_COMBAT_REACH) > 8.0f;
+}
+
 bool WaterWalkingTrigger::IsActive()
 {
     return bot->HasItemCount(ItemUsageValue::FISH_OIL, 1) && !bot->IsMounted() && !bot->IsTaxiFlying() && !bot->GetTransport() &&

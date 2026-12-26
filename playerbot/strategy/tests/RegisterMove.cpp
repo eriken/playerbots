@@ -172,6 +172,62 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // Elemental and restoration shamans fight as an enhancement shaman does, up close: they stood before the mob between bolts,
+    // and with their mana gone did nothing at all (2026-12-26). Lightning Bolt is for a mob that is far off.
+    for (auto const& [spec, place] : std::vector<std::pair<std::string, std::string>>{ { "elemental", "172;-4700;19" }, { "restoration", "-600;-2550;92" } })
+    {
+        const std::string strategies = spec == "restoration" ? "co +restoration,+elemental" : "co +elemental"; // Healers on their own fight as elemental
+        auto fight = [&, spec = spec, place = place](std::vector<std::string> steps, std::vector<std::string> const& after, std::string const& dist = "30")
+        {
+            steps.insert(steps.end(), { "require bot is level=20 class=shaman race=orc role=" + std::string(spec == "restoration" ? "healer" : "dps"),
+                "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,+" + spec, strategies, "teleport 1;" + place + ";0", "wait 3" });
+            steps.insert(steps.end(), { "spawn mob 3099 dist=" + dist + " level=18 hp=5", "nc +grind" });
+            steps.insert(steps.end(), after.begin(), after.end());
+            steps.push_back("observe");
+            return steps;
+        };
+
+        RegisterTest("fight_shaman_close_" + spec, fight({ needAlive,
+            "monitor bolts close => fail \"A bolt at a mob in reach, after <time elapsed>\"",
+            "monitor fights close > 8 => pass \"The shaman swings its weapon, after <time elapsed>\"",
+            "monitor time > 120 => fail \"The shaman does not swing its weapon\"" }, {}));
+        RegisterTest("fight_shaman_shocks_" + spec, fight({ needAlive,
+            "monitor frost shock without flame shock => fail \"Frost Shock without Flame Shock on the mob, after <time elapsed>\"",
+            "monitor frost shock with flame shock => pass \"Flame Shock, then Frost Shock, after <time elapsed>\"",
+            "monitor time > 150 => fail \"Not both shocks\"" }, {}));
+        RegisterTest("fight_shaman_no_mana_" + spec, fight({ needAlive,
+            "monitor fights close > 8 => pass \"The shaman swings its weapon, after <time elapsed>\"",
+            "monitor time > 120 => fail \"The shaman does not swing its weapon\"" }, { "wait 12", "set mana 0" }));
+        RegisterTest("fight_shaman_bolts_far_" + spec, fight({ needAlive,
+            "monitor bolts far => pass \"A bolt at the mob from afar, after <time elapsed>\"",
+            "monitor time > 120 => fail \"No bolt at the mob from afar\"" }, {}, "40"));
+    }
+
+    // Rockbiter is all a shaman has below level 10, and those that fight as elemental never got to it.
+    RegisterTest("shaman_imbues_weapon_at_5", {
+        needAlive,
+        "monitor weapon imbued => pass \"The weapon is imbued after <time elapsed>\"",
+        "monitor time > 60 => fail \"The weapon has no imbue\"",
+        "require bot is level=5 class=shaman race=orc",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind",
+        "learn 8017",
+        "teleport 1;172;-4700;19;0",
+        "observe"
+    });
+
+    // The healer kept no Lightning Shield. At 20 it is the second or third rank.
+    RegisterTest("shaman_healer_keeps_lightning_shield", {
+        needAlive,
+        "monitor has aura 905 => pass \"Lightning Shield is up after <time elapsed>\"",
+        "monitor has aura 325 => pass \"Lightning Shield is up after <time elapsed>\"",
+        "monitor has aura 324 => pass \"Lightning Shield is up after <time elapsed>\"",
+        "monitor time > 60 => fail \"No Lightning Shield\"",
+        "require bot is level=20 class=shaman race=orc role=healer",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,+restoration",
+        "teleport 1;172;-4700;19;0",
+        "observe"
+    });
+
     // From Ratchet the boat goes to Booty Bay, and the way on to Westfall is through Stranglethorn: Riho died there four times in a
     // night (2026-12-24). For a bot of 45 there is nothing to it, and the Crossroads are near.
     RegisterTest("travel_way_through_jungle_too_dangerous", {

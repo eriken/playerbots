@@ -16,14 +16,17 @@ public:
         creators["lesser healing wave on party"] = &lesser_healing_wave_on_party;
         creators["earth shock"] = &earth_shock;
         creators["wind shear"] = &wind_shear;
+        creators["frost shock on target"] = &frost_shock_on_target;
     }
 
 private:
     ACTION_NODE_A(wind_shear, "wind shear", "earth shock");
 
+    ACTION_NODE_A(frost_shock_on_target, "frost shock on target", "earth shock");
+
     ACTION_NODE_A(earth_shock, "earth shock", "flame shock");
 
-    ACTION_NODE_A(flametongue_weapon, "flametongue weapon", "frostbrand weapon");
+    ACTION_NODE_A(flametongue_weapon, "flametongue weapon", "rockbiter weapon");
 
     ACTION_NODE_A(frostbrand_weapon, "frostbrand weapon", "rockbiter weapon");
 
@@ -400,11 +403,19 @@ void ShamanTotemsRaidStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& tr
 void ShamanBuffStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 {
     BuffStrategy::InitCombatTriggers(triggers);
+
+    triggers.push_back(new TriggerNode(
+        "lightning shield",
+        NextAction::array(0, new NextAction("lightning shield", ACTION_NORMAL), NULL)));
 }
 
 void ShamanBuffStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
 {
     BuffStrategy::InitNonCombatTriggers(triggers);
+
+    triggers.push_back(new TriggerNode(
+        "lightning shield",
+        NextAction::array(0, new NextAction("lightning shield", ACTION_NORMAL), NULL)));
 
     triggers.push_back(new TriggerNode(
         "water breathing",

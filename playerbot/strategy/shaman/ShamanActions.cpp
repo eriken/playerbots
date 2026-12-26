@@ -3,3 +3,25 @@
 #include "ShamanActions.h"
 
 using namespace ai;
+
+bool CastLightningBoltFromAfarAction::HasToStop()
+{
+    Unit* target = GetTarget();
+    return target && sServerFacade.isMoving(bot) && !bot->IsFalling() && GetSpellID() && bot->IsSpellReady(GetSpellID()) &&
+        bot->GetDistance(target, true, DIST_CALC_COMBAT_REACH) < range - sPlayerbotAIConfig.contactDistance && bot->IsWithinLOSInMap(target, true);
+}
+
+bool CastLightningBoltFromAfarAction::isPossible()
+{
+    return HasToStop() || CastLightningBoltAction::isPossible();
+}
+
+bool CastLightningBoltFromAfarAction::Execute(Event& event)
+{
+    if (!HasToStop())
+        return CastLightningBoltAction::Execute(event);
+
+    ai->StopMoving();
+    SetDuration(100);
+    return true;
+}

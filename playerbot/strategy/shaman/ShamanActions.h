@@ -82,6 +82,12 @@ namespace ai
     {
     public:
         CastRockbiterWeaponAction(PlayerbotAI* ai) : CastEnchantItemAction(ai, "rockbiter weapon") {}
+        // The others have Flametongue Weapon once they learned it, also when the mana for it is short just now.
+        virtual bool isUseful() override
+        {
+            return CastEnchantItemAction::isUseful() &&
+                (ai->HasStrategy("enhancement", ai->GetState()) || !AI_VALUE2(uint32, "spell id", "flametongue weapon"));
+        }
     };
 
     class CastFlametongueWeaponAction : public CastEnchantItemAction 
@@ -433,6 +439,14 @@ namespace ai
         CastFrostShockAction(PlayerbotAI* ai) : CastSnareSpellAction(ai, "frost shock") {}
     };
 
+    // Frost Shock for its damage; the one above is for whoever runs.
+    class CastFrostShockOnTargetAction : public CastSpellAction
+    {
+    public:
+        CastFrostShockOnTargetAction(PlayerbotAI* ai) : CastSpellAction(ai, "frost shock") {}
+        virtual std::string getName() override { return "frost shock on target"; }
+    };
+
     class CastChainLightningAction : public CastSpellAction
     {
     public:
@@ -443,6 +457,20 @@ namespace ai
     {
     public:
         CastLightningBoltAction(PlayerbotAI* ai) : CastSpellAction(ai, "lightning bolt") {}
+    };
+
+    // At an enemy that is still far off. On its way there the bot stops as soon as it is in range: running it can't cast, and
+    // "reach melee" would take it all the way.
+    class CastLightningBoltFromAfarAction : public CastLightningBoltAction
+    {
+    public:
+        CastLightningBoltFromAfarAction(PlayerbotAI* ai) : CastLightningBoltAction(ai) {}
+        virtual std::string getName() override { return "lightning bolt from afar"; }
+        virtual bool isPossible() override;
+        virtual bool Execute(Event& event) override;
+
+    private:
+        bool HasToStop();
     };
 
     class CastThunderstormAction : public CastMeleeSpellAction

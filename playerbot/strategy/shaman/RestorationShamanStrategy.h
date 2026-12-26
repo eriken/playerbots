@@ -7,7 +7,7 @@ namespace ai
     {
     public:
         RestorationShamanPlaceholderStrategy(PlayerbotAI* ai) : SpecPlaceholderStrategy(ai) {}
-        int GetType() override { return STRATEGY_TYPE_HEAL | STRATEGY_TYPE_RANGED; }
+        int GetType() override { return STRATEGY_TYPE_HEAL | STRATEGY_TYPE_MELEE; }
         std::string getName() override { return "restoration"; }
     };
 
@@ -15,6 +15,9 @@ namespace ai
     {
     public:
         RestorationShamanStrategy(PlayerbotAI* ai);
+#ifdef MANGOSBOT_ZERO
+        NextAction** GetDefaultCombatActions() override { return NextAction::array(0, new NextAction("melee", ACTION_IDLE), NULL); }
+#endif
 
     protected:
         virtual void InitCombatTriggers(std::list<TriggerNode*>& triggers) override;

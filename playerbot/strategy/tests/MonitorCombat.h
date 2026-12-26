@@ -84,6 +84,39 @@ namespace ai
         std::string GetName() const override { return "dead mobs"; }
     };
 
+    // "fights close > <seconds>": in reach of its victim with auto attack on, that long on end.
+    class MonitorCombatFightsClose : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "fights close"; }
+    };
+
+    // "bolts close", "bolts far": the bot casts a spell with a cast time, begun at an enemy it could hit with its weapon, or at one more than
+    // 8 yards away.
+    class MonitorCombatBolts : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "bolts"; }
+    };
+
+    // "frost shock with flame shock", "frost shock without flame shock": the bot's Frost Shock is on its victim.
+    class MonitorCombatFrostShock : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "frost shock"; }
+    };
+
+    // "weapon imbued": the weapon in its main hand has a temporary enchantment.
+    class MonitorCombatWeaponImbued : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "weapon imbued"; }
+    };
+
     // "spawned mob dead": the bot has killed one of the creatures the test spawned.
     class MonitorSpawnedMobDead : public TestMonitor
     {

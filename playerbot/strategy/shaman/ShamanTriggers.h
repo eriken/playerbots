@@ -338,6 +338,7 @@ namespace ai
     {
     public:
         LightningShieldTrigger(PlayerbotAI* ai) : BuffTrigger(ai, "lightning shield") {}
+        virtual bool IsActive() override;
     };
 
     class PurgeTrigger : public TargetAuraDispelTrigger
@@ -493,6 +494,22 @@ namespace ai
     {
     public:
         FlameShockTrigger(PlayerbotAI* ai) : DebuffTrigger(ai, "flame shock") {}
+        virtual bool IsActive() override;
+    };
+
+    // The shock between two Flame Shocks: while its burn lasts, or where there is none to be had.
+    class ShockWhileFlameShockBurnsTrigger : public DebuffTrigger
+    {
+    public:
+        ShockWhileFlameShockBurnsTrigger(PlayerbotAI* ai) : DebuffTrigger(ai, "flame shock") {}
+        virtual bool IsActive() override;
+    };
+
+    // The enemy is out of reach and comes for the bot, or has nobody yet, or runs: time for a spell with a cast time.
+    class EnemyFarOffForBoltTrigger : public Trigger
+    {
+    public:
+        EnemyFarOffForBoltTrigger(PlayerbotAI* ai) : Trigger(ai, "enemy far off for bolt") {}
         virtual bool IsActive() override;
     };
 

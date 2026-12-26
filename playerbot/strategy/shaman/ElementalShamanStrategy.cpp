@@ -10,7 +10,6 @@ class ElementalShamanStrategyActionNodeFactory : public NamedObjectFactory<Actio
 public:
     ElementalShamanStrategyActionNodeFactory()
     {
-        creators["flametongue weapon"] = &flametongue_weapon;
         creators["totem of wrath"] = &totem_of_wrath;
         creators["searing totem"] = &searing_totem;
         creators["strength of earth totem"] = &strength_of_earth_totem;
@@ -19,8 +18,6 @@ public:
     }
 
 private:
-    ACTION_NODE_A(flametongue_weapon, "flametongue weapon", "windfury weapon");
-
     ACTION_NODE_A(totem_of_wrath, "totem of wrath", "searing totem");
 
     ACTION_NODE_A(searing_totem, "searing totem", "flametongue totem");
@@ -42,16 +39,26 @@ ElementalShamanStrategy::ElementalShamanStrategy(PlayerbotAI* ai)
 
 NextAction** ElementalShamanStrategy::GetDefaultCombatActions()
 {
-    return NextAction::array(0, new NextAction("lightning bolt", ACTION_IDLE), NULL);
+    // Up close it fights with its weapon and its shocks, as an enhancement shaman does.
+    return NextAction::array(0, new NextAction("melee", ACTION_IDLE), NULL);
 }
 
 void ElementalShamanStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 {
     ShamanStrategy::InitCombatTriggers(triggers);
 
+    // Before "reach melee": it stays where it is while the mob comes.
     triggers.push_back(new TriggerNode(
-        "shock",
-        NextAction::array(0, new NextAction("earth shock", ACTION_NORMAL), NULL)));
+        "enemy far off for bolt",
+        NextAction::array(0, new NextAction("lightning bolt from afar", ACTION_MOVE + 1), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "flame shock",
+        NextAction::array(0, new NextAction("flame shock", ACTION_NORMAL + 1), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "shock while flame shock burns",
+        NextAction::array(0, new NextAction("frost shock on target", ACTION_NORMAL), NULL)));
 }
 
 void ElementalShamanStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
@@ -374,9 +381,6 @@ void ElementalShamanBuffStrategy::InitNonCombatTriggers(std::list<TriggerNode*>&
 {
     ShamanBuffStrategy::InitNonCombatTriggers(triggers);
 
-    triggers.push_back(new TriggerNode(
-        "lightning shield",
-        NextAction::array(0, new NextAction("lightning shield", ACTION_NORMAL), NULL)));
 }
 
 void ElementalShamanBuffPveStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)

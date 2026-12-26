@@ -271,6 +271,8 @@ namespace ai
                 creators["party member cleanse spirit disease"] = [](PlayerbotAI* ai) { return new PartyMemberCleanseSpiritDiseaseTrigger(ai); };
                 creators["shock"] = [](PlayerbotAI* ai) { return new ShockTrigger(ai); };
                 creators["flame shock"] = [](PlayerbotAI* ai) { return new FlameShockTrigger(ai); };
+                creators["shock while flame shock burns"] = [](PlayerbotAI* ai) { return new ShockWhileFlameShockBurnsTrigger(ai); };
+                creators["enemy far off for bolt"] = [](PlayerbotAI* ai) { return new EnemyFarOffForBoltTrigger(ai); };
                 creators["frost shock snare"] = [](PlayerbotAI* ai) { return new FrostShockSnareTrigger(ai); };
                 creators["heroism"] = [](PlayerbotAI* ai) { return new HeroismTrigger(ai); };
                 creators["bloodlust"] = [](PlayerbotAI* ai) { return new BloodlustTrigger(ai); };
@@ -357,8 +359,10 @@ namespace ai
                 creators["cleanse spirit curse on party"] = [](PlayerbotAI* ai) { return new CastCleanseSpiritCurseOnPartyAction(ai); };
                 creators["flame shock"] = [](PlayerbotAI* ai) { return new CastFlameShockAction(ai); };
                 creators["earth shock"] = [](PlayerbotAI* ai) { return new CastEarthShockAction(ai); };
+                creators["frost shock on target"] = [](PlayerbotAI* ai) { return new CastFrostShockOnTargetAction(ai); };
                 creators["frost shock"] = [](PlayerbotAI* ai) { return new CastFrostShockAction(ai); };
                 creators["chain lightning"] = [](PlayerbotAI* ai) { return new CastChainLightningAction(ai); };
+                creators["lightning bolt from afar"] = [](PlayerbotAI* ai) { return new CastLightningBoltFromAfarAction(ai); };
                 creators["lightning bolt"] = [](PlayerbotAI* ai) { return new CastLightningBoltAction(ai); };
                 creators["thunderstorm"] = [](PlayerbotAI* ai) { return new CastThunderstormAction(ai); };
                 creators["heroism"] = [](PlayerbotAI* ai) { return new CastHeroismAction(ai); };
