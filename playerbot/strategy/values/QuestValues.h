@@ -113,6 +113,20 @@ namespace ai
         virtual bool Calculate() override;
     };
 
+    // A rogue whose class quest wants a chest it can't open yet: of nine of the Horde none had more than 3 of the 70 it takes
+    // (2026-12-26). Once it has begun, it goes on until it has enough for every such chest.
+    class NeedsLockPracticeValue : public BoolCalculatedValue
+    {
+    public:
+        NeedsLockPracticeValue(PlayerbotAI* ai) : BoolCalculatedValue(ai, "needs lock practice", 10) {}
+        virtual bool Calculate() override;
+        static WorldPosition Boxes(Player* bot); // The nearest practice boxes on its continent
+
+    private:
+        static constexpr uint32 ENOUGH = 75;
+        bool practising = false;
+    };
+
     //Whether a class quest in the log has something left to do or can be handed in: such quests come before errands.
     class HasClassQuestWorkValue : public BoolCalculatedValue
     {
@@ -266,6 +280,15 @@ namespace ai
         static bool CanWinOver(Player* bot, uint32 creatureEntry);
         static Creature* ToWinOver(Player* bot); // Near by, and there is something left to do with it
 
+        // What only a pocket holds: creature -> quest -> objective. No rogue ever got the Foreman's tower key, nor what Destiny
+        // Calls wants (2026-12-26).
+        static const std::map<uint32, std::map<uint32, uint32>>& PocketQuests();
+        static bool IsPocketToPick(Player* bot, uint32 creatureEntry);
+        static Creature* PocketToPick(Player* bot); // Near by
+        static bool IsSneakingUp(Player* bot); // On the last yards to one, or waiting for him to come back
+
+        // The lockpicking skill this object takes, if the bot has less, else 0.
+        static uint32 LockAbove(Player* bot, uint32 objectEntry);
         // The priests' Garments quests: the quest for which this wounded guard still wants its Lesser Heal and Fortitude.
         static uint32 NeededGarmentsQuest(Player* bot, uint32 creatureEntry);
         virtual bool Calculate() override;
@@ -280,13 +303,6 @@ namespace ai
             Item* item = nullptr;
             Unit* unit = nullptr;
             GameObject* gameObject = nullptr;
-        // What only a pocket holds: creature -> quest -> objective. No rogue ever got the Foreman's tower key, nor what Destiny
-        // Calls wants (2026-12-26).
-        static const std::map<uint32, std::map<uint32, uint32>>& PocketQuests();
-        static bool IsPocketToPick(Player* bot, uint32 creatureEntry);
-        static Creature* PocketToPick(Player* bot); // Near by
-        static bool IsSneakingUp(Player* bot); // On the last yards to one, or waiting for him to come back
-
             bool tooFar = false; // The object is near, but the bot has to walk up to it before the item reaches it.
         };
 

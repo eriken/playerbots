@@ -159,6 +159,14 @@ namespace ai
         std::string GetName() const override { return "spawned mob looted"; }
     };
 
+    // "skill <id> > <value>"
+    class MonitorSkill : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "skill"; }
+    };
+
     // "spawned mob dead": the bot has killed one of the creatures the test spawned.
     class MonitorSpawnedMobDead : public TestMonitor
     {

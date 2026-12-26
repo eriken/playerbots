@@ -129,6 +129,16 @@ void TravelStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
         "val::not::travel target active",
         NextAction::array(0, new NextAction("reset travel target", 6.0f), NULL)));
 
+    // Right before class quests, whose chest waits for the skill.
+    triggers.push_back(new TriggerNode(
+        "val::needs lock practice",
+        NextAction::array(0, new NextAction("practise locks", 6.882f), NULL)));
+
+    // Before all else on the last yards to one.
+    triggers.push_back(new TriggerNode(
+        "pocket to pick",
+        NextAction::array(0, new NextAction("pick pocket", 9.0f), NULL)));
+
     triggers.push_back(new TriggerNode(
         "quest taker to win over",
         NextAction::array(0, new NextAction("win over quest taker", 9.0f), NULL)));
@@ -142,11 +152,6 @@ void TravelStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("reset travel target", 6.99f), NULL)));
 
     triggers.push_back(new TriggerNode(
-    // Before all else on the last yards to one.
-    triggers.push_back(new TriggerNode(
-        "pocket to pick",
-        NextAction::array(0, new NextAction("pick pocket", 9.0f), NULL)));
-
         "val::travel target ready",
         NextAction::array(0, new NextAction("check mount state", 1), new NextAction("move to travel target", 1), NULL)));
 

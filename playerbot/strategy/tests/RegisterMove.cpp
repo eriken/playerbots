@@ -1528,11 +1528,27 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Without the skill for the lock its class quest leads to, a rogue goes to practise.
+    RegisterTest("rogue_practises_locks", {
+        needAlive,
+        "monitor skill 633 > 25 => pass \"The rogue can pick better locks after <time elapsed>\"",
+        "monitor time > 700 => fail \"The rogue has not practised, it is at <current position>\"",
+        "require bot is level=20 class=rogue race=orc",
+        "nc -bg",
+        "take ranged",
+        "money 0",
+        "learn 1804",
+        "set skill 633 1",
+        "accept quest 2381",
+        "teleport 1;-1210;-3840;5;0",
+        "observe"
+    });
+
     // The chest at the top of Klaven's Tower takes a lockpicking skill of 70.
     RegisterTest("quest_klavens_tower_2359", {
         needAlive,
         "monitor quest complete 2359 => pass \"The rogue has the journal after <time elapsed>\"",
-        "monitor time > 400 => fail \"The rogue did not get the journal, it is at <current position>\"",
+        "monitor time > 700 => fail \"The rogue did not get the journal, it is at <current position>\"", // It wants the key of the one drone too
         "require bot is level=30 class=rogue race=human",
         "nc -bg",
         "set skill 633 150",

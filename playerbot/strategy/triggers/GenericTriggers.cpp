@@ -39,12 +39,12 @@ bool NeedsMealTrigger::IsActive()
     return AI_VALUE2(bool, "has mana", "self target") && AI_VALUE2(uint8, "mana", "self target") < DRINK_BELOW_MANA;
 }
 
-bool QuestTakerToWinOverTrigger::IsActive()
 bool PocketToPickTrigger::IsActive()
 {
     return bot->getClass() == CLASS_ROGUE && NeedQuestObjectiveValue::IsSneakingUp(bot);
 }
 
+bool QuestTakerToWinOverTrigger::IsActive()
 {
     return bot->getClass() == CLASS_ROGUE && NeedQuestObjectiveValue::ToWinOver(bot);
 }

@@ -533,6 +533,12 @@ bool MonitorSpawnedMobLooted::IsConditionMet(const std::string& monitorStr, Play
     });
 }
 
+bool MonitorSkill::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    uint32 skill = 0, value = 0;
+    return sscanf(monitorStr.c_str(), " %u > %u", &skill, &value) == 2 && bot->GetSkillValue(skill) > value;
+}
+
 bool MonitorSpawnedMobDead::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     return std::any_of(ctx.spawnedMobs.begin(), ctx.spawnedMobs.end(), [bot](ObjectGuid guid)

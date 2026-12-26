@@ -449,12 +449,8 @@ bool QuestObjectiveTravelDestination::IsActive(Player* bot, const PlayerTravelIn
 
     // A lock it can't pick yet.
     if (GetEntry() < 0)
-        if (GameObjectInfo const* object = sObjectMgr.GetGameObjectInfo(-GetEntry()))
-            if (LockEntry const* lock = sLockStore.LookupEntry(object->GetLockId()))
-                for (uint32 i = 0; i < 8; ++i)
-                    if (lock->Type[i] == LOCK_KEY_SKILL && SkillByLockType(LockType(lock->Index[i])) == SKILL_LOCKPICKING &&
-                        bot->GetSkillValue(SKILL_LOCKPICKING) < lock->Skill[i])
-                        return false;
+        if (NeedQuestObjectiveValue::LockAbove(bot, -GetEntry()))
+            return false;
 
     WorldPosition botPos(bot);
 

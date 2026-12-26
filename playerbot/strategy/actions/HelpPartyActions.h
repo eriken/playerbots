@@ -3,6 +3,15 @@
 
 namespace ai
 {
+    // To the boxes where rogues practise picking locks.
+    class PractiseLocksAction : public Action
+    {
+    public:
+        PractiseLocksAction(PlayerbotAI* ai) : Action(ai, "practise locks") {}
+        virtual bool Execute(Event& event) override;
+        virtual bool isUseful() override;
+    };
+
     // For a quest: unseen, from behind.
     class PickPocketAction : public MovementAction
     {

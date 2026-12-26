@@ -3651,6 +3651,7 @@ void TravelNodeMap::generateAll()
         hasToSave = true;
     }
 
+    addEntrances();
     addDruidFlights();
 
     sLog.outString("-Calculating coverage"); //This prevents crashes when bots from multiple maps try to calculate this on the fly.
@@ -3894,6 +3895,79 @@ void TravelNodeMap::repathWalkLinks()
     hasToSave = true;
     sLog.outString(">> Worked out %u travel node paths again (%llu -> %llu yards); %u found no path and kept theirs.",
         redone.load(), (unsigned long long)oldLength.load(), (unsigned long long)newLength.load(), kept.load());
+}
+
+void TravelNodeMap::addEntrances()
+{
+    // A search over a long way gives up below a goal on an upper floor. From the foot of the stairs it finds the way up.
+    // The hole in the hull of the wreck is missing on the move map: "outside" and "foot" are the two sides of it, one free step apart.
+    struct Entrance { const char* name; WorldPosition from; WorldPosition outside; WorldPosition foot; };
+    static const std::vector<Entrance> entrances = {
+        { "Gallywix's tower", WorldPosition(1, 1058.0f, -3090.0f, 92.0f), WorldPosition(), WorldPosition(1, 1209.0f, -2936.0f, 92.0f) },
+        { "Wreck south of Ratchet", WorldPosition(1, -1345.0f, -4048.0f, 6.0f), WorldPosition(1, -1452.5f, -3967.8f, 0.1f), WorldPosition(1, -1459.0f, -3964.0f, 1.0f) },
+    };
+
+    auto link = [](TravelNode* a, TravelNode* b, std::vector<WorldPosition> way)
+    {
+        for (auto [from, to] : { std::make_pair(a, b), std::make_pair(b, a) })
+        {
+            TravelNodePath path;
+            path.setPath(way);
+            path.setComplete(true);
+            from->setPathTo(to, path)->calculateCost();
+            std::reverse(way.begin(), way.end());
+        }
+    };
+
+    for (Entrance const& entrance : entrances)
+    {
+        WorldPosition const end = entrance.outside ? entrance.outside : entrance.foot;
+        TravelNode* foot = getNode(entrance.foot, nullptr, 1.0f);
+        if (foot && getNode(end, nullptr, 1.0f))
+            continue;
+
+        TravelNode* near = getNode(entrance.from, nullptr, 15.0f);
+        if (!near)
+        {
+            sLog.outError("No travel node to link %s to.", entrance.name);
+            continue;
+        }
+
+        // The way can lead around by the next tiles.
+        constexpr float MARGIN = 400.0f;
+        WorldPosition const start = *near->getPosition();
+        WorldPosition const low(start.getMapId(), std::min(start.getX(), end.getX()) - MARGIN, std::min(start.getY(), end.getY()) - MARGIN, 0.0f);
+        WorldPosition const high(start.getMapId(), std::max(start.getX(), end.getX()) + MARGIN, std::max(start.getY(), end.getY()) + MARGIN, 0.0f);
+        low.loadMapAndVMaps(high, 0);
+        std::vector<WorldPosition> way = start.getPathTo(end, nullptr);
+        if (!end.isPathTo(way, 3.0f, 5.0f))
+        {
+            // From the node in the Sludge Fen, which lies under water, no search gets away. One that ends there comes close.
+            way = end.getPathTo(start, nullptr);
+            std::reverse(way.begin(), way.end());
+            if (way.empty() || start.distance(way.front()) > 12.0f)
+            {
+                sLog.outError("No way from %s to %s.", near->getName().c_str(), entrance.name);
+                continue;
+            }
+        }
+
+        if (foot)
+            removeNode(foot);
+
+        TravelNode* node = addNode(end, entrance.name, true, false);
+        node->setLinked(true);
+        link(near, node, way);
+        if (entrance.outside)
+        {
+            foot = addNode(entrance.foot, std::string(entrance.name) + ", inside", true, false);
+            foot->setLinked(true);
+            link(node, foot, { entrance.outside, entrance.foot });
+        }
+
+        hasToSave = true;
+        sLog.outString(">> Added the way from %s to %s.", near->getName().c_str(), entrance.name);
+    }
 }
 
 void TravelNodeMap::addDruidFlights()

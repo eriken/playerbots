@@ -6,8 +6,41 @@
 
 using namespace ai;
 
-bool WinOverQuestTakerAction::Execute(Event& /*event*/)
+// Off to a place, by the same ways as to any other goal.
+static void SetErrand(PlayerbotAI* ai, WorldPosition const& place, std::string const& condition)
 {
+    AiObjectContext* context = ai->GetAiObjectContext();
+    TravelTarget* target = AI_VALUE(TravelTarget*, "travel target");
+    target->SetTarget(TemporaryTravelDestination::Create(place));
+    target->SetGroupCopy(GuidPosition());
+    target->SetConditions({ condition });
+    target->SetForced(true);
+    target->SetStatus(TravelStatus::TRAVEL_STATUS_TRAVEL);
+    RESET_AI_VALUE(GuidPosition, "rpg target");
+    RESET_AI_VALUE(bool, "travel target active");
+}
+
+bool PractiseLocksAction::isUseful()
+{
+    if (bot->GetGroup())
+        return false;
+
+    return !AI_VALUE(bool, "travel target active") && AI_VALUE(TravelTarget*, "travel target")->GetStatus() != TravelStatus::TRAVEL_STATUS_PREPARE;
+}
+
+bool PractiseLocksAction::Execute(Event& /*event*/)
+{
+    const WorldPosition boxes = NeedsLockPracticeValue::Boxes(bot);
+    if (!boxes)
+        return false;
+
+    SetErrand(ai, boxes, "needs lock practice");
+    // On arrival it is busy with the boxes for some minutes, and then looks again.
+    AI_VALUE(TravelTarget*, "travel target")->SetForced(false);
+    AI_VALUE(TravelTarget*, "travel target")->SetExpireIn(30 * MINUTE * IN_MILLISECONDS);
+    return true;
+}
+
 bool PickPocketAction::Execute(Event& /*event*/)
 {
     static constexpr uint32 PICK_POCKET = 921;
@@ -48,6 +81,8 @@ bool PickPocketAction::Execute(Event& /*event*/)
     return MoveTo(target->GetMapId(), x, y, z, false, false);
 }
 
+bool WinOverQuestTakerAction::Execute(Event& /*event*/)
+{
     Creature* taker = NeedQuestObjectiveValue::ToWinOver(bot);
     if (!taker)
         return false;

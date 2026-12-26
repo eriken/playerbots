@@ -196,6 +196,17 @@ bool NeedQuestObjectiveValue::IsSneakingUp(Player* bot)
 	return target->GetPosition()->getMapId() == bot->GetMapId() && target->GetPosition()->distance(WorldPosition(bot)) < 60.0f;
 }
 
+uint32 NeedQuestObjectiveValue::LockAbove(Player* bot, uint32 objectEntry)
+{
+	GameObjectInfo const* object = sObjectMgr.GetGameObjectInfo(objectEntry);
+	LockEntry const* lock = object ? sLockStore.LookupEntry(object->GetLockId()) : nullptr;
+	if (lock)
+		for (uint32 i = 0; i < 8; ++i)
+			if (lock->Type[i] == LOCK_KEY_SKILL && SkillByLockType(LockType(lock->Index[i])) == SKILL_LOCKPICKING && bot->GetSkillValue(SKILL_LOCKPICKING) < lock->Skill[i])
+				return lock->Skill[i];
+	return 0;
+}
+
 uint32 NeedQuestObjectiveValue::EmoteToEvent(uint32 questId, uint32 creatureEntry)
 {
 	auto const quest = EmoteEventQuests().find(questId);
@@ -533,6 +544,11 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 		for (uint32 entry : objects)
 			rMap[-(int32)entry][questId] |= (uint8)TravelDestinationPurpose::QuestObjective3;
 
+	//What is in somebody's pocket.
+	for (auto& [entry, quests] : NeedQuestObjectiveValue::PocketQuests())
+		for (auto& [questId, objective] : quests)
+			rMap[entry][questId] |= (uint8)(1 << (objective + 1));
+
 	//Creatures that only come when the start item is used at an object: that object stands for them.
 	for (auto& [questId, objectives] : NeedQuestObjectiveValue::SummonAtFocusQuests())
 		for (auto& [objective, objects] : objectives)
@@ -544,10 +560,9 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 		for (auto& [objective, item] : objectives)
 			for (int32 entry : item.sources)
 				rMap[entry][questId] |= (uint8)TravelDestinationPurpose::QuestObjective4;
-	for (auto& [entry, quests] : NeedQuestObjectiveValue::PocketQuests())
-		for (auto& [questId, objective] : quests)
-			rMap[entry][questId] |= (uint8)(1 << (objective + 1));
 
+	//The box that brings out Polly, who has what Plundering the Plunderers wants (2381). All nine rogues of the Horde were stuck there.
+	rMap[-123462][2381] |= (uint8)TravelDestinationPurpose::QuestObjective1;
 
 	//Hard coded:
 #ifdef MANGOSBOT_TWO
@@ -1561,6 +1576,39 @@ bool NeedForQuestValue::Calculate()
 
 			return true;
 		}
+	}
+
+	return false;
+}
+
+WorldPosition NeedsLockPracticeValue::Boxes(Player* bot)
+{
+	// At Alther's Mill in Redridge, and on the wreck off Ratchet
+	static const std::vector<WorldPosition> places = { WorldPosition(0, -9230.0f, -2700.0f, 89.0f), WorldPosition(1, -1458.0f, -3969.0f, 8.0f) };
+	for (WorldPosition const& place : places)
+		if (place.getMapId() == bot->GetMapId() && (bot->GetTeam() == HORDE) == (place.getMapId() == 1))
+			return place;
+	return WorldPosition();
+}
+
+bool NeedsLockPracticeValue::Calculate()
+{
+	static constexpr uint32 PICK_LOCK = 1804;
+	if (bot->getClass() != CLASS_ROGUE || !bot->HasSpell(PICK_LOCK) || bot->GetSkillValue(SKILL_LOCKPICKING) >= ENOUGH || !Boxes(bot))
+		return practising = false;
+
+	if (practising)
+		return true;
+
+	for (auto& [questId, status] : bot->getQuestStatusMap())
+	{
+		Quest const* quest = status.m_rewarded || status.m_status != QUEST_STATUS_INCOMPLETE ? nullptr : sObjectMgr.GetQuestTemplate(questId);
+		if (!quest || quest->GetRequiredClasses() != bot->getClassMask())
+			continue;
+
+		for (TravelDestination* destination : sTravelMgr.GetDestinations(PlayerTravelInfo(bot), (uint32)TravelDestinationPurpose::QuestAllObjective, { (int32)questId }, false, 0))
+			if (destination->GetEntry() < 0 && NeedQuestObjectiveValue::LockAbove(bot, -destination->GetEntry()))
+				return practising = true;
 	}
 
 	return false;
