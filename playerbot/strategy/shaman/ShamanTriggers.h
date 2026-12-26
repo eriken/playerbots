@@ -498,6 +498,14 @@ namespace ai
     };
 
     // The shock between two Flame Shocks: while its burn lasts, or where there is none to be had.
+    // For a creature about to run for help, until the shaman knows Frost Shock at 20
+    class EarthbindBeforeFrostShockTrigger : public Trigger
+    {
+    public:
+        EarthbindBeforeFrostShockTrigger(PlayerbotAI* ai) : Trigger(ai, "earthbind before frost shock", 1) {}
+        bool IsActive() override;
+    };
+
     class ShockWhileFlameShockBurnsTrigger : public DebuffTrigger
     {
     public:

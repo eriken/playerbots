@@ -60,6 +60,15 @@ void HunterStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 {
     ClassStrategy::InitCombatTriggers(triggers);
 
+    // Creatures that run for help at low health
+    triggers.push_back(new TriggerNode(
+        "wing clip on snare target",
+        NextAction::array(0, new NextAction("wing clip", ACTION_HIGH + 5), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "concussive shot on snare target",
+        NextAction::array(0, new NextAction("concussive shot", ACTION_HIGH + 4), NULL)));
+
     triggers.push_back(new TriggerNode(
         "no ammo",
         NextAction::array(0, new NextAction("equip ammo", ACTION_HIGH), NULL)));

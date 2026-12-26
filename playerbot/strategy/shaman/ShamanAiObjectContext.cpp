@@ -273,6 +273,7 @@ namespace ai
                 creators["flame shock"] = [](PlayerbotAI* ai) { return new FlameShockTrigger(ai); };
                 creators["shock while flame shock burns"] = [](PlayerbotAI* ai) { return new ShockWhileFlameShockBurnsTrigger(ai); };
                 creators["enemy far off for bolt"] = [](PlayerbotAI* ai) { return new EnemyFarOffForBoltTrigger(ai); };
+                creators["earthbind before frost shock"] = [](PlayerbotAI* ai) { return new EarthbindBeforeFrostShockTrigger(ai); };
                 creators["frost shock snare"] = [](PlayerbotAI* ai) { return new FrostShockSnareTrigger(ai); };
                 creators["heroism"] = [](PlayerbotAI* ai) { return new HeroismTrigger(ai); };
                 creators["bloodlust"] = [](PlayerbotAI* ai) { return new BloodlustTrigger(ai); };

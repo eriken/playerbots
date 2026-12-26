@@ -117,6 +117,24 @@ namespace ai
         std::string GetName() const override { return "weapon imbued"; }
     };
 
+    // "mob hindered": a mob the test spawned, down to 30% health, is slowed, stunned, rooted or kept from running away.
+    class MonitorMobHindered : public TestMonitor
+    {
+    public:
+        static bool IsHindered(Unit* mob);
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "mob hindered"; }
+    };
+
+    // "mob runs free": such a mob has run away for three seconds without any of that.
+    class MonitorMobRunsFree : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "mob runs free"; }
+    };
+
     // "spawned mob dead": the bot has killed one of the creatures the test spawned.
     class MonitorSpawnedMobDead : public TestMonitor
     {

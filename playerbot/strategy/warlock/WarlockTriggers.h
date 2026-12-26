@@ -216,6 +216,14 @@ namespace ai
         virtual bool IsActive() override;
     };
 
+    // Curse of Recklessness keeps a creature from running for help
+    class RecklessnessForRunnerTrigger : public Trigger
+    {
+    public:
+        RecklessnessForRunnerTrigger(PlayerbotAI* ai) : Trigger(ai, "curse of recklessness for runner", 1) {}
+        bool IsActive() override;
+    };
+
     class LifeTapTrigger : public Trigger
     {
     public:

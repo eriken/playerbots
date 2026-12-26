@@ -219,6 +219,7 @@ namespace ai
                 creators["serpent sting on attacker"] = [](PlayerbotAI* ai) { return new SerpentStingOnAttackerTrigger(ai); };
                 creators["viper sting on attacker"] = [](PlayerbotAI* ai) { return new ViperStingOnAttackerTrigger(ai); };
                 creators["pet not happy"] = [](PlayerbotAI* ai) { return new HunterPetNotHappy(ai); };
+                creators["wing clip on snare target"] = [](PlayerbotAI* ai) { return new WingClipSnareTrigger(ai); };
                 creators["concussive shot on snare target"] = [](PlayerbotAI* ai) { return new ConsussiveShotSnareTrigger(ai); };
                 creators["scare beast"] = [](PlayerbotAI* ai) { return new ScareBeastTrigger(ai); };
                 creators["low ammo"] = [](PlayerbotAI* ai) { return new HunterLowAmmoTrigger(ai); };

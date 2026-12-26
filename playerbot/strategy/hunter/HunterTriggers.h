@@ -187,6 +187,18 @@ namespace ai
         ConsussiveShotSnareTrigger(PlayerbotAI* ai) : SnareTargetTrigger(ai, "concussive shot") {}
     };
 
+    // Only in reach: a hunter at range slows it with Concussive Shot, and doesn't walk up to it for this.
+    class WingClipSnareTrigger : public SnareTargetTrigger
+    {
+    public:
+        WingClipSnareTrigger(PlayerbotAI* ai) : SnareTargetTrigger(ai, "wing clip") {}
+        bool IsActive() override
+        {
+            Unit* target = GetTarget();
+            return target && target->GetObjectGuid() == AI_VALUE(ObjectGuid, "current target") && bot->CanReachWithMeleeAttack(target) && SnareTargetTrigger::IsActive();
+        }
+    };
+
     SNARE_TRIGGER(ScatterShotSnareTrigger, "scatter shot");
 
     class ScareBeastTrigger : public HasCcTargetTrigger

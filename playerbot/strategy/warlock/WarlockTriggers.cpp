@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "WarlockTriggers.h"
+#include "playerbot/strategy/values/SnareTargetValue.h"
 #include "WarlockActions.h"
 
 using namespace ai;
@@ -86,6 +87,12 @@ bool SeedOfCorruptionOnAttackerTrigger::IsActive()
     }
 
     return false;
+}
+
+bool RecklessnessForRunnerTrigger::IsActive()
+{
+    Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
+    return target && !target->IsInPanic() && AI_VALUE2(uint32, "spell id", "curse of recklessness") && SnareTargetValue::IsAboutToRun(target);
 }
 
 bool NoCurseTrigger::IsActive()

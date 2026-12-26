@@ -1,9 +1,17 @@
 
 #include "playerbot/playerbot.h"
 #include "ShamanTriggers.h"
+#include "playerbot/strategy/values/SnareTargetValue.h"
 #include "ShamanActions.h"
 
 using namespace ai;
+
+bool EarthbindBeforeFrostShockTrigger::IsActive()
+{
+    Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
+    return target && !AI_VALUE2(uint32, "spell id", "frost shock") && AI_VALUE2(uint32, "spell id", "earthbind totem") &&
+        bot->GetDistance(target) < 8.0f && SnareTargetValue::IsAboutToRun(target);
+}
 
 std::list<std::string> ShamanWeaponTrigger::spells;
 
@@ -33,6 +41,10 @@ bool ShamanWeaponTrigger::IsActive()
 
 bool ShockTrigger::IsActive()
 {
+    // They share a cooldown: Frost Shock is for the creature that will run.
+    if (AI_VALUE2(uint32, "spell id", "frost shock") && SnareTargetValue::IsAboutToRun(GetTarget(), SnareTargetValue::SAVE_AHEAD))
+        return false;
+
     return SpellTrigger::IsActive() && !ai->HasAnyAuraOf(GetTarget(), "frost shock", "earth shock", "flame shock", NULL) && !HasMaxDebuffs();
 }
 

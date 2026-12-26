@@ -650,7 +650,10 @@ namespace ai
     class CastHammerOfJusticeSnareAction : public CastSnareSpellAction
     {
     public:
-        CastHammerOfJusticeSnareAction(PlayerbotAI* ai) : CastSnareSpellAction(ai, "hammer of justice") {}
+        CastHammerOfJusticeSnareAction(PlayerbotAI* ai) : CastSnareSpellAction(ai, "hammer of justice")
+        {
+            range = 8.0f; // It reaches 10 yards
+        }
     };
 
     class CastTurnUndeadAction : public CastBuffSpellAction

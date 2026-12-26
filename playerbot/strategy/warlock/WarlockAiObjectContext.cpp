@@ -235,6 +235,7 @@ namespace ai
                 creators["unstable affliction on attacker"] = [](PlayerbotAI* ai) { return new UnstableAfflictionOnAttackerTrigger(ai); };
                 creators["life tap"] = [](PlayerbotAI* ai) { return new LifeTapTrigger(ai); };
                 creators["drain soul"] = [](PlayerbotAI* ai) { return new DrainSoulTrigger(ai); };
+                creators["curse of recklessness for runner"] = [](PlayerbotAI* ai) { return new RecklessnessForRunnerTrigger(ai); };
                 creators["no curse"] = [](PlayerbotAI* ai) { return new NoCurseTrigger(ai); };
                 creators["no curse on attacker"] = [](PlayerbotAI* ai) { return new NoCurseOnAttackerTrigger(ai); };
                 creators["conflagrate"] = [](PlayerbotAI* ai) { return new ConflagrateTrigger(ai); };

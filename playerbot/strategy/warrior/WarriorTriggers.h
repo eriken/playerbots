@@ -1,5 +1,6 @@
 #pragma once
 #include "playerbot/strategy/triggers/GenericTriggers.h"
+#include "playerbot/strategy/values/SnareTargetValue.h"
 
 namespace ai
 {
@@ -135,6 +136,11 @@ namespace ai
             return SpellCanBeCastedTrigger::IsActive();
 #else
             bool hasTalents = bot->HasSpell(12294) || bot->HasSpell(21551) || bot->HasSpell(21552) || bot->HasSpell(21553) || bot->HasSpell(25248) || bot->HasSpell(30330) || bot->HasSpell(23881) || bot->HasSpell(23892) || bot->HasSpell(23893) || bot->HasSpell(23894) || bot->HasSpell(25251) || bot->HasSpell(30335);
+            // The rage for Hamstring, when the creature will run for help
+            if (AI_VALUE2(uint8, "rage", "self target") < 30 && !ai->HasAura("defensive stance", bot) && AI_VALUE2(uint32, "spell id", "hamstring") &&
+                SnareTargetValue::IsAboutToRun(ai->GetUnit(AI_VALUE(ObjectGuid, "current target")), SnareTargetValue::SAVE_AHEAD))
+                return false;
+
             if ((hasTalents && AI_VALUE2(uint8, "rage", "self target") > 60) || (!hasTalents && AI_VALUE2(uint8, "rage", "self target") >= 15))
             {
                 return SpellCanBeCastedTrigger::IsActive()

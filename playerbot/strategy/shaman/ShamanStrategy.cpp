@@ -53,6 +53,15 @@ void ShamanStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
     triggers.push_back(new TriggerNode(
         "purge",
         NextAction::array(0, new NextAction("purge", ACTION_DISPEL), NULL)));
+
+    // Creatures that run for help at low health
+    triggers.push_back(new TriggerNode(
+        "frost shock snare",
+        NextAction::array(0, new NextAction("frost shock", ACTION_HIGH + 4), NULL)));
+
+    triggers.push_back(new TriggerNode(
+        "earthbind before frost shock",
+        NextAction::array(0, new NextAction("earthbind totem", ACTION_HIGH + 4), NULL)));
 }
 
 void ShamanStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)

@@ -203,6 +203,28 @@ void TestRegistry::RegisterMoveTests()
             "monitor time > 120 => fail \"No bolt at the mob from afar\"" }, {}, "40"));
     }
 
+    // Four in ten creatures that bots fight run for ten seconds at 15% health, and bring others along: extras joined 15% of those
+    // fights and 6% of the rest (155,000 fights, 2026-12-26). A bot slows them just before, or stops them. Each at its own place.
+    for (auto const& [name, who, strategy, place] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
+        { "warrior", "class=warrior race=orc", "+arms", "1;172;-4700;19" }, { "hunter", "class=hunter race=orc", "+marksmanship", "1;-600;-2550;92" },
+        { "shaman", "class=shaman race=orc", "+enhancement", "1;172;-4700;19" }, { "paladin", "class=paladin race=human", "+retribution", "0;-9240;-2150;64" },
+        { "warlock", "class=warlock race=orc", "+affliction", "1;-600;-2550;92" }, { "low_shaman", "class=shaman race=orc", "+enhancement", "1;172;-4700;19" } })
+        RegisterTest("fight_holds_runner_" + name, {
+            needAlive,
+            "monitor mob hindered => pass \"The mob can't run away, after <time elapsed>\"",
+            "monitor mob runs free => fail \"The mob runs away, after <time elapsed>\"",
+            "monitor spawned mob dead => fail \"The mob died before it was held\"",
+            "monitor time > 240 => fail \"The mob neither ran nor was held\"",
+            "require bot is level=" + std::string(name == "low_shaman" ? "16 " : "20 ") + who,
+            "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind," + strategy,
+            "co " + strategy,
+            "teleport " + place + ";0",
+            "wait 3",
+            "spawn mob " + std::string(name == "paladin" ? "97" : "3206") + " dist=25 level=" + std::string(name == "low_shaman" ? "14" : name == "paladin" ? "13" : "18") + (name == "warlock" || name == "hunter" ? " hp=3" : " hp=6"), // The troll heals itself, and a paladin stuns it for that
+            "nc +grind",
+            "observe"
+        });
+
     // Rockbiter is all a shaman has below level 10, and those that fight as elemental never got to it.
     RegisterTest("shaman_imbues_weapon_at_5", {
         needAlive,

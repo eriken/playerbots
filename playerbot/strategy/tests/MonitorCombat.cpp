@@ -474,6 +474,36 @@ bool MonitorCombatWeaponImbued::IsConditionMet(const std::string& monitorStr, Pl
     return weapon && weapon->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT);
 }
 
+bool MonitorMobHindered::IsHindered(Unit* mob)
+{
+    return mob->HasAuraType(SPELL_AURA_MOD_DECREASE_SPEED) || mob->HasAuraType(SPELL_AURA_MOD_STUN) || mob->HasAuraType(SPELL_AURA_MOD_ROOT) ||
+        mob->HasAuraType(SPELL_AURA_PREVENTS_FLEEING);
+}
+
+bool MonitorMobHindered::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    for (ObjectGuid const& guid : ctx.spawnedMobs)
+        if (Creature* mob = bot->GetMap()->GetCreature(guid))
+            if (mob->IsAlive() && mob->GetHealthPercent() <= 30.0f && IsHindered(mob))
+                return true;
+    return false;
+}
+
+bool MonitorMobRunsFree::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    const uint32 now = WorldTimer::getMSTime();
+    for (ObjectGuid const& guid : ctx.spawnedMobs)
+        if (Creature* mob = bot->GetMap()->GetCreature(guid))
+            if (mob->IsAlive() && mob->IsInPanic() && !MonitorMobHindered::IsHindered(mob))
+            {
+                if (!ctx.runsFreeSince)
+                    ctx.runsFreeSince = now;
+                return WorldTimer::getMSTimeDiff(ctx.runsFreeSince, now) > 3000;
+            }
+    ctx.runsFreeSince = 0;
+    return false;
+}
+
 bool MonitorSpawnedMobDead::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     return std::any_of(ctx.spawnedMobs.begin(), ctx.spawnedMobs.end(), [bot](ObjectGuid guid)

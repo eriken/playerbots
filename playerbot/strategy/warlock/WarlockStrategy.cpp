@@ -38,6 +38,11 @@ void WarlockStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
         "critical health",
         NextAction::array(0, new NextAction("sacrifice", ACTION_EMERGENCY), NULL)));
 
+    // Creatures that run for help at low health
+    triggers.push_back(new TriggerNode(
+        "curse of recklessness for runner",
+        NextAction::array(0, new NextAction("curse of recklessness", ACTION_HIGH + 4), NULL)));
+
     triggers.push_back(new TriggerNode(
         "life tap",
         NextAction::array(0, new NextAction("life tap", ACTION_HIGH + 3), NULL)));

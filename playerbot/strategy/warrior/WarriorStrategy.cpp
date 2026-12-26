@@ -84,6 +84,11 @@ WarriorStrategy::WarriorStrategy(PlayerbotAI* ai) : ClassStrategy(ai)
 void WarriorStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 {
     ClassStrategy::InitCombatTriggers(triggers);
+
+    // Creatures that run for help at low health
+    triggers.push_back(new TriggerNode(
+        "hamstring",
+        NextAction::array(0, new NextAction("hamstring", ACTION_HIGH + 4), NULL)));
 }
 
 void WarriorStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
