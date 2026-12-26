@@ -15,6 +15,16 @@
 
 #include "strategy/values/SharedValueContext.h"
 
+// Reads without adding: these tables are filled at startup and read by the threads of every map at once. With [] a missing key was
+// written by whoever asked first; two at once broke the table of item rarities and brought the server down (2026-12-26).
+template <typename Map>
+static typename Map::mapped_type const& Cached(Map const& map, typename Map::key_type const& key)
+{
+    static typename Map::mapped_type const none{};
+    auto const itr = map.find(key);
+    return itr == map.end() ? none : itr->second;
+}
+
 char * strstri (const char* str1, const char* str2);
 
 namespace
@@ -2967,9 +2977,9 @@ uint32 RandomItemMgr::GetUpgrade(Player* player, std::string spec, uint8 slot, u
     if (!specId)
         return 0;
 
-    if (itemId && itemInfoCache[itemId])
+    if (itemId && Cached(itemInfoCache, itemId))
     {
-        oldStatWeight = itemInfoCache[itemId]->weights[specId];
+        oldStatWeight = Cached(itemInfoCache, itemId)->weights[specId];
 
         if (oldStatWeight)
             sLog.outString("Old Item: %d, weight: %d", itemId, oldStatWeight);
@@ -3084,9 +3094,9 @@ std::vector<uint32> RandomItemMgr::GetUpgradeList(Player* player, uint32 specId,
     uint32 closestUpgradeWeight = 0;
     std::vector<uint32> classspecs;
 
-    if (itemId && itemInfoCache[itemId])
+    if (itemId && Cached(itemInfoCache, itemId))
     {
-        oldStatWeight = itemInfoCache[itemId]->weights[specId];
+        oldStatWeight = Cached(itemInfoCache, itemId)->weights[specId];
 
         if (oldStatWeight)
             sLog.outString("Old Item: %d, weight: %d", itemId, oldStatWeight);
@@ -3206,7 +3216,7 @@ std::vector<uint32> RandomItemMgr::GetUpgradeList(Player* player, uint32 specId,
 
 bool RandomItemMgr::HasStatWeight(uint32 itemId)
 {
-    return itemInfoCache[itemId] != nullptr;
+    return Cached(itemInfoCache, itemId) != nullptr;
 }
 
 bool RandomItemMgr::CanBuyFromVendor(Player *player, uint32 itemId, uint32 creatureId)
@@ -3252,7 +3262,7 @@ bool RandomItemMgr::CanBuyFromVendor(Player *player, uint32 itemId, uint32 creat
 
 bool RandomItemMgr::HasSameQuestRewards(Player *player, uint32 itemId)
 {
-    ItemInfoEntry* info = itemInfoCache[itemId];
+    ItemInfoEntry* info = Cached(itemInfoCache, itemId);
     if (!info)
         return false;
     if (info->source != ITEM_SOURCE_QUEST)
@@ -3289,7 +3299,7 @@ bool RandomItemMgr::HasSameQuestRewards(Player *player, uint32 itemId)
 
 uint32 RandomItemMgr::GetMinLevelFromCache(uint32 itemId)
 {
-    ItemInfoEntry* info = itemInfoCache[itemId];
+    ItemInfoEntry* info = Cached(itemInfoCache, itemId);
     if (!info)
         return 0;
 
@@ -3301,7 +3311,7 @@ uint32 RandomItemMgr::GetStatWeight(Player* player, uint32 itemId)
     if (!player || !itemId)
         return 0;
 
-    if (!itemInfoCache[itemId])
+    if (!Cached(itemInfoCache, itemId))
         return 0;
 
     uint32 statWeight = 0;
@@ -3328,7 +3338,7 @@ uint32 RandomItemMgr::GetStatWeight(uint32 itemId, uint32 specId)
     if (!specId || !itemId)
         return 0;
 
-    if (!itemInfoCache[itemId])
+    if (!Cached(itemInfoCache, itemId))
         return 0;
 
     uint32 statWeight = 0;
@@ -3351,7 +3361,7 @@ uint32 RandomItemMgr::GetBestRandomEnchantStatWeight(uint32 itemId, uint32 specI
     if (!specId || !itemId)
         return 0;
 
-    if (!itemInfoCache[itemId])
+    if (!Cached(itemInfoCache, itemId))
         return 0;
 
     if (!m_weightScales[specId].info.id)
@@ -3387,7 +3397,7 @@ uint32 RandomItemMgr::GetLiveStatWeight(Player* player, uint32 itemId, uint32 sp
     if (!player || !itemId)
         return 0;
 
-    if (!itemInfoCache[itemId])
+    if (!Cached(itemInfoCache, itemId))
         return 0;
 
     uint32 statWeight = 0;
@@ -3398,7 +3408,7 @@ uint32 RandomItemMgr::GetLiveStatWeight(Player* player, uint32 itemId, uint32 sp
     if (!m_weightScales[specId].info.id)
         return 0;
 
-    ItemInfoEntry* info = itemInfoCache[itemId];
+    ItemInfoEntry* info = Cached(itemInfoCache, itemId);
     if (!info)
         return 0;
 
@@ -3760,7 +3770,7 @@ void RandomItemMgr::BuildEquipCache()
 RandomItemList RandomItemMgr::Query(uint32 level, uint8 clazz, uint8 spec, uint8 slot, uint32 quality)
 {
     BotEquipKey key(level, clazz, spec, slot, quality);
-    return equipCache[key];
+    return Cached(equipCache, key);
 }
 
 void RandomItemMgr::BuildAmmoCache()
@@ -3809,7 +3819,7 @@ void RandomItemMgr::BuildAmmoCache()
 
 uint32 RandomItemMgr::GetAmmo(uint32 level, uint32 subClass)
 {
-    return ammoCache[(level - 1) / 10][subClass];
+    return Cached(Cached(ammoCache, (level - 1) / 10), subClass);
 }
 
 
@@ -3880,7 +3890,7 @@ void RandomItemMgr::BuildPotionCache()
         for (int i = 0; i < 2; ++i)
         {
             uint32 effect = effects[i];
-            uint32 size = potionCache[level / 10][effect].size();
+            uint32 size = Cached(Cached(potionCache, level / 10), effect).size();
 			counter2++;
             sLog.outDetail("Potion cache for level=%d, effect=%d: %d items", level, effect, size);
         }
@@ -3938,7 +3948,7 @@ void RandomItemMgr::BuildFoodCache()
         for (int i = 0; i < 2; ++i)
         {
             uint32 category = categories[i];
-            uint32 size = foodCache[level / 10][category].size();
+            uint32 size = Cached(Cached(foodCache, level / 10), category).size();
 			counter3++;
             sLog.outDetail("Food cache for level=%d, category=%d: %d items", level, category, size);
         }
@@ -3951,7 +3961,7 @@ uint32 RandomItemMgr::GetRandomPotion(uint32 level, uint32 effect)
     if (!level)
         return 0;
     std::vector<uint32> potions;
-    for (uint32 itemId : potionCache[(level - 1) / 10][effect])
+    for (uint32 itemId : Cached(Cached(potionCache, (level - 1) / 10), effect))
     {
         ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId);
         // The bucket covers ten levels, so check the caller's actual level.
@@ -4039,7 +4049,7 @@ uint32 RandomItemMgr::GetFood(uint32 level, uint32 category)
 
 uint32 RandomItemMgr::GetRandomFood(uint32 level, uint32 category)
 {
-    std::vector<uint32> food = foodCache[(level - 1) / 10][category];
+    std::vector<uint32> food = Cached(Cached(foodCache, (level - 1) / 10), category);
     if (food.empty()) return 0;
     return food[urand(0, food.size() - 1)];
 }
@@ -4080,7 +4090,7 @@ void RandomItemMgr::BuildTradeCache()
 
     for (uint32 level = 1; level <= maxLevel+1; level+=10)
     {
-        uint32 size = tradeCache[level / 10].size();
+        uint32 size = Cached(tradeCache, level / 10).size();
         sLog.outDetail("Trade cache for level=%d: %d items", level, size);
 		counter4++;
     }
@@ -4089,7 +4099,7 @@ void RandomItemMgr::BuildTradeCache()
 
 uint32 RandomItemMgr::GetRandomTrade(uint32 level)
 {
-    std::vector<uint32> trade = tradeCache[(level - 1) / 10];
+    std::vector<uint32> trade = Cached(tradeCache, (level - 1) / 10);
     if (trade.empty()) return 0;
     return trade[urand(0, trade.size() - 1)];
 }
@@ -4309,5 +4319,5 @@ void RandomItemMgr::LoadRandomEnchantments()
 
 float RandomItemMgr::GetItemRarity(uint32 itemId)
 {
-    return rarityCache[itemId];
+    return Cached(rarityCache, itemId);
 }
