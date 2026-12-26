@@ -117,6 +117,14 @@ namespace ai
         std::string GetName() const override { return "weapon imbued"; }
     };
 
+    // "casts <spell>": the bot has cast it.
+    class MonitorCasts : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "casts"; }
+    };
+
     // "mob hindered": a mob the test spawned, down to 30% health, is slowed, stunned, rooted or kept from running away.
     class MonitorMobHindered : public TestMonitor
     {

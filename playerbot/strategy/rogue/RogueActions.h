@@ -274,6 +274,12 @@ namespace ai
     {
     public:
         CastRuptureAction(PlayerbotAI* ai) : CastMeleeDebuffSpellAction(ai, "rupture") {}
+        bool isUseful() override
+        {
+            // It bleeds slowly: a creature that is half dead is gone first, and the points are better in Eviscerate a moment later.
+            Unit* target = GetTarget();
+            return target && (target->IsPlayer() || bot->GetGroup() || target->GetHealthPercent() > 50.0f) && CastMeleeDebuffSpellAction::isUseful();
+        }
     };
 
     class CastKidneyShotAction : public CastMeleeSpellAction

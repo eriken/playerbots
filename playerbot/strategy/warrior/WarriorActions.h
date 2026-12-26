@@ -116,10 +116,16 @@ namespace ai
             range = ATTACK_DISTANCE;
         }
 
+        // It holds threat for a group. On its own a tank kills common creatures faster with the rage in Heroic Strike and Rend.
+        static bool IsWasteAlone(Player* bot, Unit* target)
+        {
+            return !bot->GetGroup() && target->IsCreature() && !static_cast<Creature*>(target)->IsElite();
+        }
+
         virtual bool isUseful() override
         {
             Unit* target = GetTarget();
-            if (!target)
+            if (!target || IsWasteAlone(bot, target))
                 return false;
 
             const bool isTank = ai->IsTank(bot);

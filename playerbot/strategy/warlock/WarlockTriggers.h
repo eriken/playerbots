@@ -145,7 +145,17 @@ namespace ai
         UnstableAfflictionOnAttackerTrigger(PlayerbotAI* ai) : DebuffOnAttackerTrigger(ai, "unstable affliction") {}
     };
 
-    DEBUFF_TRIGGER(ImmolateTrigger, "immolate");
+    class ImmolateTrigger : public DebuffTrigger
+    {
+    public:
+        ImmolateTrigger(PlayerbotAI* ai) : DebuffTrigger(ai, "immolate") {}
+        bool IsActive() override
+        {
+            // It burns for 15 seconds: too long for a creature that is nearly dead.
+            Unit* target = GetTarget();
+            return target && (target->IsPlayer() || bot->GetGroup() || target->GetHealthPercent() > 35.0f) && DebuffTrigger::IsActive();
+        }
+    };
 
     class ShadowTranceTrigger : public HasAuraTrigger
     {

@@ -474,6 +474,19 @@ bool MonitorCombatWeaponImbued::IsConditionMet(const std::string& monitorStr, Pl
     return weapon && weapon->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT);
 }
 
+bool MonitorCasts::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    PlayerbotAI* ai = bot->GetPlayerbotAI();
+    if (!ai || !bot->IsInCombat())
+        return false;
+
+    std::string wanted = monitorStr.substr(0, monitorStr.find("=>"));
+    wanted.erase(0, wanted.find_first_not_of(' '));
+    wanted.erase(wanted.find_last_not_of(' ') + 1);
+
+    return ai->GetAiObjectContext()->GetValue<time_t>("last spell cast time", wanted)->Get() > 0;
+}
+
 bool MonitorMobHindered::IsHindered(Unit* mob)
 {
     return mob->HasAuraType(SPELL_AURA_MOD_DECREASE_SPEED) || mob->HasAuraType(SPELL_AURA_MOD_STUN) || mob->HasAuraType(SPELL_AURA_MOD_ROOT) ||

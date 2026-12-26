@@ -16,6 +16,14 @@ namespace ai
     {
     public:
         SliceAndDiceTrigger(PlayerbotAI* ai, uint8 comboPoints = 3) : NoBuffAndComboPointsAvailableTrigger(ai, "slice and dice", comboPoints) {}
+        bool IsActive() override
+        {
+            // On its own a rogue gets little out of it once the creature is half dead: the points go into Eviscerate.
+            Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
+            if (target && target->IsCreature() && !bot->GetGroup() && target->GetHealthPercent() < 50.0f)
+                return false;
+            return NoBuffAndComboPointsAvailableTrigger::IsActive();
+        }
     };
 
     class RogueBoostBuffTrigger : public BoostTrigger
@@ -35,6 +43,16 @@ namespace ai
     {
     public:
         EviscerateTrigger(PlayerbotAI* ai, uint8 comboPoints = 4) : ComboPointsAvailableTrigger(ai, comboPoints) {}
+        bool IsActive() override
+        {
+            if (ComboPointsAvailableTrigger::IsActive())
+                return true;
+
+            // Points are lost with the creature: two or three will finish one that is nearly dead.
+            Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
+            const uint8 points = AI_VALUE2(uint8, "combo", "current target");
+            return target && target->IsCreature() && !bot->GetGroup() && points >= 2 && target->GetHealthPercent() < points * 10.0f;
+        }
     };
 
     class CloakOfShadowsTrigger : public NeedCureTrigger

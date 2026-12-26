@@ -101,6 +101,10 @@ void ProtectionWarriorStrategy::InitCombatTriggers(std::list<TriggerNode*>& trig
         NextAction::array(0, new NextAction("shield block", ACTION_HIGH + 5), NULL)));
 
     triggers.push_back(new TriggerNode(
+        "rend alone",
+        NextAction::array(0, new NextAction("rend", ACTION_HIGH + 2), NULL)));
+
+    triggers.push_back(new TriggerNode(
         "sunder armor",
         NextAction::array(0, new NextAction("devastate", ACTION_HIGH + 2), NULL)));
 

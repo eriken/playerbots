@@ -18,7 +18,7 @@ bool SunderArmorDebuffTrigger::IsActive()
         return false;
 
     if (ai->IsTank(bot) && !target->IsPlayer())
-        return true;
+        return !CastSunderArmorAction::IsWasteAlone(bot, target);
 
     return !ai->HasAura("sunder armor", target, true) && !HasMaxDebuffs();
 }

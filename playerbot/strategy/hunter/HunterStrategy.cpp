@@ -102,6 +102,10 @@ void HunterStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("raptor strike", ACTION_NORMAL + 1), NULL)));
 
     triggers.push_back(new TriggerNode(
+        "mongoose bite",
+        NextAction::array(0, new NextAction("mongoose bite", ACTION_NORMAL + 2), NULL)));
+
+    triggers.push_back(new TriggerNode(
         "no pet",
         NextAction::array(0, new NextAction("tame beast", ACTION_EMERGENCY), NULL)));
 }

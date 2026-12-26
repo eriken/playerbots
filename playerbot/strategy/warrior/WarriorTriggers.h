@@ -10,6 +10,18 @@ namespace ai
     BUFF_TRIGGER(ShieldBlockTrigger, "shield block");
     BUFF_TRIGGER_A(CommandingShoutTrigger, "commanding shout");
     DEBUFF_TRIGGER(RendDebuffTrigger, "rend");
+
+    // A protection warrior on its own, for whom killing faster matters more than threat
+    class RendAloneTrigger : public DebuffTrigger
+    {
+    public:
+        RendAloneTrigger(PlayerbotAI* ai) : DebuffTrigger(ai, "rend") {}
+        std::string getName() override { return "rend alone"; }
+        bool IsActive() override
+        {
+            return !bot->GetGroup() && AI_VALUE2(uint8, "health", "current target") > 40 && DebuffTrigger::IsActive();
+        }
+    };
     DEBUFF_TRIGGER(DisarmDebuffTrigger, "disarm");
     DEBUFF_TRIGGER_A(SunderArmorDebuffTrigger, "sunder armor");
     DEBUFF_TRIGGER(DemoralizingShoutDebuffTrigger, "demoralizing shout");

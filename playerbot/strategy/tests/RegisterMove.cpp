@@ -225,6 +225,31 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // What a class does on its own against one creature, and what it leaves out. Each at its own place.
+    for (auto const& [name, who, strategy, place, does, not_] : std::vector<std::tuple<std::string, std::string, std::string, std::string, std::string, std::string>>{
+        { "protection_rend", "class=warrior race=orc role=tank", "+protection", "1;172;-4700;19", "rend", "sunder armor" },
+        { "rogue_eviscerate", "class=rogue race=orc", "+combat", "1;-600;-2550;92", "eviscerate", "" },
+        { "demonology_immolate", "class=warlock race=orc", "+demonology", "1;172;-4700;19", "immolate", "" },
+        { "affliction_immolate", "class=warlock race=orc", "+affliction", "1;-600;-2550;92", "immolate", "" }})
+    {
+        std::vector<std::string> steps = { needAlive, "monitor casts " + does + " => pass \"It casts " + does + ", after <time elapsed>\"" };
+        if (!not_.empty())
+            steps.push_back("monitor casts " + not_ + " => fail \"It casts " + not_ + "\"");
+        steps.insert(steps.end(), {
+            "monitor spawned mob dead => fail \"The mob died without it\"",
+            "monitor time > 240 => fail \"It did not\"",
+            "require bot is level=20 " + who,
+            "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind," + strategy,
+            "co " + strategy,
+            "teleport " + place + ";0",
+            "wait 3",
+            "spawn mob " + std::string(name == "rogue_eviscerate" ? "3099 dist=25 level=18 hp=3" : "3099 dist=25 level=18 hp=6"),
+            "nc +grind",
+            "observe"
+        });
+        RegisterTest("fight_" + name, steps);
+    }
+
     // Rockbiter is all a shaman has below level 10, and those that fight as elemental never got to it.
     RegisterTest("shaman_imbues_weapon_at_5", {
         needAlive,
