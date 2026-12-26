@@ -260,6 +260,12 @@ namespace ai
 
         // Everyone the quest can be handed in to is an enemy (Taskmaster Fizzule in Deep Cover, until the flares are fired).
         static bool OnlyEnemiesTake(Player* bot, uint32 questId);
+
+        // Deep Cover: its taker becomes a friend for two minutes, after two shots of the flare gun and a salute.
+        static constexpr uint32 DEEP_COVER = 2458, AFTER_DEEP_COVER = 2478, FIZZULE = 7233, FLARE_GUN = 8051, FLARE = 10113;
+        static bool CanWinOver(Player* bot, uint32 creatureEntry);
+        static Creature* ToWinOver(Player* bot); // Near by, and there is something left to do with it
+
         // The priests' Garments quests: the quest for which this wounded guard still wants its Lesser Heal and Fortitude.
         static uint32 NeededGarmentsQuest(Player* bot, uint32 creatureEntry);
         virtual bool Calculate() override;

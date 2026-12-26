@@ -130,6 +130,10 @@ void TravelStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("reset travel target", 6.0f), NULL)));
 
     triggers.push_back(new TriggerNode(
+        "quest taker to win over",
+        NextAction::array(0, new NextAction("win over quest taker", 9.0f), NULL)));
+
+    triggers.push_back(new TriggerNode(
         "val::leave for potions",
         NextAction::array(0, new NextAction("reset travel target", 6.995f), NULL)));
 

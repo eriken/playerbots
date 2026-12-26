@@ -1260,7 +1260,7 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("warlock_without_shard_takes_imp", {
         needAlive,
         "monitor demon out 416 => pass \"The imp is out after <time elapsed>\"",
-        "monitor demon out 1860 => pass \"The voidwalker is out after <time elapsed>\"",
+        "monitor demon out 1860 => fail \"The voidwalker is out without a shard\"",
         "monitor time > 180 => fail \"The warlock has no demon\"",
         "require bot is level=20 class=warlock race=orc",
         "nc -bg,-travel,-rpg,-grind,-wander",
@@ -1490,8 +1490,25 @@ void TestRegistry::RegisterMoveTests()
         "monitor time > 180 => fail \"The rogue did not salute, it is at <current position>\"",
         "require bot is level=20 class=rogue race=orc",
         "nc -bg",
+        "take ranged",
+        "money 0",
         "accept quest 2460",
         "teleport 1;1768;-4290;8;0",
+        "observe"
+    });
+
+    // Two flares and a salute make a friend of the one who takes Deep Cover, for two minutes: time to hand it in and take the next.
+    RegisterTest("quest_event_deep_cover_2458", {
+        needAlive,
+        "monitor quest active 2478 => pass \"The rogue has its next mission after <time elapsed>\"",
+        "monitor time > 600 => fail \"The rogue has not won Fizzule over, it is at <current position>\"",
+        "require bot is level=22 class=rogue race=orc",
+        "nc -bg",
+        "take ranged",
+        "money 0",
+        "accept quest 2458",
+        "complete quest 2458",
+        "teleport 1;1230;-3045;93;0",
         "observe"
     });
 

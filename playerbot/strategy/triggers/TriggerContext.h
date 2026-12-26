@@ -44,6 +44,7 @@ namespace ai
             creators["collision"] = [](PlayerbotAI* ai) { return new CollisionTrigger(ai); };
 
             creators["can brew poison"] = [](PlayerbotAI* ai) { return new CanBrewPoisonTrigger(ai); };
+            creators["quest taker to win over"] = [](PlayerbotAI* ai) { return new QuestTakerToWinOverTrigger(ai); };
             creators["can make bandage"] = [](PlayerbotAI* ai) { return new CanMakeBandageTrigger(ai); };
             creators["timer"] = [](PlayerbotAI* ai) { return new TimerTrigger(ai); };
             creators["random"] = [](PlayerbotAI* ai) { return new RandomTrigger(ai, "random", 20); };
@@ -62,13 +63,13 @@ namespace ai
             creators["low mana"] = [](PlayerbotAI* ai) { return new LowManaTrigger(ai); };
             creators["medium mana"] = [](PlayerbotAI* ai) { return new MediumManaTrigger(ai); };
             creators["party recovering mana"] = [](PlayerbotAI* ai) { return new PartyRecoveringManaTrigger(ai); };
+            creators["needs food"] = [](PlayerbotAI* ai) { return new NeedsMealTrigger(ai, false); };
+            creators["needs drink"] = [](PlayerbotAI* ai) { return new NeedsMealTrigger(ai, true); };
             creators["high mana"] = [](PlayerbotAI* ai) { return new HighManaTrigger(ai); };
             creators["almost full mana"] = [](PlayerbotAI* ai) { return new AlmostFullManaTrigger(ai); };
 
             creators["party member critical health"] = [](PlayerbotAI* ai) { return new PartyMemberCriticalHealthTrigger(ai); };
             creators["party member low health"] = [](PlayerbotAI* ai) { return new PartyMemberLowHealthTrigger(ai); };
-            creators["needs food"] = [](PlayerbotAI* ai) { return new NeedsMealTrigger(ai, false); };
-            creators["needs drink"] = [](PlayerbotAI* ai) { return new NeedsMealTrigger(ai, true); };
             creators["party member medium health"] = [](PlayerbotAI* ai) { return new PartyMemberMediumHealthTrigger(ai); };
             creators["party member almost full health"] = [](PlayerbotAI* ai) { return new PartyMemberAlmostFullHealthTrigger(ai); };
 

@@ -203,7 +203,7 @@ bool QuestRelationTravelDestination::IsActive(Player* bot, const PlayerTravelInf
 
     if (GetEntry() > 0)
     {
-        return !GuidPosition(HIGHGUID_UNIT, GetEntry()).IsHostileTo(bot);
+        return !GuidPosition(HIGHGUID_UNIT, GetEntry()).IsHostileTo(bot) || (GetRelation() == 1 && NeedQuestObjectiveValue::CanWinOver(bot, GetEntry()));
     }
 
     return true;

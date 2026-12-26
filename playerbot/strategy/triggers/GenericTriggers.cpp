@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "GenericTriggers.h"
+#include "playerbot/strategy/values/QuestValues.h"
 #include "playerbot/strategy/values/MaintenanceValues.h"
 #include "playerbot/LootObjectStack.h"
 #include "playerbot/PlayerbotAIConfig.h"
@@ -36,6 +37,11 @@ bool NeedsMealTrigger::IsActive()
         return AI_VALUE2(uint8, "health", "self target") < EAT_BELOW_HEALTH;
 
     return AI_VALUE2(bool, "has mana", "self target") && AI_VALUE2(uint8, "mana", "self target") < DRINK_BELOW_MANA;
+}
+
+bool QuestTakerToWinOverTrigger::IsActive()
+{
+    return bot->getClass() == CLASS_ROGUE && NeedQuestObjectiveValue::ToWinOver(bot);
 }
 
 bool HighManaTrigger::IsActive()

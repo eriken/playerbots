@@ -14,6 +14,7 @@
 #include "DBScripts/ScriptMgr.h"
 #include "AI/EventAI/CreatureEventAI.h"
 #include "AI/EventAI/CreatureEventAIMgr.h"
+#include "AI/ScriptDevAI/include/sc_grid_searchers.h"
 
 using namespace ai;
 
@@ -86,7 +87,30 @@ bool NeedQuestObjectiveValue::OnlyEnemiesTake(Player* bot, uint32 questId)
 
 	auto const quest = takers.find(questId);
 	return quest != takers.end() && std::all_of(quest->second.begin(), quest->second.end(),
-		[bot](uint32 entry) { return GuidPosition(HIGHGUID_UNIT, entry).IsHostileTo(bot); });
+		[bot](uint32 entry) { return GuidPosition(HIGHGUID_UNIT, entry).IsHostileTo(bot) && !CanWinOver(bot, entry); });
+}
+
+bool NeedQuestObjectiveValue::CanWinOver(Player* bot, uint32 creatureEntry)
+{
+	return creatureEntry == FIZZULE && bot->HasItemCount(FLARE_GUN, 1) && !bot->GetQuestRewardStatus(DEEP_COVER);
+}
+
+Creature* NeedQuestObjectiveValue::ToWinOver(Player* bot)
+{
+	Quest const* quest = sObjectMgr.GetQuestTemplate(DEEP_COVER);
+	Quest const* next = sObjectMgr.GetQuestTemplate(AFTER_DEEP_COVER);
+	if (bot->getClass() != CLASS_ROGUE || !quest || !next || bot->IsInCombat())
+		return nullptr;
+
+	const bool handIn = bot->HasItemCount(FLARE_GUN, 1) && bot->CanRewardQuest(quest, false);
+	if (!handIn && !(bot->GetQuestRewardStatus(DEEP_COVER) && bot->CanTakeQuest(next, false)))
+		return nullptr;
+
+	Creature* taker = GetClosestCreatureWithEntry(bot, FIZZULE, handIn ? 70.0f : 20.0f);
+	if (!taker || !taker->IsAlive() || taker->IsInCombat() || !bot->IsWithinLOSInMap(taker))
+		return nullptr;
+
+	return handIn || (!sServerFacade.IsHostileTo(taker, bot) && taker->HasFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER)) ? taker : nullptr;
 }
 
 uint32 NeedQuestObjectiveValue::EmoteToEvent(uint32 questId, uint32 creatureEntry)
@@ -640,7 +664,7 @@ std::list<GuidPosition> ActiveQuestTakersValue::Calculate()
 
 				if (info)
 				{
-					if (!ai->IsFriendlyTo(info->Faction))
+					if (!ai->IsFriendlyTo(info->Faction) && !NeedQuestObjectiveValue::CanWinOver(bot, entry))
 						continue;
 				}
 			}

@@ -880,6 +880,13 @@ namespace ai
         virtual bool IsActive() override { return ItemUsageValue::PoisonToBrew(bot); }
     };
 
+    class QuestTakerToWinOverTrigger : public Trigger
+    {
+    public:
+        QuestTakerToWinOverTrigger(PlayerbotAI* ai) : Trigger(ai, "quest taker to win over", 1) {}
+        virtual bool IsActive() override;
+    };
+
     class CollisionTrigger : public Trigger
     {
     public:

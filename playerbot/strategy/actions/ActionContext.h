@@ -42,6 +42,7 @@
 #include "HonorGainAction.h"
 #include "InviteToGroupAction.h"
 #include "LeaveGroupAction.h"
+#include "HelpPartyActions.h"
 #include "ReleaseSpiritAction.h"
 #include "CombatActions.h"
 #include "WorldBuffAction.h"
@@ -203,6 +204,7 @@ namespace ai
             creators["honor gain"] = [](PlayerbotAI* ai) { return new HonorGainAction(ai); };
             creators["invite nearby"] = [](PlayerbotAI* ai) { return new InviteNearbyToGroupAction(ai); };
             creators["invite guild"] = [](PlayerbotAI* ai) { return new InviteGuildToGroupAction(ai); };
+            creators["win over quest taker"] = [](PlayerbotAI* ai) { return new WinOverQuestTakerAction(ai); };
             creators["leave far away"] = [](PlayerbotAI* ai) { return new LeaveFarAwayAction(ai); };
             creators["move to dark portal"] = [](PlayerbotAI* ai) { return new MoveToDarkPortalAction(ai); };
             creators["move from dark portal"] = [](PlayerbotAI* ai) { return new MoveFromDarkPortalAction(ai); };
@@ -257,13 +259,13 @@ namespace ai
             creators["dark rune"] = [](PlayerbotAI* ai) { return new UseDarkRuneAction(ai); };
             creators["throw grenade"] = [](PlayerbotAI* ai) { return new ThrowGrenadeAction(ai); };
             creators["bg banner"] = [](PlayerbotAI* ai) { return new UseBgBannerAction(ai); };
+            creators["brew poison"] = [](PlayerbotAI* ai) { return new BrewPoisonAction(ai); };
             creators["make bandage"] = [](PlayerbotAI* ai) { return new MakeBandageAction(ai); };
             creators["use bandage"] = [](PlayerbotAI* ai) { return new UseBandageAction(ai); };
             creators["rocket boots"] = [](PlayerbotAI* ai) { return new UseRocketBootsAction(ai); };
             creators["fire protection potion"] = [](PlayerbotAI* ai) { return new UseFireProtectionPotionAction(ai); };
             creators["free action potion"] = [](PlayerbotAI* ai) { return new UseFreeActionPotionAction(ai); };
             creators["use consumable"] = [](PlayerbotAI* ai) { return new UseConsumableAction(ai); };
-            creators["brew poison"] = [](PlayerbotAI* ai) { return new BrewPoisonAction(ai); };
             creators["anti-venom"] = [](PlayerbotAI* ai) { return new UseAntiVenomAction(ai); };
 
             // BG Tactics
