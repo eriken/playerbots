@@ -284,6 +284,8 @@ bool HelpParty::Form(Player* leader, Need const& need)
         delete group;
         return false;
     }
+    // By turns, a corpse on a helper's turn stayed shut: he saw nothing in it for himself, and Gallywix's head was out of reach.
+    group->SetLootMethod(FREE_FOR_ALL);
     sObjectMgr.AddGroup(group);
 
     Party party;
