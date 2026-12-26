@@ -160,6 +160,15 @@ namespace ai
         std::string GetName() const override { return "spawn mob"; }
     };
 
+    // "premade talents <name of a spec>": the bot takes that premade spec, as it would on gaining a level.
+    class CommandPremadeTalents : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "premade talents"; }
+    };
+
     // break weapon: wears the main hand weapon down to nothing, as many fights would.
     class CommandBreakWeapon : public TestCommand
     {

@@ -79,6 +79,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandSetupEquipItem>());
     commands.push_back(std::make_unique<CommandSpawnMob>());
     commands.push_back(std::make_unique<CommandSetupStealth>());
+    commands.push_back(std::make_unique<CommandPremadeTalents>());
     commands.push_back(std::make_unique<CommandBreakWeapon>());
     commands.push_back(std::make_unique<CommandReleasePet>());
     commands.push_back(std::make_unique<CommandSummonPet>());

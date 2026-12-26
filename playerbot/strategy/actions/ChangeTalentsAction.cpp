@@ -270,7 +270,7 @@ bool ChangeTalentsAction::AutoSelectTalents(Player* bot, std::ostringstream* out
     if (specNo > 0)
     {
         TalentSpec newSpec = *GetBestPremadeSpec(bot, specId);
-        newSpec.CropTalents(bot);
+        newSpec.CropTalentsFrom(GetPremadeSpecBefore(bot, specId), bot);
         newSpec.ApplyTalents(bot, out);
         if (bot->GetPlayerbotAI())
             bot->GetPlayerbotAI()->UpdateTalentSpec();
@@ -359,7 +359,7 @@ bool ChangeTalentsAction::AutoSelectTalents(Player* bot, std::ostringstream* out
             specId = PickPremadePath(paths, sRandomPlayerbotMgr.IsRandomBot(bot))->id;
             TalentSpec newSpec = *GetBestPremadeSpec(bot, specId);
             specLink = newSpec.GetTalentLink();
-            newSpec.CropTalents(bot);
+            newSpec.CropTalentsFrom(GetPremadeSpecBefore(bot, specId), bot);
             newSpec.ApplyTalents(bot, out);
             if (bot->GetPlayerbotAI())
                 bot->GetPlayerbotAI()->UpdateTalentSpec();
@@ -393,6 +393,16 @@ TalentSpec* ChangeTalentsAction::GetBestPremadeSpec(Player* bot, int specId)
         return &path->talentSpec.back();
 
     return &sPlayerbotAIConfig.classSpecs[bot->getClassMask()].baseSpec;
+}
+
+// The build the bot has just completed, if any.
+TalentSpec* ChangeTalentsAction::GetPremadeSpecBefore(Player* bot, int specId)
+{
+    TalentSpec* before = nullptr;
+    for (auto& spec : getPremadePath(bot->getClass(), specId)->talentSpec)
+        if (spec.points < bot->CalculateTalentsPoints())
+            before = &spec;
+    return before;
 }
 
 bool AutoSetTalentsAction::Execute(Event& event)

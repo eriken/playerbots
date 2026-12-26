@@ -23,6 +23,7 @@ namespace ai
         static TalentPath* getPremadePath(uint8 cls, int id);
         static void listPremadePaths(uint8 cls, std::vector<TalentPath*> paths, std::ostringstream* out);
         static TalentSpec* GetBestPremadeSpec(Player* bot, int spec);
+        static TalentSpec* GetPremadeSpecBefore(Player* bot, int spec);
     };
 
     class AutoSetTalentsAction : public ChangeTalentsAction 

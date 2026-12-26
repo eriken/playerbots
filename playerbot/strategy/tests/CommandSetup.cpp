@@ -19,6 +19,7 @@
 #include "Groups/Group.h"
 #include "Maps/GridMap.h"
 #include "Mails/Mail.h"
+#include "playerbot/strategy/actions/ChangeTalentsAction.h"
 
 using namespace ai;
 
@@ -1055,6 +1056,24 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
     sLog.outString("[TestAction] Bot %s spawned creature %s (entry %u) at distance %.1f",
         bot->GetName(), spawned->GetName(), entryId, bot->GetDistance(spawned));
     return TestResult::PASS;
+}
+
+TestResult CommandPremadeTalents::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    for (TalentPath* path : ChangeTalentsAction::getPremadePaths(bot->getClass(), params))
+    {
+        if (path->name != params)
+            continue;
+
+        sRandomPlayerbotMgr.SetValue(bot->GetGUIDLow(), "specNo", path->id + 1);
+        std::ostringstream out;
+        ChangeTalentsAction::AutoSelectTalents(bot, &out);
+        return TestResult::PASS;
+    }
+
+    message = "No premade spec " + params;
+    return TestResult::IMPOSSIBLE;
 }
 
 TestResult CommandBreakWeapon::Execute(const std::string& params, Player* bot,

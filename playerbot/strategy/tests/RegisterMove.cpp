@@ -225,6 +225,20 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // Talents while levelling, in the order of singleplayer/talents.py. The level after a step must not take anything back.
+    for (auto const& [name, who, spec, spell] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
+        { "shadow_19", "level=19 class=priest race=troll", "pve dps shadow", "15338" }, // Spirit Tap 5
+        { "shadow_20", "level=20 class=priest race=troll", "pve dps shadow", "15407" }, // Mind Flay
+        { "shadow_21", "level=21 class=priest race=troll", "pve dps shadow", "15407" },
+        { "disc_14", "level=14 class=priest race=troll", "pve heal disc", "14528" },    // Wand Specialization 5
+        { "prot_30", "level=30 class=warrior race=orc", "pve prot", "12809" } })        // Concussion Blow
+        RegisterTest("talents_" + name, {
+            needAlive,
+            "require bot is " + who,
+            "premade talents " + spec,
+            "require bot knows " + spell
+        });
+
     // What a class does on its own against one creature, and what it leaves out. Each at its own place.
     for (auto const& [name, who, strategy, place, does, not_] : std::vector<std::tuple<std::string, std::string, std::string, std::string, std::string, std::string>>{
         { "protection_rend", "class=warrior race=orc role=tank", "+protection", "1;172;-4700;19", "rend", "sunder armor" },

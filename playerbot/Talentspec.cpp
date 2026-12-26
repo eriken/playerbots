@@ -396,6 +396,37 @@ void TalentSpec::CropTalents(Player* bot)
     SortTalents(talents, SORT_BY_DEFAULT);
 }
 
+// As CropTalents, but the build for the levels before is had first, so that a bot between two builds keeps what it has.
+void TalentSpec::CropTalentsFrom(TalentSpec const* before, Player* bot)
+{
+    const int total = int(bot->CalculateTalentsPoints());
+    std::map<TalentEntry const*, int> had;
+    if (before && int(points) > total && int(before->points) <= total)
+        for (auto const& entry : before->talents)
+            had[entry.talentInfo] = entry.rank;
+
+    const bool grows = !had.empty() && std::all_of(talents.begin(), talents.end(),
+        [&had](TalentListEntry const& entry) { return had[entry.talentInfo] <= entry.rank; });
+    if (!grows)
+    {
+        CropTalents(bot);
+        return;
+    }
+
+    SortTalents(talents, SORT_BY_POINTS_TREE);
+
+    int left = total - before->points;
+    for (auto& entry : talents)
+    {
+        const int more = std::min(left, entry.rank - had[entry.talentInfo]);
+        entry.rank = had[entry.talentInfo] + more;
+        left -= more;
+    }
+    points = total - left;
+
+    SortTalents(talents, SORT_BY_DEFAULT);
+}
+
 //Substracts ranks. Follows the sorting of the newList.
 std::vector<TalentSpec::TalentListEntry> TalentSpec::SubTalentList(std::vector<TalentListEntry>& oldList, std::vector<TalentListEntry>& newList, int reverse = SUBSTRACT_OLD_NEW) {
     std::vector<TalentSpec::TalentListEntry> deltaList = newList;

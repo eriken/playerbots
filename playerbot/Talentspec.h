@@ -39,6 +39,7 @@ class TalentSpec {
         virtual bool CheckTalents(uint32 freeTalentPoints, std::ostringstream* out);
         virtual bool CheckTalents(Player* bot, std::ostringstream* out) { return CheckTalents(bot->CalculateTalentsPoints(), out); }
         void CropTalents(Player* botl);
+        void CropTalentsFrom(TalentSpec const* before, Player* bot);
         void ShiftTalents(TalentSpec* oldTalents, Player* botl);
         void ApplyTalents(Player* bot, std::ostringstream* out);
         static void SetPublicNote(Player* bot);
