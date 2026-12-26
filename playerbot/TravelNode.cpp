@@ -1423,7 +1423,8 @@ bool TravelPath::SwimStraight(const Unit* swimmer)
     for (size_t size = fullPath.size(); size > 1; size--)
     {
         const WorldPosition& end = fullPath[size - 1].point;
-        if (start.distance(end) < 10.0f || start.canSwimStraightTo(end, swimmer))
+        // But not one overhead: below the practice boxes on the wreck off Ratchet a rogue swam in circles, another came up through the deck.
+        if ((start.distance(end) < 10.0f && end.getZ() - start.getZ() < 4.0f) || start.canSwimStraightTo(end, swimmer))
         {
             fullPath.erase(fullPath.begin() + size, fullPath.end());
             return true;

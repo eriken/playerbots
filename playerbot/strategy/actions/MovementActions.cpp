@@ -1608,6 +1608,16 @@ TravelPath MovementAction::ResolveMovePath(const WorldPosition& startPosition, c
     {
         std::vector<WorldPosition> path = startPosition.getPathTo(endPosition, bot); //Navemesh pathfinding only.
 
+        // Right above or below, on a deck or a floor that the mesh joins to nothing here: the travel nodes may know the way in.
+        if (std::abs(startPosition.getZ() - endPosition.getZ()) > 5.0f && !endPosition.isPathTo(path, 5.0f, 5.0f) &&
+            sTravelNodeMap.hasNodes() && !bot->InBattleGround())
+        {
+            outMovePath = sTravelNodeMap.getFullPath(startPosition, endPosition, bot);
+            if (!outMovePath.empty() && outMovePath.getBack().distance(endPosition) < 5.0f)
+                return outMovePath;
+            outMovePath.clear();
+        }
+
         // Without a route we get only the start back. A bot that followed that "arrived" on the spot, over and over.
         if (path.size() > 1)
             outMovePath.addPath(path);
