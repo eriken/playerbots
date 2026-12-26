@@ -1195,6 +1195,11 @@ void TravelTarget::CheckStatus()
     {
         bool HasArrived = tDestination->IsIn(bot);
 
+        // On another floor it isn't there yet: a party stood in Gallywix's tower one floor below him (2026-12-26).
+        if (HasArrived && GetEntry() && GetPosition() && GetPosition()->getMapId() == bot->GetMapId() &&
+            std::abs(GetPosition()->getZ() - bot->GetPositionZ()) > 8.0f && !WorldPosition(bot).IsInLineOfSight(*GetPosition(), 2.0f))
+            HasArrived = false;
+
         if (HasArrived)
         {
             if (ai->HasStrategy("travel once", BotState::BOT_STATE_NON_COMBAT))
