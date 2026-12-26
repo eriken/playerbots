@@ -457,6 +457,10 @@ void WarlockPetPveStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& trigg
         NextAction::array(0, new NextAction("summon voidwalker", ACTION_NORMAL + 1), NULL)));
 
     triggers.push_back(new TriggerNode(
+        "imp instead of voidwalker",
+        NextAction::array(0, new NextAction("summon voidwalker", ACTION_NORMAL + 1), NULL)));
+
+    triggers.push_back(new TriggerNode(
         "no pet or voidwalker",
         NextAction::array(0, new NextAction("summon imp", ACTION_NORMAL), NULL)));
 }

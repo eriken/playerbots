@@ -54,29 +54,8 @@ namespace ai
     public:
 		CastShadowburnAction(PlayerbotAI* ai) : CastSpellAction(ai, "shadowburn") {}
 
-        bool Execute(Event& event) override
-        {
-            if (CastSpellAction::Execute(event))
-            {
-                // Remove potential extra soul shard
-                if (ai->HasCheat(BotCheatMask::item))
-                {
-                    Unit* target = GetTarget();
-                    if (target && AI_VALUE2(uint8, "health", GetTargetName()) <= 20)
-                    {
-                        Item* soulShard = bot->GetItemByEntry(6265);
-                        if (soulShard)
-                        {
-                            bot->DestroyItem(soulShard->GetBagSlot(), soulShard->GetSlot(), true);
-                        }
-                    }
-                }
-                
-                return true;
-            }
-
-            return false;
-        }
+        // Not with the last shard: that is for the demon.
+        bool isUseful() override { return bot->GetItemCount(ItemUsageValue::SOUL_SHARD) > 1 && CastSpellAction::isUseful(); }
     };
 
     class CastSoulstoneAction : public CastItemTargetAction
@@ -134,6 +113,7 @@ namespace ai
     {
     public:
 		CastSoulFireAction(PlayerbotAI* ai) : CastSpellAction(ai, "soul fire") {}
+        bool isUseful() override { return bot->GetItemCount(ItemUsageValue::SOUL_SHARD) > 3 && CastSpellAction::isUseful(); }
     };
 
 	BUFF_ACTION(CastDarkPactAction, "dark pact");

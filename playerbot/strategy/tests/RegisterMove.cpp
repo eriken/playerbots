@@ -1256,8 +1256,8 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
-    // Without a soul shard it has a demon all the same: the item cheat pays for the voidwalker, and the imp costs none.
-    RegisterTest("warlock_without_shard_has_demon", {
+    // Without a soul shard there is no voidwalker (free by the item cheat until 2026-12-26), but the imp costs none.
+    RegisterTest("warlock_without_shard_takes_imp", {
         needAlive,
         "monitor demon out 416 => pass \"The imp is out after <time elapsed>\"",
         "monitor demon out 1860 => pass \"The voidwalker is out after <time elapsed>\"",
@@ -1265,6 +1265,34 @@ void TestRegistry::RegisterMoveTests()
         "require bot is level=20 class=warlock race=orc",
         "nc -bg,-travel,-rpg,-grind,-wander",
         "learn 697", "take item 6265",
+        "teleport 1;172;-4700;19;0",
+        "release pet keep spells",
+        "observe"
+    });
+
+    // A warlock out of shards drains one from a creature it kills, and changes its imp for the voidwalker with it: that shard is spent.
+    RegisterTest("warlock_drains_shard_for_voidwalker", {
+        needAlive,
+        "monitor demon out 1860 => pass \"The voidwalker is out after <time elapsed>\"",
+        "monitor time > 200 => fail \"The warlock has no voidwalker\"",
+        "require bot is level=20 class=warlock race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "learn 697", "learn 1120", "take item 6265", "give 4541 20", "give 1179 20",
+        "teleport 1;172;-4700;19;0",
+        "wait 40",
+        "spawn mob 3275 dist=20 level=18",
+        "nc +grind",
+        "observe"
+    });
+
+    // The voidwalker takes the shard.
+    RegisterTest("warlock_pays_shard", {
+        needAlive,
+        "require bot is level=20 class=warlock race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "learn 697", "take item 6265", "give 6265",
+        "monitor has item 6265 < 1 => pass \"The shard is spent after <time elapsed>\"",
+        "monitor time > 120 => fail \"The warlock still has its shard\"",
         "teleport 1;172;-4700;19;0",
         "release pet keep spells",
         "observe"

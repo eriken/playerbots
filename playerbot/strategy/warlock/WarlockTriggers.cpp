@@ -3,6 +3,7 @@
 #include "WarlockTriggers.h"
 #include "playerbot/strategy/values/SnareTargetValue.h"
 #include "WarlockActions.h"
+#include "Tools/Formulas.h"
 
 using namespace ai;
 
@@ -47,26 +48,23 @@ bool LifeTapTrigger::IsActive()
 
 bool DrainSoulTrigger::IsActive()
 {
-	// If no item cheats enabled
-    if (!ai->HasCheat(BotCheatMask::item))
-    {
-		// Check if it has less than 5 soul shards
-        if (!bot->HasItemCount(6265, 5))
-        {
-			// Check if it has enough bag space
-			if (AI_VALUE(uint8, "bag space") > 0)
-			{
-                // Check if target health is less than 15%
-                const uint32 targetHealth = AI_VALUE2(uint8, "health", "current target");
-                if (targetHealth <= 15)
-                {
-                    return true;
-                }
-			}
-        }
-	}
+    if (bot->HasItemCount(ItemUsageValue::SOUL_SHARD, 5))
+        return false;
 
-	return false;
+    Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
+    if (!target || target->IsPlayer() || target->GetHealthPercent() > 25.0f || !target->getAttackers().size())
+        return false;
+
+    // Only a creature that is worth experience leaves a shard, and only to one who dealt with it first.
+    if (target->GetLevel() <= MaNGOS::XP::GetGrayLevel(bot->GetLevel()) || !static_cast<Creature*>(target)->IsTappedBy(bot))
+        return false;
+
+    // The channel does little harm: with the bot in trouble something stronger is called for.
+    if (bot->GetHealthPercent() < 35.0f || AI_VALUE(uint8, "my attacker count") > 1)
+        return false;
+
+    ItemPosCountVec dest;
+    return bot->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, ItemUsageValue::SOUL_SHARD, 1) == EQUIP_ERR_OK;
 }
 
 bool CorruptionOnAttackerTrigger::IsActive()
@@ -212,6 +210,19 @@ bool DemonicSacrificeTrigger::IsActive()
 bool SoulLinkTrigger::IsActive()
 {
 	return ai->HasSpell(19028) && !ai->HasAura(19028, bot) && ai->GetUnit(AI_VALUE(ObjectGuid, "pet target"));
+}
+
+bool ImpInsteadOfVoidwalkerTrigger::IsActive()
+{
+    constexpr uint32 SUMMON_VOIDWALKER = 697;
+    Unit* pet = ai->GetUnit(AI_VALUE(ObjectGuid, "pet target"));
+    return pet && pet->GetEntry() == 416 && bot->HasSpell(SUMMON_VOIDWALKER) && bot->HasItemCount(ItemUsageValue::SOUL_SHARD, 1) &&
+        !ai->HasStrategy("pet imp", BotState::BOT_STATE_NON_COMBAT) && !AI_VALUE2(bool, "mounted", "self target");
+}
+
+bool WarlockConjuredItemTrigger::IsActive()
+{
+    return bot->GetItemCount(ItemUsageValue::SOUL_SHARD) >= shards && ItemCountTrigger::IsActive();
 }
 
 bool NoSpecificPetTrigger::IsActive()

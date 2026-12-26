@@ -178,21 +178,25 @@ namespace ai
     class WarlockConjuredItemTrigger : public ItemCountTrigger
     {
     public:
-        WarlockConjuredItemTrigger(PlayerbotAI* ai, std::string item) : ItemCountTrigger(ai, item, 1) {}
+        // Not with the last shard: that is for the demon.
+        WarlockConjuredItemTrigger(PlayerbotAI* ai, std::string item, uint32 shards = 2) : ItemCountTrigger(ai, item, 1), shards(shards) {}
 
-        virtual bool IsActive() override { return ItemCountTrigger::IsActive() && (ai->HasCheat(BotCheatMask::item) || AI_VALUE2(uint32, "item count", "soul shard") > 0); }
+        virtual bool IsActive() override;
+
+    private:
+        uint32 shards;
     };
 
     class HasSpellstoneTrigger : public WarlockConjuredItemTrigger
     {
     public:
-        HasSpellstoneTrigger(PlayerbotAI* ai) : WarlockConjuredItemTrigger(ai, "spellstone") {}
+        HasSpellstoneTrigger(PlayerbotAI* ai) : WarlockConjuredItemTrigger(ai, "spellstone", 4) {}
     };
 
     class HasFirestoneTrigger : public WarlockConjuredItemTrigger
     {
     public:
-        HasFirestoneTrigger(PlayerbotAI* ai) : WarlockConjuredItemTrigger(ai, "firestone") {}
+        HasFirestoneTrigger(PlayerbotAI* ai) : WarlockConjuredItemTrigger(ai, "firestone", 4) {}
     };
 
     class HasHealthstoneTrigger : public WarlockConjuredItemTrigger
@@ -300,6 +304,14 @@ namespace ai
             constexpr uint32 SOUL_SHARD = 6265;
             return NoPetTrigger::IsActive() && !(bot->HasSpell(SUMMON_VOIDWALKER) && bot->HasItemCount(SOUL_SHARD, 1));
         }
+    };
+
+    // Out with the imp for want of a shard, and now it has one.
+    class ImpInsteadOfVoidwalkerTrigger : public Trigger
+    {
+    public:
+        ImpInsteadOfVoidwalkerTrigger(PlayerbotAI* ai) : Trigger(ai, "imp instead of voidwalker", 5) {}
+        bool IsActive() override;
     };
 
     class NoImpTrigger : public NoSpecificPetTrigger
