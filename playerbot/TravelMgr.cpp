@@ -316,6 +316,12 @@ bool QuestObjectiveTravelDestination::IsPossible(const PlayerTravelInfo& info) c
         }
     }
 
+    // An object of a class quest asks for no fight with the elites about it. No rogue ever set out for the chest in Klaven's Tower,
+    // and with that none learned poisons (2026-12-26).
+    const uint32 questClasses = GetQuestTemplate()->GetRequiredClasses();
+    if (GetEntry() < 0 && questClasses && !(questClasses & (questClasses - 1)))
+        skipKillableCheck = true;
+
     if (!forceThisQuest)
     {
         if (!skipKillableCheck && GetQuestTemplate()->GetType() == QUEST_TYPE_ELITE && !info.GetBoolValue("can fight elite"))
@@ -428,6 +434,15 @@ bool QuestObjectiveTravelDestination::IsActive(Player* bot, const PlayerTravelIn
     if (GetObjective() == 3 && NeedQuestObjectiveValue::FetchQuests().count(GetQuestId()) && !bot->GetGroup() &&
         !NeedQuestObjectiveValue::IsNeeded(ai, GetQuestId(), GetObjective(), GetEntry()))
         return false;
+
+    // A lock it can't pick yet.
+    if (GetEntry() < 0)
+        if (GameObjectInfo const* object = sObjectMgr.GetGameObjectInfo(-GetEntry()))
+            if (LockEntry const* lock = sLockStore.LookupEntry(object->GetLockId()))
+                for (uint32 i = 0; i < 8; ++i)
+                    if (lock->Type[i] == LOCK_KEY_SKILL && SkillByLockType(LockType(lock->Index[i])) == SKILL_LOCKPICKING &&
+                        bot->GetSkillValue(SKILL_LOCKPICKING) < lock->Skill[i])
+                        return false;
 
     WorldPosition botPos(bot);
 

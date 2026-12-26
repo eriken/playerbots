@@ -1365,6 +1365,33 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Rogues of the Horde learn poisons at the end of a chain that begins with a salute. Until 2026-12-26 none got past it.
+    RegisterTest("quest_event_shattered_salute_2460", {
+        needAlive,
+        "monitor quest complete 2460 => pass \"The rogue saluted after <time elapsed>\"",
+        "monitor time > 180 => fail \"The rogue did not salute, it is at <current position>\"",
+        "require bot is level=20 class=rogue race=orc",
+        "nc -bg",
+        "accept quest 2460",
+        "teleport 1;1768;-4290;8;0",
+        "observe"
+    });
+
+    // The chest at the top of Klaven's Tower takes a lockpicking skill of 70.
+    RegisterTest("quest_klavens_tower_2359", {
+        needAlive,
+        "monitor quest complete 2359 => pass \"The rogue has the journal after <time elapsed>\"",
+        "monitor time > 400 => fail \"The rogue did not get the journal, it is at <current position>\"",
+        "require bot is level=30 class=rogue race=human",
+        "nc -bg",
+        "set skill 633 150",
+        "take ranged", // No shopping for ammunition first
+        "money 0",
+        "accept quest 2359",
+        "teleport 0;-11035;615;36;0",
+        "observe"
+    });
+
     // Sentinel Shaya wants Lesser Heal rank 2 and Fortitude rank 1, also from a priest who knows better ones.
     RegisterTest("quest_event_garments_5621", {
         needAlive,

@@ -12,6 +12,8 @@
 #include "Grids/GridNotifiersImpl.h"
 #include "Grids/CellImpl.h"
 #include "DBScripts/ScriptMgr.h"
+#include "AI/EventAI/CreatureEventAI.h"
+#include "AI/EventAI/CreatureEventAIMgr.h"
 
 using namespace ai;
 
@@ -54,6 +56,34 @@ namespace
 	}
 }
 
+const std::map<uint32, std::map<uint32, uint32>>& NeedQuestObjectiveValue::EmoteEventQuests()
+{
+	static const std::map<uint32, std::map<uint32, uint32>> quests = []()
+	{
+		std::map<uint32, std::map<uint32, uint32>> found;
+		if (auto const events = sEventAIMgr.GetCreatureEventEntryAIMap())
+			for (auto const& [entry, list] : *events)
+				for (CreatureEventAI_Event const& event : list)
+					if (event.event_type == EVENT_T_RECEIVE_EMOTE)
+						for (CreatureEventAI_Action const& action : event.action)
+							if (action.type == ACTION_T_QUEST_EVENT)
+								found[action.quest_event.questId][entry] = event.receive_emote.emoteId;
+		return found;
+	}();
+
+	return quests;
+}
+
+uint32 NeedQuestObjectiveValue::EmoteToEvent(uint32 questId, uint32 creatureEntry)
+{
+	auto const quest = EmoteEventQuests().find(questId);
+	if (quest == EmoteEventQuests().end())
+		return 0;
+
+	auto const creature = quest->second.find(creatureEntry);
+	return creature == quest->second.end() ? 0 : creature->second;
+}
+
 const std::map<uint32, std::set<uint32>>& NeedQuestObjectiveValue::GossipEventQuests()
 {
 	static const std::map<uint32, std::set<uint32>> quests = []()
@@ -78,6 +108,10 @@ const std::map<uint32, std::set<uint32>>& NeedQuestObjectiveValue::GossipEventQu
 				if (GossipMenuLeadsTo(info->GossipMenuId, questId, scripts, 0))
 					found[questId].insert(entry);
 		}
+
+		for (auto& [questId, creatures] : EmoteEventQuests())
+			for (auto& [entry, emote] : creatures)
+				found[questId].insert(entry);
 
 		return found;
 	}();

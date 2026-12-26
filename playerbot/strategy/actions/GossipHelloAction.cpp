@@ -36,6 +36,18 @@ bool GossipHelloAction::Execute(Event& event)
 		return false;
 	}
 
+	// One of our quests wants a salute, a dance or the like in front of this creature.
+	const uint32 emoteQuest = event.getSource().find("rpg action") == 0 ? NeedQuestObjectiveValue::NeededGossipEventQuest(bot, pCreature->GetEntry()) : 0;
+	if (const uint32 textEmote = emoteQuest ? NeedQuestObjectiveValue::EmoteToEvent(emoteQuest, pCreature->GetEntry()) : 0)
+	{
+		sServerFacade.SetFacingTo(bot, pCreature);
+		if (EmotesTextEntry const* text = sEmotesTextStore.LookupEntry(textEmote))
+			bot->HandleEmote(text->textid);
+		if (pCreature->AI())
+			pCreature->AI()->ReceiveEmote(bot, textEmote);
+		return true;
+	}
+
 	GossipMenuItemsMapBounds pMenuItemBounds = sObjectMgr.GetGossipMenuItemsMapBounds(pCreature->GetCreatureInfo()->GossipMenuId);
 	if (pMenuItemBounds.first == pMenuItemBounds.second)
 		return false;

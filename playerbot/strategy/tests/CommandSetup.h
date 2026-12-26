@@ -169,6 +169,15 @@ namespace ai
         std::string GetName() const override { return "premade talents"; }
     };
 
+    // "set skill <id> <value>", as after much practice
+    class CommandSetSkill : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "set skill"; }
+    };
+
     // break weapon: wears the main hand weapon down to nothing, as many fights would.
     class CommandBreakWeapon : public TestCommand
     {

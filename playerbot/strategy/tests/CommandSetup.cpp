@@ -1076,6 +1076,20 @@ TestResult CommandPremadeTalents::Execute(const std::string& params, Player* bot
     return TestResult::IMPOSSIBLE;
 }
 
+TestResult CommandSetSkill::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    uint32 skill = 0, value = 0;
+    if (sscanf(params.c_str(), "%u %u", &skill, &value) != 2 || !bot->HasSkill(skill))
+    {
+        message = "The bot has no skill " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
+    bot->SetSkill(skill, value, std::max<uint32>(value, bot->GetSkillMaxPure(skill)));
+    return TestResult::PASS;
+}
+
 TestResult CommandBreakWeapon::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

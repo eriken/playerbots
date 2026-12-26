@@ -963,12 +963,13 @@ bool RpgGossipQuestEventTrigger::IsActive()
 {
     GuidPosition guidP(getGuidP());
 
-    if (!guidP.IsCreature() || !NeedQuestObjectiveValue::NeededGossipEventQuest(bot, guidP.GetEntry()))
+    const uint32 questId = guidP.IsCreature() ? NeedQuestObjectiveValue::NeededGossipEventQuest(bot, guidP.GetEntry()) : 0;
+    if (!questId)
         return false;
 
     Creature* creature = guidP.GetCreature(bot->GetInstanceId());
 
-    return creature && creature->isGossip();
+    return creature && (creature->isGossip() || NeedQuestObjectiveValue::EmoteToEvent(questId, guidP.GetEntry()));
 }
 
 bool RpgGarmentsQuestTrigger::IsActive()
