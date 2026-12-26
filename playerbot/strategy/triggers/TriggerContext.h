@@ -66,6 +66,8 @@ namespace ai
 
             creators["party member critical health"] = [](PlayerbotAI* ai) { return new PartyMemberCriticalHealthTrigger(ai); };
             creators["party member low health"] = [](PlayerbotAI* ai) { return new PartyMemberLowHealthTrigger(ai); };
+            creators["needs food"] = [](PlayerbotAI* ai) { return new NeedsMealTrigger(ai, false); };
+            creators["needs drink"] = [](PlayerbotAI* ai) { return new NeedsMealTrigger(ai, true); };
             creators["party member medium health"] = [](PlayerbotAI* ai) { return new PartyMemberMediumHealthTrigger(ai); };
             creators["party member almost full health"] = [](PlayerbotAI* ai) { return new PartyMemberAlmostFullHealthTrigger(ai); };
 

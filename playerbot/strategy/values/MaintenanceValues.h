@@ -247,6 +247,10 @@ namespace ai
         virtual bool Calculate() override { return bot->GetGroup() && bot->GetGroup()->GetMembersCount() > 3 && AI_VALUE2(bool, "group and", "can fight equal") && AI_VALUE2(bool, "group and", "following party") && !AI_VALUE2(bool, "group or", "should sell,can sell"); };
     };        
 
+    // In percent (the user's numbers, 2026-12-26).
+    static constexpr uint8 EAT_BELOW_HEALTH = 75;
+    static constexpr uint8 DRINK_BELOW_MANA = 60;
+
     class ShouldDrinkValue : public BoolCalculatedValue
     {
     public:
@@ -303,7 +307,7 @@ namespace ai
         virtual bool Calculate() override
         {
             // One that got away by Vanish stays hidden until it is well again.
-            if (AI_VALUE2(uint8, "health", "self target") >= (ai->GetVanishEscape().active ? 90 : sPlayerbotAIConfig.lowHealth))
+            if (AI_VALUE2(uint8, "health", "self target") >= (ai->GetVanishEscape().active ? 90 : EAT_BELOW_HEALTH))
                 return false;
 
             Player* master = ai->GetMaster();

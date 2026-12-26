@@ -598,6 +598,17 @@ namespace ai
 		virtual bool IsActive() override;
 	};
 
+    // Weak enough to eat or drink before anything but a fight.
+    class NeedsMealTrigger : public Trigger
+    {
+    public:
+        NeedsMealTrigger(PlayerbotAI* ai, bool drink) : Trigger(ai, drink ? "needs drink" : "needs food"), drink(drink) {}
+        virtual bool IsActive() override;
+
+    private:
+        bool drink;
+    };
+
     class HighManaTrigger : public Trigger
     {
     public:

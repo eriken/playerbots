@@ -1226,7 +1226,7 @@ void TestRegistry::RegisterMoveTests()
     for (std::string const& kind : { std::string("warrior"), std::string("mage") })
         RegisterTest("loot_after_meal_" + kind, {
             needAlive,
-            "monitor loots weak 50 => fail \"The bot looted before it had recovered, after <time elapsed>\"",
+            "monitor loots weak 74 => fail \"The bot looted before it had recovered, after <time elapsed>\"",
             "monitor spawned mob looted => pass \"The bot recovered and then looted after <time elapsed>\"",
             "monitor time > 160 => fail \"The bot did not loot\"",
             "require bot is level=20 class=" + kind + (kind == "mage" ? " race=troll" : " race=orc"),
