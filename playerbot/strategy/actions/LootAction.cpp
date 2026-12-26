@@ -56,6 +56,10 @@ bool OpenLootAction::Execute(Event& event)
     bool result = DoLoot(lootObject);
     if (result)
     {
+        // For the tests: how well it was.
+        const uint32 mana = bot->GetMaxPower(POWER_MANA) ? bot->GetPower(POWER_MANA) * 100 / bot->GetMaxPower(POWER_MANA) : 100;
+        SET_AI_VALUE2(int, "manual int", "strength at last loot", std::max(1u, std::min(mana, (uint32)bot->GetHealthPercent())));
+
         AI_VALUE(LootObjectStack*, "available loot")->Remove(lootObject.guid);
         context->GetValue<LootObject>("loot target")->Set(LootObject());
     }

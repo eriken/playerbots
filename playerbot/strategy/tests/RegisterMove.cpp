@@ -1222,6 +1222,40 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Low on health or mana after a fight, a bot eats and drinks before it loots (the user's wish, 2026-12-26).
+    for (std::string const& kind : { std::string("warrior"), std::string("mage") })
+        RegisterTest("loot_after_meal_" + kind, {
+            needAlive,
+            "monitor loots weak 50 => fail \"The bot looted before it had recovered, after <time elapsed>\"",
+            "monitor spawned mob looted => pass \"The bot recovered and then looted after <time elapsed>\"",
+            "monitor time > 160 => fail \"The bot did not loot\"",
+            "require bot is level=20 class=" + kind + (kind == "mage" ? " race=troll" : " race=orc"),
+            "nc -bg,-travel,-rpg,-grind,-wander",
+            "give 4541 20", "give 1179 20", "give 2136 20", "give 1114 20", // The last two are a mage's own
+            "teleport 1;172;-4700;19;0",
+            "wait 3",
+            "spawn mob 97 dist=5 level=13 hp=4",
+            "nc +grind",
+            "wait 4",
+            kind == "mage" ? "set mana 35" : "wound 30",
+            "observe"
+        });
+
+    // One in good health loots at once.
+    RegisterTest("loot_at_once_when_healthy", {
+        needAlive,
+        "monitor spawned mob looted => pass \"The bot looted after <time elapsed>\"",
+        "monitor time > 60 => fail \"The bot did not loot at once\"",
+        "require bot is level=20 race=troll class=warrior",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "give 4541 20", "give 1179 20",
+        "teleport 1;172;-4700;19;0",
+        "wait 3",
+        "spawn mob 97 dist=5 level=13 hp=2",
+        "nc +grind",
+        "observe"
+    });
+
     // Without a soul shard it has a demon all the same: the item cheat pays for the voidwalker, and the imp costs none.
     RegisterTest("warlock_without_shard_has_demon", {
         needAlive,

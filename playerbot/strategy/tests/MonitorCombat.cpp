@@ -517,6 +517,22 @@ bool MonitorMobRunsFree::IsConditionMet(const std::string& monitorStr, Player* b
     return false;
 }
 
+bool MonitorLootsWeak::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    PlayerbotAI* ai = bot->GetPlayerbotAI();
+    const int strength = ai ? ai->GetAiObjectContext()->GetValue<int>("manual int", "strength at last loot")->Get() : 0;
+    return strength && strength < atoi(monitorStr.c_str());
+}
+
+bool MonitorSpawnedMobLooted::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    return std::any_of(ctx.spawnedMobs.begin(), ctx.spawnedMobs.end(), [bot](ObjectGuid guid)
+    {
+        Creature* creature = bot->GetMap()->GetAnyTypeCreature(guid);
+        return creature && !creature->IsAlive() && creature->IsTappedBy(bot) && !creature->HasFlag(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_LOOTABLE);
+    });
+}
+
 bool MonitorSpawnedMobDead::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     return std::any_of(ctx.spawnedMobs.begin(), ctx.spawnedMobs.end(), [bot](ObjectGuid guid)

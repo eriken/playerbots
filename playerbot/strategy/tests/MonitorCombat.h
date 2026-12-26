@@ -143,6 +143,22 @@ namespace ai
         std::string GetName() const override { return "mob runs free"; }
     };
 
+    // "loots weak <percent>": it last looted with less than that much health or mana.
+    class MonitorLootsWeak : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "loots weak"; }
+    };
+
+    // "spawned mob looted": nothing is left on a creature the test spawned.
+    class MonitorSpawnedMobLooted : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "spawned mob looted"; }
+    };
+
     // "spawned mob dead": the bot has killed one of the creatures the test spawned.
     class MonitorSpawnedMobDead : public TestMonitor
     {
