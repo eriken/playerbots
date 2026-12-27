@@ -579,6 +579,9 @@ bool MonitorTankHolds::IsConditionMet(const std::string& monitorStr, Player* bot
     if (victim && ctx.heldLookedAt && now > ctx.heldLookedAt)
     {
         ctx.fightMs += now - ctx.heldLookedAt;
+        // Below "medium mana" a paladin does without Consecration.
+        if (bot->GetPowerType() == POWER_MANA && bot->GetPowerPercent(POWER_MANA) < sPlayerbotAIConfig.mediumMana)
+            ctx.lowManaMs += now - ctx.heldLookedAt;
         if (victim == bot)
             ctx.heldMs += now - ctx.heldLookedAt;
         else if (ctx.heldVictim != victim->GetObjectGuid())
@@ -587,8 +590,11 @@ bool MonitorTankHolds::IsConditionMet(const std::string& monitorStr, Player* bot
     }
     ctx.heldLookedAt = now;
 
-    // The opening is where a tank loses a creature: who has how much threat.
-    if (victim && ctx.fightMs < 30000 && ctx.fightMs / 2000 != ctx.threatLoggedAt)
+    // The opening is where a tank loses a creature: who has how much threat. Also when it loses health far too fast.
+    const bool collapses = victim && ctx.lastHealth - creature->GetHealthPercent() > 4.0f;
+    if (creature)
+        ctx.lastHealth = creature->GetHealthPercent();
+    if (victim && (collapses || (ctx.fightMs < 30000 && ctx.fightMs / 2000 != ctx.threatLoggedAt)))
     {
         ctx.threatLoggedAt = ctx.fightMs / 2000;
         std::ostringstream out;
@@ -599,8 +605,24 @@ bool MonitorTankHolds::IsConditionMet(const std::string& monitorStr, Player* bot
             bot->GetPower(POWER_RAGE) / 10, out.str().c_str());
     }
 
+    if (victim && bot->GetPowerType() == POWER_MANA && ctx.fightMs / 5000 != ctx.manaLoggedAt)
+    {
+        ctx.manaLoggedAt = ctx.fightMs / 5000;
+        ctx.lowestMana = std::min(ctx.lowestMana, uint32(bot->GetPowerPercent(POWER_MANA)));
+        std::string effects;
+        for (auto const& [id, holder] : bot->GetSpellAuraHolderMap())
+            if (holder->GetCasterGuid() == bot->GetObjectGuid() && !holder->IsPassive())
+                effects += std::string(" ") + holder->GetSpellProto()->SpellName[0] + ",";
+        sLog.outString("[TestAction] %s | %u s: %u%% health, %u of %u mana, %s;%s", ctx.testName.c_str(), ctx.fightMs / 1000, uint32(bot->GetHealthPercent()),
+            bot->GetPower(POWER_MANA), bot->GetMaxPower(POWER_MANA), bot->IsTanking() ? "tanking" : "NOT set up to tank", effects.c_str());
+    }
+
     if (ctx.fightMs < seconds * 1000)
         return false;
+
+    if (op == '>' && bot->GetPowerType() == POWER_MANA)
+        sLog.outString("[TestAction] %s | mana: lowest %u%%, below %u%% for %u of %u s", ctx.testName.c_str(), ctx.lowestMana, sPlayerbotAIConfig.mediumMana,
+            ctx.lowManaMs / 1000, ctx.fightMs / 1000);
 
     const uint32 held = uint32(uint64(ctx.heldMs) * 100 / ctx.fightMs);
     if (op == '>')

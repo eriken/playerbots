@@ -270,6 +270,7 @@ void TestRegistry::RegisterMoveTests()
         });
 
     RegisterNamedLocation("tank_warrior_side", GuidPosition(ObjectGuid(), WorldPosition(1, 72, -4700, 19)));
+    RegisterNamedLocation("tank_paladin_side", GuidPosition(ObjectGuid(), WorldPosition(0, -9140, -2150, 64)));
     RegisterNamedLocation("tank_bear_side", GuidPosition(ObjectGuid(), WorldPosition(1, -500, -2550, 92)));
     // A tank keeps a creature that three damage dealers of its level go all out on. In "holds_reckless" they don't mind its threat.
     // An elite, the Stonevault Basher: a boar with as much health hit so softly that the tank got no rage and the healer no work.
@@ -277,24 +278,28 @@ void TestRegistry::RegisterMoveTests()
     for (auto const& [name, who, spec, place] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
         { "warrior", "level=40 class=warrior race=orc role=tank", "pve prot", "1;172;-4700;19" },
         { "young_warrior", "level=30 class=warrior race=orc role=tank", "pve prot", "1;172;-4700;19" },
-        { "bear", "level=40 class=druid race=tauren", "pve dps feral (dps/tank hybrid)", "1;-600;-2550;92" } })
+        { "bear", "level=40 class=druid race=tauren", "pve dps feral (dps/tank hybrid)", "1;-600;-2550;92" },
+        { "paladin", "level=40 class=paladin race=human role=tank", "pvp tank prot", "0;-9240;-2150;64" } })
         for (std::string const& kind : { "holds", "holds_reckless", "pulls", "gathers", "gathers_frozen" })
         {
             const bool reckless = kind == "holds_reckless", gathers = kind.rfind("gathers", 0) == 0;
-            const std::string side = name == "bear" ? "tank_bear_side" : "tank_warrior_side"; // away from Razor Hill's guards
+            const std::string side = name == "bear" ? "tank_bear_side" : name == "paladin" ? "tank_paladin_side" : "tank_warrior_side"; // away from Razor Hill's guards
             const std::string level = name == "young_warrior" ? "30" : "40";
+            const std::string lasts = name == "paladin" ? "150" : "75"; // long enough to run out of mana
+            const bool shoots = name != "bear" && name != "paladin";
             std::vector<std::string> steps = {
                 needAlive,
-                gathers ? "monitor tank gathers < 8 for 40 => pass \"The tank took them\"" : "monitor tank holds > 90 for 75 => pass \"The tank kept it\"",
-                gathers ? "monitor tank gathers > 8 => fail \"One stayed on somebody else\"" : "monitor tank holds < 90 for 75 => fail \"The tank did not keep it\"",
+                gathers ? "monitor tank gathers < 8 for 40 => pass \"The tank took them\"" : "monitor tank holds > 90 for " + lasts + " => pass \"The tank kept it\"",
+                gathers ? "monitor tank gathers > 8 => fail \"One stayed on somebody else\"" : "monitor tank holds < 90 for " + lasts + " => fail \"The tank did not keep it\"",
                 "monitor time > 280 => fail \"The fight was too short to tell, or somebody died\"",
                 "require bot is " + who,
                 "premade talents " + spec,
+                name == "paladin" ? "co +protection,+tank assist,+pull,+pull back,+close,-retribution,-holy,-dps assist,-offheal,-flee,-ranged" :
                 name == "bear" ? "co +tank feral,+tank assist,+pull,+pull back,+close,-dps feral,-dps assist,-behind,-stealth,-ranged,-flee,-balance,-restoration" : "co +protection,+pull,+pull back",
-                name == "bear" ? "nc -mount" : "learn 264",          // A warrior pulls with a bow.
-                name == "bear" ? "nc -mount" : "equip 2507",
-                name == "bear" ? "nc -mount" : "give 2515 200",
-                name == "bear" ? "nc -mount" : "do action equip upgrades",
+                name == "paladin" ? "nc +protection,-retribution,-holy,-mount" : name == "bear" ? "nc -mount" : "learn 264",          // A warrior pulls with a bow.
+                !shoots ? "nc -mount" : "equip 2507",
+                !shoots ? "nc -mount" : "give 2515 200",
+                !shoots ? "nc -mount" : "do action equip upgrades",
                 "spawn level=40 class=priest role=healer login=1",
                 "spawn level=40 class=mage role=dps login=1",
                 "spawn level=40 class=rogue role=dps login=1",

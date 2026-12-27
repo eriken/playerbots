@@ -1022,7 +1022,13 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
         if (!pull || !pull->CanDoPullAction(spawned) ||
             !ai->DoSpecificAction("pull my target", Event("attack anything", spawned->GetObjectGuid()), true))
         {
-            message = "The bot has no way to pull " + std::string(spawned->GetName());
+            Item* ranged = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_RANGED);
+            std::ostringstream out;
+            out << "The bot has no way to pull " << spawned->GetName() << ": " << (pull ? pull->GetSpellName() : "no pull strategy") << " with "
+                << (ranged ? ranged->GetProto()->Name1 : "no ranged weapon") << ", ammo " << bot->GetUInt32Value(PLAYER_AMMO_ID) << " x"
+                << bot->GetItemCount(bot->GetUInt32Value(PLAYER_AMMO_ID)) << ", " << bot->GetDistance(spawned) << " yd, "
+                << (bot->IsWithinLOSInMap(spawned) ? "in" : "not in") << " sight" << (pull && pull->CanDoPullAction(spawned) ? ", able to" : ", not able to");
+            message = out.str();
             return TestResult::IMPOSSIBLE;
         }
     }

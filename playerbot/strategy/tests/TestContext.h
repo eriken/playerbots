@@ -102,6 +102,10 @@ namespace ai
         uint32 fightMs = 0;
         uint32 heldMs = 0;
         uint32 threatLoggedAt = UINT32_MAX;
+        uint32 manaLoggedAt = UINT32_MAX;
+        float lastHealth = 100.0f;
+        uint32 lowManaMs = 0;
+        uint32 lowestMana = 100;
         ObjectGuid heldVictim;
 
         // For "tank gathers": per joining creature how long it was on somebody other than the tank, and on whom last.
