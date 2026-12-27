@@ -3054,6 +3054,29 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A bot makes its home at an inn where the zone suits its level, or in a capital. The first is the control for the second.
+    struct InnCase { std::string name; int level; std::string place; int innkeeper; bool binds; };
+    for (InnCase const& c : std::vector<InnCase>{
+        { "binds_in_razor_hill_at_14", 14, "1;338;-4689;16.5;0", 6928, true },
+        { "does_not_bind_in_razor_hill_at_26", 26, "1;338;-4689;16.5;0", 6928, false },
+        { "does_not_bind_in_ratchet_at_9", 9, "1;-1048;-3665;23.9;0", 6791, false },
+        { "binds_in_crossroads_at_26", 26, "1;-409;-2645;96.2;0", 3934, true },
+        { "binds_in_orgrimmar_at_30", 30, "1;1632;-4438;15.5;0", 6929, true } })
+    {
+        std::string const active = "monitor value bool trigger active::rpg home bind == true => ";
+        RegisterTest(c.name, {
+            needAlive,
+            c.binds ? "monitor time > 60 => fail \"The bot does not want to bind here\"" : "monitor time > 30 => pass \"The bot leaves its home where it is\"",
+            "require bot is level=" + std::to_string(c.level) + " class=warrior race=orc",
+            "nc -bg,-travel,-rpg,-grind,-wander",
+            "teleport " + c.place,
+            "wait 5",
+            "set value GuidPosition rpg target => closest entry::" + std::to_string(c.innkeeper),
+            active + (c.binds ? "pass \"The bot wants to bind here\"" : "fail \"The bot wants to bind here\""),
+            "observe"
+        });
+    }
+
     // Of two pairs of boots among the thousands of auctions it has to find both, and buy the better pair only (2026-12-25).
     // It has its potions, which would send it to the mailbox anyway. Any other bot that buys at the same time may take the boots.
     RegisterTest("rpg_buys_best_gear_at_auction", {

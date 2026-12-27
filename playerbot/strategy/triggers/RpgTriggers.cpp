@@ -523,6 +523,17 @@ bool RpgHomeBindTrigger::IsActive()
     if (currentBind.fDist(bot) < 500.0f)
         return false;
 
+    // An inn it will come back to: in a capital, or where the zone suits its level. Bots bound wherever they passed an
+    // innkeeper, and some of level 26 to 33 had their home in Goldshire or Brill (2026-12-27).
+    if (!guidP.HasAreaFlag(AREA_FLAG_CAPITAL))
+    {
+        AreaTableEntry const* area = guidP.GetArea();
+        int32 const zoneLevel = area ? sTravelMgr.GetAreaLevel(area->zone ? area->zone : area->ID) : 0;
+        int32 const level = bot->GetLevel();
+        if (zoneLevel > 0 && (zoneLevel < level - 10 || zoneLevel > level + 6))
+            return false;
+    }
+
     return true;
 }
 
