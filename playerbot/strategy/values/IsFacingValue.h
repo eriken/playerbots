@@ -14,7 +14,8 @@ namespace ai
             if (!target)
                 return false;
 
-            return sServerFacade.IsInFront(bot, target, sPlayerbotAIConfig.sightDistance, CAST_ANGLE_IN_FRONT);
+            // Half of what a swing or a spell asks for: 60 degrees off, a bot hits all the same but looks turned away.
+            return sServerFacade.IsInFront(bot, target, sPlayerbotAIConfig.sightDistance, CAST_ANGLE_IN_FRONT / 2);
         }
     };
 }
