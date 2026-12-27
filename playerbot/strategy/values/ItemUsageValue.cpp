@@ -386,6 +386,23 @@ ItemUsage ItemUsageValue::Calculate()
     {
         float stacks = CurrentStacks(ai, proto);
 
+        // For recipes alone, enough for two of them: enchanters bought 20 Star Wood for 9 gold, and a wand takes one (2026-12-27).
+        bool onlyRecipes = true;
+        uint32 forTwo = 0;
+        for (uint32 spellId : SpellsUsingItem(proto->ItemId, bot))
+        {
+            SpellEntry const* spell = sServerFacade.LookupSpellInfo(spellId);
+            // Not by SPELL_ATTR_IS_TRADESKILL, which the enchanters' recipes lack.
+            const SkillLineAbilityMapBounds bounds = sSpellMgr.GetSkillLineAbilityMapBoundsBySpellId(spellId);
+            onlyRecipes &= bounds.first != bounds.second && IsProfessionSkill(bounds.first->second->skillId);
+            for (uint8 i = 0; i < MAX_SPELL_REAGENTS; ++i)
+                if (spell->Reagent[i] == int32(proto->ItemId))
+                    forTwo = std::max(forTwo, uint32(spell->ReagentCount[i]) * 2);
+        }
+
+        if (onlyRecipes && stacks < 1 && bot->GetItemCount(proto->ItemId) >= forTwo)
+            return ItemUsage::ITEM_USAGE_KEEP;
+
         if (stacks < 1)
             return ItemUsage::ITEM_USAGE_USE;
         else if (stacks < 2)

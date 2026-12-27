@@ -3037,6 +3037,23 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // An enchanter with the recipe for a Lesser Mystic Wand, which takes one Star Wood of 45 silver: enough for two, not a stack.
+    RegisterTest("enchanter_buys_star_wood_for_two_wands", {
+        needAlive,
+        "monitor has item 11291 > 2 => fail \"The bot bought more Star Wood than two wands take\"",
+        "monitor time > 60 => fail \"The bot bought no Star Wood\"",
+        "require bot is level=26 class=warrior race=orc",
+        "money 150000",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "learn 14809",
+        "teleport 1;1918.26;-4436.26;24.6;0",
+        "wait 5",
+        "do b vendor",
+        "wait 5",
+        "monitor has item 11291 > 1 => pass \"The bot bought Star Wood for two wands\"",
+        "observe"
+    });
+
     // Of two pairs of boots among the thousands of auctions it has to find both, and buy the better pair only (2026-12-25).
     // It has its potions, which would send it to the mailbox anyway. Any other bot that buys at the same time may take the boots.
     RegisterTest("rpg_buys_best_gear_at_auction", {
