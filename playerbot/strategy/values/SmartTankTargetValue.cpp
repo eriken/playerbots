@@ -104,24 +104,6 @@ public:
             PossibleAttackTargetsValue::IsValid(creature, bot, sPlayerbotAIConfig.sightDistance, true));
     }
 
-    bool ShouldKeep(Unit* creature)
-    {
-        Player* bot = ai->GetBot();
-        if (!creature || !creature->IsAlive() || !creature->IsCreature() || creature->GetMapId() != bot->GetMapId() ||
-            ai->IsAvoidedDroppedTarget(creature) || !IsFair(creature))
-            return false;
-
-        if (creature->GetVictim() != bot && creature->getThreatManager().getThreat(bot) <= 0.0f)
-            return false;
-
-        // One that runs for help is let go while others are at hand
-        if (!creature->IsInPanic() || bot->CanReachWithMeleeAttack(creature))
-            return true;
-
-        Unit::AttackerSet const& attackers = bot->getAttackers();
-        return std::none_of(attackers.begin(), attackers.end(), [&](Unit* other) { return other != creature && bot->CanReachWithMeleeAttack(other); });
-    }
-
     void CheckAttacker(Unit* creature, ThreatManager* /*threatManager*/) override
     {
         if (!IsFair(creature))
@@ -144,7 +126,7 @@ ObjectGuid SmartTankTargetValue::Calculate()
     {
         FindLoneTankTargetStrategy lone(ai);
         for (std::string const& name : { "current target", "old target" })
-            if (Unit* unit = ai->GetUnit(AI_VALUE(ObjectGuid, name)); lone.ShouldKeep(unit))
+            if (Unit* unit = ai->GetUnit(AI_VALUE(ObjectGuid, name)); PossibleAttackTargetsValue::ShouldKeepAlone(ai, unit))
                 return unit->GetObjectGuid();
 
         Unit* next = FindTarget(&lone);

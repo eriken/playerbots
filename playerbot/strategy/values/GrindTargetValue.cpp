@@ -25,6 +25,15 @@ ObjectGuid GrindTargetValue::Calculate()
     if (ObjectGuid help = AI_VALUE(ObjectGuid, "help target"))
         return help;
 
+    // Nor is another one looked for while something hits the bot. For a moment it can seem to be out of the fight: Marnea
+    // (2026-12-27) left a raider at full health for a second one, and died to the two.
+    if (Unit* attacker = PossibleAttackTargetsValue::AttackerAlone(ai))
+    {
+        // One the bot gave up on, mostly in the water, is fought once it is here, and until then there is no second one.
+        const bool here = !ai->IsStuckDroppedTarget(attacker->GetObjectGuid()) || bot->GetDistance(attacker) < 10.0f;
+        return here ? attacker->GetObjectGuid() : ObjectGuid();
+    }
+
     uint32 memberCount = 1;
     Group* group = bot->GetGroup();
     if (group)

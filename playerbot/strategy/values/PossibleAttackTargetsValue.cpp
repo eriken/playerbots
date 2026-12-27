@@ -134,6 +134,41 @@ bool PossibleAttackTargetsValue::IsHeldByCC(Unit* target, Player* player)
     return HasBreakableCC(target, player) && !(sServerFacade.IsFrozen(target) && !target->IsPolymorphed());
 }
 
+bool PossibleAttackTargetsValue::ShouldKeepAlone(PlayerbotAI* ai, Unit* target)
+{
+    Player* bot = ai->GetBot();
+    if (!target || !target->IsAlive() || !target->IsCreature() || target->GetMapId() != bot->GetMapId() || ai->IsAvoidedDroppedTarget(target))
+        return false;
+
+    if (target->GetVictim() != bot && target->getThreatManager().getThreat(bot) <= 0.0f)
+        return false;
+
+    // A stun does not keep the bot off it, unlike a sheep
+    if (!IsValid(target, bot) && (HasBreakableCC(target, bot) || !IsValid(target, bot, sPlayerbotAIConfig.sightDistance, true)))
+        return false;
+
+    // In melee, one that runs for help is let go while others are at hand
+    if (!target->IsInPanic() || ai->IsRanged(bot) || bot->CanReachWithMeleeAttack(target))
+        return true;
+
+    Unit::AttackerSet const& attackers = bot->getAttackers();
+    return std::none_of(attackers.begin(), attackers.end(), [&](Unit* other) { return other != target && bot->CanReachWithMeleeAttack(other); });
+}
+
+Unit* PossibleAttackTargetsValue::AttackerAlone(PlayerbotAI* ai)
+{
+    Player* bot = ai->GetBot();
+    if (bot->GetGroup() || ai->HasActivePlayerMaster())
+        return nullptr;
+
+    Unit* nearest = nullptr;
+    for (Unit* attacker : bot->getAttackers())
+        if (ShouldKeepAlone(ai, attacker) && bot->IsWithinDistInMap(attacker, sPlayerbotAIConfig.sightDistance) &&
+            (!nearest || bot->GetDistance(attacker) < bot->GetDistance(nearest)))
+            nearest = attacker;
+    return nearest;
+}
+
 bool PossibleAttackTargetsValue::HasUnBreakableCC(Unit* target, Player* player)
 {
     if (target->IsStunned())

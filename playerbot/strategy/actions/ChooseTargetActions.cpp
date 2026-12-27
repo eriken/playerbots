@@ -5,6 +5,7 @@
 #include "playerbot/TravelMgr.h"
 #include "playerbot/strategy/generic/PullStrategy.h"
 #include "playerbot/strategy/values/FreeMoveValues.h"
+#include "playerbot/strategy/values/PossibleAttackTargetsValue.h"
 
 bool DpsAssistAction::isUseful()
 {
@@ -50,6 +51,13 @@ bool AttackAnythingAction::isUseful()
     // Also on its way somewhere: help is needed now.
     if (AI_VALUE(ObjectGuid, "help target") == target->GetObjectGuid())
         return true;
+
+    // Chosen a moment ago, and something came upon the bot since
+    if (target->GetVictim() != bot && PossibleAttackTargetsValue::AttackerAlone(ai))
+    {
+        RESET_AI_VALUE(ObjectGuid, "grind target");
+        return false;
+    }
 
     bool pinnedByOrder = ai->HasStrategy("stay", BotState::BOT_STATE_NON_COMBAT) || ai->HasStrategy("guard", BotState::BOT_STATE_NON_COMBAT);
     if (pinnedByOrder && target->GetDistance(bot) >= ai->GetRange("spell"))

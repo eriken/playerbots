@@ -225,12 +225,15 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
-    // Alone against three, a tank kills one after the other: there is nobody whose creatures it must take.
+    // Alone against three, a bot kills one after the other. For a tank there is nobody whose creatures it must take.
     for (auto const& [name, who, strategy, place] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
+        { "retribution", "class=paladin race=human", "+retribution", "0;-9240;-2150;64" },
+        { "rogue", "class=rogue race=orc", "+combat", "1;-600;-2550;92" },
+        { "enhancement", "class=shaman race=orc", "+enhancement", "1;172;-4700;19" },
         { "warrior", "class=warrior race=dwarf role=tank", "+protection", "0;-9240;-2150;64" },
         { "paladin", "class=paladin race=human role=tank", "+protection", "0;-9240;-2150;64" },
         { "warrior_horde", "class=warrior race=orc role=tank", "+protection", "1;172;-4700;19" } })
-        RegisterTest("lone_tank_keeps_target_" + name, {
+        RegisterTest("lone_bot_keeps_target_" + name, {
             needAlive,
             "monitor target switches > 0 => fail \"It went from one creature to another, by <time elapsed>\"",
             "monitor all spawned dead => pass \"All three died one by one, after <time elapsed>\"",

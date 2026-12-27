@@ -17,6 +17,14 @@ ObjectGuid DpsTargetValue::Calculate()
 
     FindLeastHpTargetStrategy strategy(ai);
     Unit* target = TargetValue::FindTarget(&strategy);
+
+    // Alone it stays on one instead of following every blow: Sildane (2026-12-27) went back and forth between two bears six
+    // times. Only one with far less health is worth the change, such as a totem or a creature about to die.
+    if (target && !bot->GetGroup() && !ai->HasActivePlayerMaster())
+        for (std::string const& name : { "current target", "old target" })
+            if (Unit* kept = ai->GetUnit(AI_VALUE(ObjectGuid, name)); kept != target && PossibleAttackTargetsValue::ShouldKeepAlone(ai, kept))
+                return target->GetHealth() < kept->GetHealth() * 0.4f ? target->GetObjectGuid() : kept->GetObjectGuid();
+
     return target ? target->GetObjectGuid() : ObjectGuid();
 }
 
