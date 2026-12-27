@@ -21,10 +21,10 @@ using namespace ai;
 namespace
 {
 	// Gossip scripts that give quest event credit: script id -> quest.
-	std::map<uint32, uint32> GossipCreditScripts()
+	std::map<uint32, uint32> GossipCreditScripts(ScriptMapType type = SCRIPT_TYPE_GOSSIP)
 	{
 		std::map<uint32, uint32> scripts;
-		std::shared_ptr<ScriptMapMapName> scriptMaps = sScriptMgr.GetScriptMap(SCRIPT_TYPE_GOSSIP);
+		std::shared_ptr<ScriptMapMapName> scriptMaps = sScriptMgr.GetScriptMap(type);
 		if (!scriptMaps)
 			return scripts;
 
@@ -62,13 +62,19 @@ const std::map<uint32, std::map<uint32, uint32>>& NeedQuestObjectiveValue::Emote
 	static const std::map<uint32, std::map<uint32, uint32>> quests = []()
 	{
 		std::map<uint32, std::map<uint32, uint32>> found;
+		// Doc Mixilpixil takes his time over somebody who lies down: his emote starts a script that ends with the credit.
+		const std::map<uint32, uint32> scripts = GossipCreditScripts(SCRIPT_TYPE_RELAY);
 		if (auto const events = sEventAIMgr.GetCreatureEventEntryAIMap())
 			for (auto const& [entry, list] : *events)
 				for (CreatureEventAI_Event const& event : list)
 					if (event.event_type == EVENT_T_RECEIVE_EMOTE)
 						for (CreatureEventAI_Action const& action : event.action)
+						{
 							if (action.type == ACTION_T_QUEST_EVENT)
 								found[action.quest_event.questId][entry] = event.receive_emote.emoteId;
+							else if (action.type == ACTION_T_START_RELAY_SCRIPT && scripts.count(action.relayScript.relayId))
+								found[scripts.at(action.relayScript.relayId)][entry] = event.receive_emote.emoteId;
+						}
 		return found;
 	}();
 

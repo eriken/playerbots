@@ -1643,6 +1643,75 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The cure for the Touch of Zanzil. Doc Mixilpixil wants the rogue to lie down, soon after it took the quest: by the time these
+    // come to him he waits for nobody, and they have to take it again.
+    RegisterTest("quest_event_touch_of_zanzil_2608", {
+        needAlive,
+        "monitor quest complete 2608 => pass \"The rogue was examined after <time elapsed>\"",
+        "monitor time > 600 => fail \"The rogue was not examined, it is at <current position>\"",
+        "require bot is level=24 class=rogue race=human",
+        "nc -bg,-grind,-gather",
+        "take ranged",
+        "money 0",
+        "reward quest 2607",
+        "accept quest 2608",
+        "do doquest 2608", // It has other class quests to do
+        "teleport 0;-8800;345;95.2;0",
+        "observe"
+    });
+
+    // What he mixes the cure from is sold in Stormwind, but for a thread that lies about at the tailor's.
+    RegisterTest("quest_touch_of_zanzil_ingredients_2609", {
+        needAlive,
+        "monitor has item 8432 > 0 => pass \"The rogue has the cure after <time elapsed>\"",
+        "monitor time > 1200 => fail \"The rogue has no cure, it is at <current position>\"",
+        "require bot is level=24 class=rogue race=human",
+        "nc -bg,-grind,-gather",
+        "take ranged",
+        "money 20000",
+        "reward quest 2607",
+        "reward quest 2608",
+        "accept quest 2609",
+        "do doquest 2609",
+        "teleport 0;-8800;345;95.2;0",
+        "observe"
+    });
+
+    RegisterTest("rogue_cures_touch_of_zanzil", {
+        needAlive,
+        "monitor time > 60 => fail \"The rogue still has its oil\"",
+        "require bot is level=24 class=rogue race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "give 8095", // Hinott's Oil
+        "aura 9991",
+        "monitor lacks aura 9991 => pass \"The rogue is clean after <time elapsed>\"",
+        "observe"
+    });
+
+    RegisterTest("rogue_uses_up_cure", {
+        needAlive,
+        "monitor time > 60 => fail \"The rogue still has its oil\"",
+        "require bot is level=24 class=rogue race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "give 8095",
+        "aura 9991",
+        "monitor has item 8095 < 1 => pass \"The oil is gone after <time elapsed>\"",
+        "observe"
+    });
+
+    // Whoever can remove a poison does so with this one as well, although its spell doesn't look harmful.
+    RegisterTest("paladin_cleanses_touch_of_zanzil", {
+        needAlive,
+        "monitor time > 60 => fail \"The paladin is still poisoned\"",
+        "require bot is level=24 class=paladin race=human",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "learn 1152", // Purify
+        "aura 9991",
+        "wait 1",
+        "monitor lacks aura 9991 => pass \"The paladin is clean after <time elapsed>\"",
+        "observe"
+    });
+
     // Two flares and a salute make a friend of the one who takes Deep Cover, for two minutes: time to hand it in and take the next.
     RegisterTest("quest_event_deep_cover_2458", {
         needAlive,
@@ -3525,7 +3594,7 @@ void TestRegistry::RegisterMoveTests()
         "learn 198",
         "nc -bg,-grind,-gather",
         "money 50000",
-        "teleport 1;-600;-2550;92;0",
+        "teleport 1;-362;-2572;96.5;0", // By the smiths of the Crossroads: from farther off it may pick one a long walk away
         "give 12249",
         "do equip upgrades",
         "wait 3",

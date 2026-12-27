@@ -40,9 +40,30 @@ bool GossipHelloAction::Execute(Event& event)
 	const uint32 emoteQuest = event.getSource().find("rpg action") == 0 ? NeedQuestObjectiveValue::NeededGossipEventQuest(bot, pCreature->GetEntry()) : 0;
 	if (const uint32 textEmote = emoteQuest ? NeedQuestObjectiveValue::EmoteToEvent(emoteQuest, pCreature->GetEntry()) : 0)
 	{
+		// Doc Mixilpixil only examines those who took his quest in the last three minutes, and has no quests to give meanwhile. If he
+		// has, it is too late, and the quest has to be taken again: five rogues carried it and the Touch of Zanzil for days (2026-12-27).
+		if (textEmote == TEXTEMOTE_LAYDOWN && pCreature->HasFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER) && pCreature->HasQuest(emoteQuest))
+		{
+			ai->DropQuest(emoteQuest);
+			WorldPacket accept(CMSG_QUESTGIVER_ACCEPT_QUEST);
+			accept << guid << emoteQuest << uint32(0);
+			bot->GetSession()->HandleQuestgiverAcceptQuestOpcode(accept);
+			SetDuration(6000); // He begins after four seconds
+			return true;
+		}
+
 		sServerFacade.SetFacingTo(bot, pCreature);
 		if (EmotesTextEntry const* text = sEmotesTextStore.LookupEntry(textEmote))
-			bot->HandleEmote(text->textid);
+		{
+			if (textEmote == TEXTEMOTE_LAYDOWN) // A client lies down by itself
+			{
+				ai->StopMoving();
+				bot->SetStandState(UNIT_STAND_STATE_SLEEP);
+				SetDuration(18000); // The examination
+			}
+			else
+				bot->HandleEmote(text->textid);
+		}
 		if (pCreature->AI())
 			pCreature->AI()->ReceiveEmote(bot, textEmote);
 		return true;

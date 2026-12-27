@@ -206,6 +206,8 @@ namespace ai
         static void LogPotions(Player* bot, char const* what, ItemPrototype const* proto, uint32 count, uint32 copper);
         static bool IsBandage(ItemPrototype const* proto);
         static bool IsAntiVenom(ItemPrototype const* proto);
+        // What rogues get against the Touch of Zanzil, once: Hinott's Oil and Eau de Mixilpixil
+        static bool IsZanzilCure(uint32 itemId) { return itemId == 8095 || itemId == 8432; }
 
         static uint32 GetRecipeSpell(ItemPrototype const* proto);
 

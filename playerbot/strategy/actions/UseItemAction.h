@@ -277,6 +277,13 @@ namespace ai
 
         uint32 GetItemId() override
         {
+            // Rogues get a cure of their own for the Touch of Zanzil: Hinott's Oil or Eau de Mixilpixil. All five who had one
+            // carried it about next to the poison, which lasts a week (2026-12-27).
+            if (bot->HasAura(9991))
+                for (uint32 cure : { 8095, 8432 })
+                    if (bot->HasItemCount(cure, 1))
+                        return cure;
+
             int firstAidSkillValue = bot->GetSkillValue(129);
             if (firstAidSkillValue >= 300 && bot->HasItemCount(19440, 1))
                 return 19440;

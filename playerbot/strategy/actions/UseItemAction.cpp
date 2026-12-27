@@ -206,7 +206,7 @@ bool RequiresItemToUse(const ItemPrototype* itemProto, PlayerbotAI* ai, Player* 
     if (ItemUsageValue::IsPotionToOwn(itemProto))
         return true;
 
-    if (ItemUsageValue::IsMeal(itemProto, false) || ItemUsageValue::IsMeal(itemProto, true) || ItemUsageValue::IsBandage(itemProto))
+    if (ItemUsageValue::IsMeal(itemProto, false) || ItemUsageValue::IsMeal(itemProto, true) || ItemUsageValue::IsBandage(itemProto) || ItemUsageValue::IsZanzilCure(itemProto->ItemId))
         return true;
 
     // If item must be equipped
