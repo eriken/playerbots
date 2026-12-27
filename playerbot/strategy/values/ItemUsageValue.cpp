@@ -838,7 +838,14 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
         !sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), specId, itemProto))
     {
         if (oldItem)
+        {
+            // Broken, it made way for whatever was at hand: it is kept for the repair, not sold.
+            Item* own = CurrentItem(itemProto, bot);
+            if (own && own != oldItem && own->GetUInt32Value(ITEM_FIELD_MAXDURABILITY) && !own->GetUInt32Value(ITEM_FIELD_DURABILITY) && statWeight > sRandomItemMgr.ItemStatWeight(bot, oldItem))
+                return ItemUsage::ITEM_USAGE_BROKEN_EQUIP;
+
             return ItemUsage::ITEM_USAGE_NONE;
+        }
     }
 
 

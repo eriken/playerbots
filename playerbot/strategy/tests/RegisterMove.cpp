@@ -3388,6 +3388,80 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Fury wants two weapons, but not at any price: a grey mace took the place of a far better axe, which was then sold (Qumollo, 2026-12-27).
+    RegisterTest("gear_fury_warrior_keeps_better_two_hander", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=32 class=warrior gear=empty",
+        "monitor time > 25 => pass \"It keeps the axe\"",
+        "talents 1",
+        "learn 197", // Two-Handed Axes
+        "learn 198", // One-Handed Maces
+        "give 12249", // Merciless Axe
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=12249",
+        "give 1815", // Ornamental Mace
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=12249",
+        "observe",
+        gmVisible
+    });
+
+    // An enhancement shaman wants a two-hander and may not have the skill yet: it kept a grey mace, and sold the better daggers and axes it found (Bangug, 2026-12-27).
+    RegisterTest("gear_shaman_takes_better_one_hander", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=19 class=shaman gear=empty",
+        "monitor time > 30 => pass \"It wields the better one each time\"",
+        "talents 1",
+        "learn 1180", // Daggers
+        "learn 196", // One-Handed Axes
+        "learn 198", // One-Handed Maces
+        "give 1011", // Sharp Axe
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=1011",
+        "give 1815", // Ornamental Mace
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=1815",
+        "give 2266", // Stonesplinter Dagger
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=2266",
+        "observe",
+        gmVisible
+    });
+
+    // With the axe broken the mace will do for now, but the axe is repaired and goes back on.
+    RegisterTest("gear_fury_warrior_repairs_two_hander", {
+        gmInvisible,
+        needAlive,
+        "monitor time > 600 => fail \"It does not wield the axe again, it is at <current position>\"",
+        "require bot is level=32 class=warrior race=orc gear=empty",
+        "talents 1",
+        "learn 197",
+        "learn 198",
+        "nc -bg,-grind,-gather",
+        "money 50000",
+        "teleport 1;-600;-2550;92;0",
+        "give 12249",
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=12249",
+        "break weapon",
+        "give 1815",
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=1815",
+        "monitor has item 12249 < 1 => fail \"It got rid of the broken axe\"",
+        "monitor wears 12249 => pass \"It wields the repaired axe after <time elapsed>\"",
+        "observe",
+        gmVisible
+    });
+
     // A weapon it has no skill for is worth a visit to the weapon master, and goes on after the lesson (Drugthima, 2026-12-24).
     RegisterTest("hunter_learns_to_use_better_weapon", {
         needAlive,

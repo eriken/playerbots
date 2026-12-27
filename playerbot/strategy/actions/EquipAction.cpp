@@ -443,7 +443,7 @@ bool EquipUpgradesAction::Execute(Event& event)
     if (oldOffhand)
         UnequipAction::UnequipItem(ai, bot, oldOffhand, true);
 
-    context->ClearExpiredValues("item usage", 10); //Clear old item usage.
+    context->ClearExpiredValues("item usage"); // All of them, also the one made a moment ago for the loot: it was against what the hands held.
 
     std::list<Item*> items;
 
@@ -455,9 +455,19 @@ bool EquipUpgradesAction::Execute(Event& event)
 
     bool didEquip = false;
 
-    items.sort([plr = bot](Item* i, Item* j) {
-        bool iMain = i->GetProto()->InventoryType == INVTYPE_WEAPONMAINHAND;
-        bool jMain = j->GetProto()->InventoryType == INVTYPE_WEAPONMAINHAND;
+    // Both hands are empty now, and what a spec has no use for only goes into an empty one: a grey mace that came first kept a far better axe
+    // out, which was then sold (Qumollo, 2026-12-27). So a main hand weapon only comes first if none of those, and no two-hander, is better.
+    const uint32 specId = sRandomItemMgr.GetPlayerSpecId(bot);
+    uint32 bestRival = 0;
+    for (Item* item : items)
+        if (item->GetProto()->Class == ITEM_CLASS_WEAPON && !item->GetProto()->IsRangedWeapon() &&
+            (item->GetProto()->InventoryType == INVTYPE_2HWEAPON || !sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), specId, item->GetProto())))
+            bestRival = std::max(bestRival, sRandomItemMgr.ItemStatWeight(bot, item));
+
+    items.sort([plr = bot, bestRival](Item* i, Item* j) {
+        const auto goesFirst = [&](Item* item) { return item->GetProto()->InventoryType == INVTYPE_WEAPONMAINHAND && sRandomItemMgr.ItemStatWeight(plr, item) >= bestRival; };
+        const bool iMain = goesFirst(i);
+        const bool jMain = goesFirst(j);
 
         if (iMain != jMain)
             return iMain; // mainhand comes first
