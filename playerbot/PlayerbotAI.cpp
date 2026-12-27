@@ -5439,6 +5439,15 @@ bool PlayerbotAI::CastSpell(uint32 spellId, Unit* target, Item* itemTarget, bool
 	ObjectGuid oldSel = bot->GetSelectionGuid();
 	bot->SetSelectionGuid(target->GetObjectGuid());
 
+    // Also when the cast fails: a selection left on the bot itself or on another creature makes the current target invalid,
+    // and the bot then picks a new one in the middle of the fight.
+    struct SelectionGuard
+    {
+        Player* bot;
+        ObjectGuid before, during;
+        ~SelectionGuard() { if (before && bot->GetSelectionGuid() == during) bot->SetSelectionGuid(before); }
+    } const selectionGuard{ bot, oldSel, target->GetObjectGuid() };
+
     WorldObject* faceTo = target;
     if (!sServerFacade.IsInFront(bot, faceTo, sPlayerbotAIConfig.sightDistance, CAST_ANGLE_IN_FRONT))
     {
