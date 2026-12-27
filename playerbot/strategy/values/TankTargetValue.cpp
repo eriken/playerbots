@@ -29,16 +29,30 @@ public:
                 return;
         }
 
+        // One that is on somebody who is no tank comes first. By threat alone it stayed on one it already had, with a second
+        // elite on the healer for 7 seconds (2026-12-27).
+        Unit* victim = creature->GetVictim();
+        const bool loose = victim && victim != bot && victim->IsPlayer() && !ai->IsTank((Player*)victim) && bot->IsInGroup((Player*)victim);
+        if (result && loose != resultLoose)
+        {
+            if (!loose)
+                return;
+
+            result = nullptr;
+        }
+
         float threat = threatManager->getThreat(bot);
         if (!result || (minThreat - threat) > 0.1f)
         {
             minThreat = threat;
             result = creature;
+            resultLoose = loose;
         }
     }
 
 protected:
     float minThreat;
+    bool resultLoose = false;
 };
 
 
