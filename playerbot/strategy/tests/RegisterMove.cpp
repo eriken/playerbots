@@ -278,9 +278,9 @@ void TestRegistry::RegisterMoveTests()
         { "warrior", "level=40 class=warrior race=orc role=tank", "pve prot", "1;172;-4700;19" },
         { "young_warrior", "level=30 class=warrior race=orc role=tank", "pve prot", "1;172;-4700;19" },
         { "bear", "level=40 class=druid race=tauren", "pve dps feral (dps/tank hybrid)", "1;-600;-2550;92" } })
-        for (std::string const& kind : { "holds", "holds_reckless", "pulls", "gathers" })
+        for (std::string const& kind : { "holds", "holds_reckless", "pulls", "gathers", "gathers_frozen" })
         {
-            const bool reckless = kind == "holds_reckless", gathers = kind == "gathers";
+            const bool reckless = kind == "holds_reckless", gathers = kind.rfind("gathers", 0) == 0;
             const std::string side = name == "bear" ? "tank_bear_side" : "tank_warrior_side"; // away from Razor Hill's guards
             const std::string level = name == "young_warrior" ? "30" : "40";
             std::vector<std::string> steps = {
@@ -301,7 +301,7 @@ void TestRegistry::RegisterMoveTests()
                 "spawn level=40 class=warrior role=dps login=1",
                 "wait group 5 120",
                 "party strategy nc -bg,-travel,-rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump,-grind,-gather,-loot,-wander",
-                std::string("party strategy co ") + (reckless ? "-threat" : "+threat"),
+                std::string("party strategy co ") + (reckless ? "-threat" : "+threat") + (kind == "gathers_frozen" ? ",-cc" : ""), // no Polymorph on the frozen one
                 "teleport " + place + ";0",
                 "teleport group expect=5",
                 "wait 8"
@@ -309,7 +309,13 @@ void TestRegistry::RegisterMoveTests()
             // "holds": the creature falls on the group unannounced. Otherwise the tank pulls it, as in a dungeon.
             steps.push_back("spawn mob 6733 hp=20 level=" + level + (kind.rfind("holds", 0) == 0 ? " dist=8 aggro" : " dist=25 toward " + side + " still pulled"));
             // "gathers": some 20 seconds into the fight two more elites come for the healer.
-            if (gathers)
+            // "gathers_frozen": one, that a mage has frozen to the spot next to the healer.
+            if (kind == "gathers_frozen")
+            {
+                steps.push_back("wait 30");
+                steps.push_back("spawn mob 6733 aggro healer frozen level=" + level);
+            }
+            else if (gathers)
             {
                 steps.push_back("wait 30");
                 steps.push_back("spawn mob 6733 dist=20 toward " + side + " aggro healer level=" + level);

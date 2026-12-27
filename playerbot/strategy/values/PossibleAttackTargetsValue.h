@@ -21,6 +21,8 @@ namespace ai
         // Polymorph, sap, shackle and so on, which last until somebody hits the target; not a frost nova.
         static bool IsHeldByCC(Unit* target, Player* player);
         static bool HasUnBreakableCC(Unit* target, Player* player);
+        // Rooted or frozen to the spot, but next to its victim: it still hits, so it is a tank's business.
+        static bool IsRootedButHitting(Unit* target, Player* player);
         virtual std::string Format() override;
 
 #ifdef GenerateBotHelp

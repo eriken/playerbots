@@ -102,7 +102,7 @@ bool PossibleAttackTargetsValue::HasBreakableCC(Unit* target, Player* player)
         return true;
     }
 
-    if (sServerFacade.IsFrozen(target))
+    if (sServerFacade.IsFrozen(target) && !IsRootedButHitting(target, player))
     {
         return true;
     }
@@ -169,6 +169,17 @@ Unit* PossibleAttackTargetsValue::AttackerAlone(PlayerbotAI* ai)
     return nearest;
 }
 
+bool PossibleAttackTargetsValue::IsRootedButHitting(Unit* target, Player* player)
+{
+    PlayerbotAI* ai = player->GetPlayerbotAI();
+    if (!ai || !player->GetGroup() || !ai->IsTank(player) || target->IsCrowdControlled())
+        return false;
+
+    // The tank left one that a mage had frozen next to the healer alone for as long as it was frozen (2026-12-27).
+    Unit* victim = target->GetVictim();
+    return victim && target->CanReachWithMeleeAttack(victim);
+}
+
 bool PossibleAttackTargetsValue::HasUnBreakableCC(Unit* target, Player* player)
 {
     if (target->IsStunned())
@@ -181,7 +192,7 @@ bool PossibleAttackTargetsValue::HasUnBreakableCC(Unit* target, Player* player)
         return true;
     }
 
-    if (sServerFacade.IsInRoots(target))
+    if (sServerFacade.IsInRoots(target) && !IsRootedButHitting(target, player))
     {
         return true;
     }

@@ -936,9 +936,26 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
         }
     }
 
+    Player* healer = nullptr;
+    if (params.find("aggro healer") != std::string::npos)
+        if (Group* group = bot->GetGroup())
+            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+                if (Player* member = ref->getSource(); member && member != bot && member->IsAlive() && member->GetMapId() == bot->GetMapId() && ai->IsHeal(member))
+                    healer = member;
+
+    // "aggro healer frozen": it stands next to the healer, frozen to the spot, and hits.
+    const bool frozen = healer && params.find("frozen") != std::string::npos;
+    float z = bot->GetPositionZ();
+    if (frozen)
+    {
+        x = healer->GetPositionX() + 1.0f;
+        y = healer->GetPositionY();
+        z = healer->GetPositionZ();
+    }
+
     bot->GetMap()->ForceLoadGrid(bot->GetPositionX(), bot->GetPositionY());
 
-    TempSpawnSettings settings(bot, entryId, x, y, bot->GetPositionZ(),
+    TempSpawnSettings settings(bot, entryId, x, y, z,
         bot->GetOrientation() + M_PI_F, TEMPSPAWN_MANUAL_DESPAWN, 0);
     settings.level = spawnLevel;
 
@@ -1013,18 +1030,28 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
     // "aggro healer": it comes for the healer of the bot's group.
     if (params.find("aggro healer") != std::string::npos)
     {
-        Player* healer = nullptr;
-        if (Group* group = bot->GetGroup())
-            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-                if (Player* member = ref->getSource(); member && member != bot && member->IsAlive() && ai->IsHeal(member))
-                    healer = member;
-
         if (!healer || !spawned->AI())
         {
             message = "No healer in the group for the creature to go for";
             return TestResult::IMPOSSIBLE;
         }
         spawned->AI()->AttackStart(healer);
+
+        if (frozen)
+        {
+            const uint32 frostbite = 12494;
+            uint8 visibilityGroup = VISIBILITY_ON;
+            if (!ApplyTestAura(spawned, frostbite, visibilityGroup))
+            {
+                message = "Failed to freeze the creature";
+                return TestResult::IMPOSSIBLE;
+            }
+            if (SpellAuraHolder* holder = spawned->GetSpellAuraHolder(frostbite))
+            {
+                holder->SetAuraMaxDuration(30 * IN_MILLISECONDS);
+                holder->SetAuraDuration(30 * IN_MILLISECONDS);
+            }
+        }
     }
     else if (params.find("aggro group") != std::string::npos)
     {
