@@ -225,6 +225,27 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // Alone against three, a tank kills one after the other: there is nobody whose creatures it must take.
+    for (auto const& [name, who, strategy, place] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
+        { "warrior", "class=warrior race=dwarf role=tank", "+protection", "0;-9240;-2150;64" },
+        { "paladin", "class=paladin race=human role=tank", "+protection", "0;-9240;-2150;64" },
+        { "warrior_horde", "class=warrior race=orc role=tank", "+protection", "1;172;-4700;19" } })
+        RegisterTest("lone_tank_keeps_target_" + name, {
+            needAlive,
+            "monitor target switches > 0 => fail \"It went from one creature to another, by <time elapsed>\"",
+            "monitor all spawned dead => pass \"All three died one by one, after <time elapsed>\"",
+            "monitor time > 300 => fail \"The three were not killed in time\"",
+            "require bot is level=26 " + who,
+            "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind," + strategy,
+            "co " + strategy,
+            "teleport " + place + ";0",
+            "wait 3",
+            "spawn mob 1007 dist=6 level=18 aggro",
+            "spawn mob 1007 dist=9 level=18 aggro",
+            "spawn mob 1008 dist=12 level=18 aggro",
+            "observe"
+        });
+
     // Talents while levelling, in the order of singleplayer/talents.py. The level after a step must not take anything back.
     for (auto const& [name, who, spec, spell] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
         { "shadow_19", "level=19 class=priest race=troll", "pve dps shadow", "15338" }, // Spirit Tap 5

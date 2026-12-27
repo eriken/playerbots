@@ -670,6 +670,9 @@ public:
     std::vector<Item*> GetInventoryItems();
     ai::FightWatch& GetFightWatch() { return fightWatch; }
     ai::SoloPull& GetSoloPull() { return soloPull; }
+    // How often the bot left a creature that was still fighting it for another one, see AttackAction.
+    uint32 GetTargetSwitches() const { return targetSwitches; }
+    void NoteAttackOn(Unit* target, std::string const& why);
     ai::Breath& GetBreath() { return breath; }
     ai::VanishEscape& GetVanishEscape() { return vanishEscape; }
     uint32 GetInventoryItemsCountWithId(uint32 itemId);
@@ -845,6 +848,8 @@ private:
 protected:
     ai::FightWatch fightWatch;
     ai::SoloPull soloPull;
+    ObjectGuid lastAttacked;
+    uint32 targetSwitches = 0;
     ai::Breath breath;
     ai::VanishEscape vanishEscape;
 	Player* bot;

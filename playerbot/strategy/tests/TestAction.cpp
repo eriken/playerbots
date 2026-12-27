@@ -176,6 +176,8 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorCombatMob>());
     monitors.push_back(std::make_unique<MonitorCombatMobHome>());
     monitors.push_back(std::make_unique<MonitorCombatTankTargetLoose>());
+    monitors.push_back(std::make_unique<MonitorCombatTargetSwitches>());
+    monitors.push_back(std::make_unique<MonitorAllSpawnedDead>());
     monitors.push_back(std::make_unique<MonitorCombatDeadMobs>());
     monitors.push_back(std::make_unique<MonitorSpawnedMobDead>());
     monitors.push_back(std::make_unique<MonitorSpawnedMobLooted>());

@@ -554,6 +554,21 @@ bool MonitorSpawnedMobDead::IsConditionMet(const std::string& monitorStr, Player
     });
 }
 
+bool MonitorAllSpawnedDead::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    return !ctx.spawnedMobs.empty() && std::all_of(ctx.spawnedMobs.begin(), ctx.spawnedMobs.end(), [bot](ObjectGuid guid)
+    {
+        Creature* creature = bot->GetMap()->GetAnyTypeCreature(guid);
+        return creature && !creature->IsAlive();
+    });
+}
+
+bool MonitorCombatTargetSwitches::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    uint32 count = 0;
+    return bot->GetPlayerbotAI() && sscanf(monitorStr.c_str(), " > %u", &count) == 1 && bot->GetPlayerbotAI()->GetTargetSwitches() > count;
+}
+
 bool MonitorCombatTankTargetLoose::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     if (ctx.tankTargetLoose)

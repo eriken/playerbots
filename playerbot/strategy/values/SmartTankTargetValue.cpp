@@ -89,11 +89,67 @@ private:
     float resultThreat = 0.0f;
 };
 
+// Without a group there is nobody whose creatures the tank must take. All of them are on it, and each one hits until it is dead:
+// it stays on one, and then takes the one that will die soonest.
+class FindLoneTankTargetStrategy : public FindTankTargetSmartStrategy
+{
+public:
+    FindLoneTankTargetStrategy(PlayerbotAI* ai) : FindTankTargetSmartStrategy(ai) {}
+
+    // A stun does not keep the tank off it, unlike a sheep
+    bool IsFair(Unit* creature)
+    {
+        Player* bot = ai->GetBot();
+        return IsAllowed(creature) || (!PossibleAttackTargetsValue::HasBreakableCC(creature, bot) &&
+            PossibleAttackTargetsValue::IsValid(creature, bot, sPlayerbotAIConfig.sightDistance, true));
+    }
+
+    bool ShouldKeep(Unit* creature)
+    {
+        Player* bot = ai->GetBot();
+        if (!creature || !creature->IsAlive() || !creature->IsCreature() || creature->GetMapId() != bot->GetMapId() ||
+            ai->IsAvoidedDroppedTarget(creature) || !IsFair(creature))
+            return false;
+
+        if (creature->GetVictim() != bot && creature->getThreatManager().getThreat(bot) <= 0.0f)
+            return false;
+
+        // One that runs for help is let go while others are at hand
+        if (!creature->IsInPanic() || bot->CanReachWithMeleeAttack(creature))
+            return true;
+
+        Unit::AttackerSet const& attackers = bot->getAttackers();
+        return std::none_of(attackers.begin(), attackers.end(), [&](Unit* other) { return other != creature && bot->CanReachWithMeleeAttack(other); });
+    }
+
+    void CheckAttacker(Unit* creature, ThreatManager* /*threatManager*/) override
+    {
+        if (!IsFair(creature))
+            return;
+
+        Player* bot = ai->GetBot();
+        const bool near = bot->CanReachWithMeleeAttack(creature), resultNear = result && bot->CanReachWithMeleeAttack(result);
+        if (!result || (near != resultNear ? near : creature->GetHealth() < result->GetHealth()))
+            result = creature;
+    }
+};
+
 ObjectGuid SmartTankTargetValue::Calculate()
 {
     Player* bot = ai->GetBot();
     ObjectGuid ordered = CombatOrderTargetValue::FindTarget(ai, true);
     if (ordered) return ordered;
+
+    if (!bot->GetGroup() && !ai->HasActivePlayerMaster())
+    {
+        FindLoneTankTargetStrategy lone(ai);
+        for (std::string const& name : { "current target", "old target" })
+            if (Unit* unit = ai->GetUnit(AI_VALUE(ObjectGuid, name)); lone.ShouldKeep(unit))
+                return unit->GetObjectGuid();
+
+        Unit* next = FindTarget(&lone);
+        return next ? next->GetObjectGuid() : ObjectGuid();
+    }
 
     ObjectGuid rti = RtiTargetValue::Calculate();
     if (rti)

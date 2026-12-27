@@ -9582,3 +9582,26 @@ bool PlayerbotAI::HandleSpellClick(ObjectGuid guid)
 #endif
     return false;
 }
+
+void PlayerbotAI::NoteAttackOn(Unit* target, std::string const& why)
+{
+    if (target->GetObjectGuid() == lastAttacked)
+        return;
+
+    Unit* last = GetUnit(lastAttacked);
+    lastAttacked = target->GetObjectGuid();
+    if (!last || !last->IsAlive() || !last->IsCreature() || last->IsInPanic() || last->getThreatManager().getThreat(bot) <= 0.0f)
+        return;
+
+    ++targetSwitches;
+    auto const state = [this](Unit* unit)
+    {
+        Unit* victim = unit->GetVictim();
+        std::ostringstream out;
+        out << unit->GetName() << " (" << unit->GetGUIDLow() << ") " << uint32(unit->GetHealthPercent()) << "% at " << uint32(bot->GetDistance(unit))
+            << " yd on " << (victim ? victim->GetName() : "nobody") << " moves " << uint32(unit->GetMotionMaster()->GetCurrentMovementGeneratorType())
+            << " threat " << unit->getThreatManager().getThreat(bot) << (unit->IsInPanic() ? " runs" : "");
+        return out.str();
+    };
+    sLog.outString("[TargetSwitch] %s %s by %s: %s -> %s", bot->GetName(), bot->GetGroup() ? "in a group" : "alone", why.c_str(), state(last).c_str(), state(target).c_str());
+}

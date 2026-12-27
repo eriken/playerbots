@@ -183,6 +183,22 @@ namespace ai
         std::string GetName() const override { return "spawned mob dead"; }
     };
 
+    // "target switches > <n>": how often the bot left a creature that was still fighting it for another one.
+    class MonitorCombatTargetSwitches : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "target switches"; }
+    };
+
+    // "all spawned dead": every creature the test spawned is dead.
+    class MonitorAllSpawnedDead : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "all spawned dead"; }
+    };
+
     class MonitorCombatTankTargetLoose : public TestMonitor
     {
     private:

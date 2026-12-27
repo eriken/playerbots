@@ -110,6 +110,7 @@ bool AttackAction::Attack(Player* requester, Unit* target)
             SET_AI_VALUE(ObjectGuid, "old target", oldTarget->GetObjectGuid());
         }
 
+        ai->NoteAttackOn(target, getName());
         SET_AI_VALUE(ObjectGuid, "current target", target->GetObjectGuid());
         AI_VALUE(LootObjectStack*, "available loot")->Add(guid);
 
