@@ -15,6 +15,7 @@ namespace ai
     private:
         ObjectGuid waitingFor;  // The creature it leaves to the tank for a moment
         time_t waitingSince = 0;
+        time_t engagedSince = 0;
     };
 
     class ThreatStrategy : public Strategy

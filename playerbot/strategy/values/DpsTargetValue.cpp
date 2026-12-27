@@ -15,7 +15,9 @@ ObjectGuid DpsTargetValue::Calculate()
     ObjectGuid rti = RtiTargetValue::Calculate();
     if (rti) return rti;
 
-    FindLeastHpTargetStrategy strategy(ai);
+    // In a group with a tank, creatures that just joined the fight have the least health: all three damage dealers went for
+    // them, and the tank could not get them off the group (2026-12-27).
+    FindLeastHpTargetStrategy strategy(ai, bot->GetGroup() && !ai->IsTank(bot));
     Unit* target = TargetValue::FindTarget(&strategy);
 
     // Alone it stays on one instead of following every blow: Sildane (2026-12-27) went back and forth between two bears six

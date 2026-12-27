@@ -2,13 +2,15 @@
 #include "playerbot/strategy/Value.h"
 #include "TargetValue.h"
 #include "PossibleAttackTargetsValue.h"
+#include "ThreatValues.h"
 
 namespace ai
 {
     class FindLeastHpTargetStrategy : public FindNonCcTargetStrategy
     {
     public:
-        FindLeastHpTargetStrategy(PlayerbotAI* ai) : FindNonCcTargetStrategy(ai)
+        // tankFirst: what the group's tank has a firm hold of comes before the rest.
+        FindLeastHpTargetStrategy(PlayerbotAI* ai, bool tankFirst = false) : FindNonCcTargetStrategy(ai), tankFirst(tankFirst)
         {
             minHealth = 0;
         }
@@ -32,15 +34,27 @@ namespace ai
                 result = nullptr;
             }
 
+            const bool tanked = tankFirst && ThreatValue::HasTankLead(ai, attacker);
+            if (result && tanked != resultTanked)
+            {
+                if (!tanked)
+                    return;
+
+                result = nullptr;
+            }
+
             if (!result || result->GetHealth() > attacker->GetHealth())
             {
                 result = attacker;
+                resultTanked = tanked;
                 resultHeld = held;
             }
         }
     protected:
         float minHealth;
         bool resultHeld = false;
+        bool tankFirst;
+        bool resultTanked = false;
     };
 
     class LeastHpTargetValue : public TargetValue

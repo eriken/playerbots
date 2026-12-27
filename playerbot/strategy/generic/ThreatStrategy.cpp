@@ -4,6 +4,7 @@
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/actions/GenericSpellActions.h"
+#include "playerbot/strategy/values/ThreatValues.h"
 
 using namespace ai;
 
@@ -46,23 +47,28 @@ float ThreatMultiplier::GetValue(Action* action)
 
     const bool tooMuch = AI_VALUE2(bool, "trigger active", "high threat") ||
         (type == ActionThreatType::ACTION_THREAT_AOE && AI_VALUE2(uint8, "threat", "aoe") >= 50);
-    if (!tooMuch || !HasTankNear(bot, ai, target))
+    const bool noLead = !ThreatValue::HasTankLead(ai, target);
+    if ((!tooMuch && !noLead) || !HasTankNear(bot, ai, target))
     {
         waitingSince = 0;
         return 1.0f;
     }
 
-    // The tank gets a few seconds to take a creature it has not touched, or one that is on the bot. If it doesn't, the bot
-    // fights rather than stand there and be hit.
-    if (target->GetVictim() == bot || AI_VALUE2(float, "tank threat", "current target") <= 0.0f)
+    // The tank gets a few seconds to take a creature it has no lead on yet, or one that is on the bot. If it doesn't, the bot
+    // fights rather than stand there and be hit. They count from when the creature is in the fight: a pull takes its time too,
+    // and a rogue that waited through it opened from stealth before the tank had struck once.
+    if (noLead || target->GetVictim() == bot)
     {
         const time_t now = time(nullptr);
         if (!waitingSince || waitingFor != target->GetObjectGuid())
         {
             waitingSince = now;
+            engagedSince = 0;
             waitingFor = target->GetObjectGuid();
         }
-        if (now - waitingSince >= 5)
+        if (!engagedSince && target->GetVictim())
+            engagedSince = now;
+        if ((engagedSince && now - engagedSince >= 8) || now - waitingSince >= 20)
             return 1.0f;
     }
     else

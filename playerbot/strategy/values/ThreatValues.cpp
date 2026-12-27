@@ -107,6 +107,12 @@ float ThreatValue::GetTankThreat(PlayerbotAI* ai, Unit* target)
     return maxThreat;
 }
 
+bool ThreatValue::HasTankLead(PlayerbotAI* ai, Unit* target)
+{
+    // An opening Fireball is worth more than the shot or the Faerie Fire that a tank pulls with.
+    return GetTankThreat(ai, target) >= 10.0f * ai->GetBot()->GetLevel();
+}
+
 uint8 ThreatValue::Calculate(Unit* target)
 {
     if (!target)
