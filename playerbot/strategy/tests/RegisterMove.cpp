@@ -3019,6 +3019,24 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // At a bag vendor with money, four big bags on and the vendor's bag up for auction at three times the price: it buys none to
+    // sell on. Hamerico bought five for 10 of his 15 gold, and none of them sold (2026-12-26).
+    RegisterTest("buys_nothing_from_vendor_to_resell", {
+        needAlive,
+        "monitor has item 4497 > 0 => fail \"The bot bought a bag to sell on\"",
+        "monitor time > 60 => fail \"The test did not get to its end\"",
+        "require bot is level=20 class=warrior race=orc",
+        "money 150000",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "auction 4497 60000",
+        "teleport 1;1891.6;-4326.75;23.3;0",
+        "wait 5",
+        "do b vendor",
+        "wait 5",
+        "monitor has item 4497 < 1 => pass \"The bot left the vendor's bags alone\"",
+        "observe"
+    });
+
     // Of two pairs of boots among the thousands of auctions it has to find both, and buy the better pair only (2026-12-25).
     // It has its potions, which would send it to the mailbox anyway. Any other bot that buys at the same time may take the boots.
     RegisterTest("rpg_buys_best_gear_at_auction", {

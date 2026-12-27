@@ -73,13 +73,6 @@ bool BuyAction::Execute(Event& event)
                 // reputation discount 
                 uint32 price = uint32(floor(proto->BuyPrice * bot->GetReputationPriceDiscount(pCreature)));
 
-                auto pmo = sPerformanceMonitor.start(PERF_MON_VALUE, "IsWorthBuyingFromVendorToResellAtAH", ai);
-
-                // if item is worth selling to AH? 
-                bool canFlipAH = ItemUsageValue::IsWorthBuyingFromVendorToResellAtAH(proto, tItem->maxcount > 0);
-
-                pmo.reset();
-
 #ifndef MANGOSBOT_ZERO
                 const ItemExtendedCostEntry* iece = nullptr;
                 if (tItem->ExtendedCost)
@@ -115,10 +108,7 @@ bool BuyAction::Execute(Event& event)
                         case ItemUsage::ITEM_USAGE_QUEST:
                         case ItemUsage::ITEM_USAGE_FORCE_NEED:
                         case ItemUsage::ITEM_USAGE_FORCE_GREED: moneyKey = (uint32)NeedMoneyFor::anything; break;
-                        case ItemUsage::ITEM_USAGE_AH:
-                            usageAllowed = canFlipAH;
-                            moneyKey = (uint32)NeedMoneyFor::anything;
-                            break;
+                        // Nothing to sell on, at the auction house either (the user's wish, 2026-12-24): hardly any of it sold.
                         default: usageAllowed = false; break;
                     }
                     if (!usageAllowed)

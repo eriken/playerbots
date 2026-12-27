@@ -225,7 +225,6 @@ namespace ai
         static uint32 GetAHListingLowestBuyoutPricePerItem(ItemPrototype const* proto);
         static bool AreCurrentAHListingsTooCheap(ItemPrototype const* proto);
         static bool IsMoreProfitableToSellToAHThanToVendor(ItemPrototype const* proto, Player* bot);
-        static bool IsWorthBuyingFromVendorToResellAtAH(ItemPrototype const* proto, bool isLimitedSupply);
 
         static uint32 GetItemBaseValue(ItemPrototype const* proto, uint8 maxReagentLevel = 5);
 

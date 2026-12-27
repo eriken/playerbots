@@ -2311,99 +2311,6 @@ bool ItemUsageValue::IsMoreProfitableToSellToAHThanToVendor(ItemPrototype const*
     return false;
 }
 
-bool ItemUsageValue::IsWorthBuyingFromVendorToResellAtAH(ItemPrototype const* proto, bool isLimitedSupply)
-{
-    if (proto->Bonding == ItemBondingType::BIND_WHEN_PICKED_UP)
-    {
-        return false;
-    }
-
-    if (AreCurrentAHListingsTooCheap(proto))
-    {
-        return false;
-    }
-
-    for (auto itemId : sPlayerbotAIConfig.vendorOverAHItemIds)
-    {
-        if (itemId == proto->ItemId)
-        {
-            return false;
-        }
-    }
-
-    //exceptions
-    //cool consumeables?
-    if (proto->ItemId == 2662) //noggerfogger
-        return true;
-
-    //copper rod
-    if (proto->ItemId == 6217)
-        return false;
-
-    //do not buy items that require reputation to use
-    if (proto->RequiredReputationFaction > 0 || proto->RequiredReputationRank > 0)
-    {
-        return false;
-    }
-
-    //do not buy items that require honor to use
-    if (proto->RequiredHonorRank > 0)
-    {
-        return false;
-    }
-
-    if (GetAHMedianBuyoutPricePerItem(proto) > static_cast<uint32>(proto->BuyPrice * 1.1f))
-    {
-        return true;
-    }
-
-    if (isLimitedSupply && !(proto->Class == ItemClass::ITEM_CLASS_CONSUMABLE && proto->SubClass == ItemSubclassConsumable::ITEM_SUBCLASS_SCROLL))
-    {
-        return true;
-    }
-
-    //do not buy items that require skill to use, unless limited supply or recipe (just in case)
-    if (proto->RequiredSkill > 0 && !(proto->Class == ItemClass::ITEM_CLASS_RECIPE))
-    {
-        return false;
-    }
-
-    switch (proto->Quality)
-    {
-    case ItemQualities::ITEM_QUALITY_POOR:
-    {
-        return false;
-    }
-    case ItemQualities::ITEM_QUALITY_NORMAL:
-    {
-        //some white items may be worth it
-
-        if (proto->Class == ItemClass::ITEM_CLASS_RECIPE)
-        {
-            if (proto->SubClass == ItemSubclassRecipe::ITEM_SUBCLASS_BOOK)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-    //UNCOMMON+ are usually all worth it
-    case ItemQualities::ITEM_QUALITY_UNCOMMON:
-    case ItemQualities::ITEM_QUALITY_RARE:
-    case ItemQualities::ITEM_QUALITY_EPIC:
-    case ItemQualities::ITEM_QUALITY_LEGENDARY:
-    case ItemQualities::ITEM_QUALITY_ARTIFACT:
-    {
-        return true;
-    }
-    default:
-        break;
-    }
-
-    return false;
-}
-
 double ItemUsageValue::GetRarityPriceMultiplier(ItemPrototype const* proto)
 {
     float x = sRandomItemMgr.GetItemRarity(proto->ItemId);
@@ -2426,7 +2333,7 @@ uint32 ItemUsageValue::GetItemBaseValue(ItemPrototype const* proto, uint8 maxRea
 
     if (IsItemSoldByAnyVendor(proto))
     {
-        //if item is sold by a vendor - price can never be lower than BuyPrice, because bots may buy from vendor to resell
+        //if item is sold by a vendor - price can never be lower than BuyPrice
         return proto->BuyPrice;
     }
 
