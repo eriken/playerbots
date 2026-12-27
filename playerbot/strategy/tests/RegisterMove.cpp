@@ -1099,6 +1099,34 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Quests that are done by walking into a place. From close by the bot has to find its own way there.
+    struct SpotCase { std::string name; uint32 questId; int level; std::string who; std::string from; int seconds; };
+    for (SpotCase const& c : std::vector<SpotCase>{
+        { "quest_spot_ravenholdt_6681", 6681, 31, "class=rogue race=night_elf", "0;65;-1497;174.1;0", 240 },
+        { "quest_spot_red_crystal_4811", 4811, 20, "class=warrior race=night_elf", "1;6213;-51;40.1;0", 300 },
+        { "quest_spot_bashalaran_954", 954, 20, "class=priest race=night_elf", "1;6648;14;38;0", 300 },
+        { "quest_spot_forgotten_pools_870", 870, 20, "class=warrior race=orc", "1;-20;-1985;93.8;0", 300 },
+        { "quest_spot_how_big_a_threat_984", 984, 20, "class=warrior race=night_elf", "1;6147;316;26.7;0", 300 },
+        { "quest_spot_huldar_and_miran_273", 273, 20, "class=warrior race=dwarf", "0;-5804;-3395;306;0", 300 } })
+    {
+        std::string const quest = std::to_string(c.questId);
+        RegisterTest(c.name, {
+            needAlive,
+            "monitor quest complete " + quest + " => pass \"The bot got there after <time elapsed>\"",
+            "monitor time > " + std::to_string(c.seconds) + " => fail \"The bot did not get there, it is at <current position>\"",
+            "require bot is level=" + std::to_string(c.level) + " " + c.who,
+            "nc -bg,-grind,-gather",
+            "gm on",
+            "accept quest " + quest,
+            "money 0", // Or it goes to a trainer or for ammunition first
+            "set value seconds ago manual time::class quests out of reach until => -600", // Those come first, and a new bot has them all to do
+            "do doquest " + quest,
+            "teleport " + c.from,
+            c.questId == 273 ? "gm off" : "wait 1", // Its script passes game masters by
+            "observe"
+        });
+    }
+
     // An item for a dead creature: kill Rageclaw, then use the Voodoo Charm on the body. Nobody had finished it: Aldiir stood in
     // his den for 40 hours (2026-12-24).
     RegisterTest("quest_event_druid_of_the_claw_2561", {

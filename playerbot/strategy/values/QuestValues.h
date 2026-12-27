@@ -287,6 +287,12 @@ namespace ai
         static Creature* PocketToPick(Player* bot); // Near by
         static bool IsSneakingUp(Player* bot); // On the last yards to one, or waiting for him to come back
 
+        // Quests done by walking into a place, such as Frostmane Hold: quest -> the area triggers there. A client tells the server
+        // when its player is in one. Nobody did for bots, and none had ever finished such a quest (2026-12-27).
+        static const std::map<uint32, std::vector<AreaTriggerEntry const*>>& QuestSpots();
+        // Whether to go there for it, as the fourth objective, which these quests leave free.
+        static bool IsSpotToVisit(uint32 questId);
+
         // The lockpicking skill this object takes, if the bot has less, else 0.
         static uint32 LockAbove(Player* bot, uint32 objectEntry);
         // The priests' Garments quests: the quest for which this wounded guard still wants its Lesser Heal and Fortitude.

@@ -30,6 +30,7 @@
 #include "strategy/values/PositionValue.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/TravelMgr.h"
+#include "playerbot/strategy/values/QuestValues.h"
 #include "Movement/MoveSplineInitArgs.h"
 #include "Maps/InstanceData.h"
 #include "ChatHelper.h"
@@ -290,6 +291,31 @@ PlayerbotAI::~PlayerbotAI()
         delete aiObjectContext;
 }
 
+void PlayerbotAI::EnterQuestSpots()
+{
+    if (IsRealPlayer() || !bot->IsInWorld() || bot->IsBeingTeleported() || !bot->IsAlive() || bot->IsTaxiFlying())
+        return;
+
+    uint32 inside = 0;
+    for (auto& [questId, spots] : NeedQuestObjectiveValue::QuestSpots())
+    {
+        for (AreaTriggerEntry const* spot : spots)
+            if (spot->mapid == bot->GetMapId() && IsPointInAreaTriggerZone(spot, spot->mapid, bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ()) &&
+                bot->GetQuestStatus(questId) == QUEST_STATUS_INCOMPLETE)
+                inside = spot->id;
+        if (inside)
+            break;
+    }
+
+    if (inside && inside != questSpot)
+    {
+        WorldPacket packet(CMSG_AREATRIGGER);
+        packet << inside;
+        bot->GetSession()->HandleAreaTriggerOpcode(packet);
+    }
+    questSpot = inside;
+}
+
 void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
 {
     AiObjectContext* context = aiObjectContext;
@@ -319,6 +345,8 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
             TellPlayer(GetMaster(), BOT_TEXT("logout_cancel"));
         }
     }
+
+    EnterQuestSpots();
 
     // Leontiesh - fix movement desync
     bool botMoving = false;

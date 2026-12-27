@@ -267,6 +267,15 @@ namespace ai
 		virtual uint8 GetObjective() const;
 	};
 
+	//A place a quest wants to be walked into
+	class QuestSpotTravelDestination : public QuestObjectiveTravelDestination
+	{
+	public:
+		QuestSpotTravelDestination(TravelDestinationPurpose purpose, uint32 questId, int32 entry) : QuestObjectiveTravelDestination(purpose, questId, entry) {}
+
+		virtual std::string GetTitle() const override;
+	};
+
 	//A location with rpg target(s) based on race and level
 	class RpgTravelDestination : public EntryTravelDestination
 	{

@@ -508,6 +508,10 @@ std::string QuestObjectiveTravelDestination::GetTitle() const {
     return out.str();
 }
 
+std::string QuestSpotTravelDestination::GetTitle() const {
+    return "visit the place for " + ChatHelper::formatQuest(GetQuestTemplate());
+}
+
 uint8 QuestObjectiveTravelDestination::GetObjective() const
 {
     switch (GetPurpose())
@@ -1292,7 +1296,7 @@ TravelState TravelTarget::GetTravelState() {
                 return TravelState::TRAVEL_STATE_WORK_HAND_IN_QUEST;
         }
     }
-    else if (typeid(*tDestination) == typeid(QuestObjectiveTravelDestination))
+    else if (dynamic_cast<QuestObjectiveTravelDestination*>(tDestination))
     {
         if (GetStatus() == TravelStatus::TRAVEL_STATUS_TRAVEL || GetStatus() == TravelStatus::TRAVEL_STATUS_PREPARE)
             return TravelState::TRAVEL_STATE_TRAVEL_DO_QUEST;
@@ -1607,6 +1611,20 @@ void TravelMgr::LoadQuestTravelTable()
             }
         }
     }       
+
+    for (auto& [questId, spots] : NeedQuestObjectiveValue::QuestSpots())
+    {
+        if (!NeedQuestObjectiveValue::IsSpotToVisit(questId))
+            continue;
+
+        QuestTravelDestination* loc = AddDestination<QuestSpotTravelDestination>(0, TravelDestinationPurpose::QuestObjective4, questId);
+        for (AreaTriggerEntry const* spot : spots)
+        {
+            const uint64 key = (uint64(0xA7) << 56) | spot->id;
+            pointsMap.insert(std::make_pair(key, AsyncGuidPosition(GuidPosition(ObjectGuid(), WorldPosition(spot->mapid, spot->x, spot->y, spot->z)))));
+            loc->AddPoint(&pointsMap.at(key));
+        }
+    }
 
     sLog.outString("Loading all travel locations.");
 

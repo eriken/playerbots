@@ -895,6 +895,8 @@ protected:
     time_t allowActiveCheckTimer[MAX_ACTIVITY_TYPE];
     bool inCombat = false;
     bool isMoving = false;
+    void EnterQuestSpots(); // Tells the server, as a client does, that the bot walked into a place one of its quests wants
+    uint32 questSpot = 0;   // The one it is in
     bool isWaiting = false;
     BotCheatMask cheatMask = BotCheatMask::none;
     WorldPosition jumpDestination;

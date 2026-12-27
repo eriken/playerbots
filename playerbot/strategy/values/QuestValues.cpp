@@ -253,6 +253,41 @@ const std::map<uint32, std::set<uint32>>& NeedQuestObjectiveValue::GossipEventQu
 	return quests;
 }
 
+const std::map<uint32, std::vector<AreaTriggerEntry const*>>& NeedQuestObjectiveValue::QuestSpots()
+{
+	static const std::map<uint32, std::vector<AreaTriggerEntry const*>> spots = []()
+	{
+		// These two the server's scripts look after: the Rite of Cunning at Ravenholdt, and the ambush of Huldar and Miran.
+		const std::map<uint32, uint32> scripted = { { 3066, 6681 }, { 171, 273 } };
+
+		std::map<uint32, std::vector<AreaTriggerEntry const*>> found;
+		for (uint32 id = 0; id < sAreaTriggerStore.GetNumRows(); ++id)
+		{
+			AreaTriggerEntry const* trigger = sAreaTriggerStore.LookupEntry(id);
+			if (!trigger)
+				continue;
+
+			auto script = scripted.find(id);
+			const uint32 questId = script != scripted.end() ? script->second : sObjectMgr.GetQuestForAreaTrigger(id);
+			if (questId && sObjectMgr.GetQuestTemplate(questId))
+				found[questId].push_back(trigger);
+		}
+		return found;
+	}();
+	return spots;
+}
+
+bool NeedQuestObjectiveValue::IsSpotToVisit(uint32 questId)
+{
+	// The Defias Traitor leads the way in The Defias Brotherhood, and at Ravenholdt a creature marks the place.
+	if (questId == 155 || questId == 6681)
+		return false;
+
+	auto spots = QuestSpots().find(questId);
+	return spots != QuestSpots().end() && std::any_of(spots->second.begin(), spots->second.end(),
+		[](AreaTriggerEntry const* spot) { return WorldPosition(spot->mapid, spot->x, spot->y, spot->z).isOverworld(); });
+}
+
 const std::map<uint32, std::set<uint32>>& NeedQuestObjectiveValue::FocusEventQuests()
 {
 	static const std::map<uint32, std::set<uint32>> quests = []()
@@ -1990,6 +2025,9 @@ bool NeedQuestObjectiveValue::Calculate()
 
 	// An event quest done by using its start item at an object, such as Body and Heart: that object is the third.
 	if (objective == 2 && !questStatus.m_explored && FocusEventQuests().count(questId) && bot->HasItemCount(pQuest->GetSrcItemId(), 1))
+		needEvent = true;
+
+	if (objective == 3 && !questStatus.m_explored && pQuest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) && IsSpotToVisit(questId))
 		needEvent = true;
 
 	return needItems || needCreatures || needEvent;
