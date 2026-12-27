@@ -23,6 +23,34 @@ static bool HasTankNear(Player* bot, PlayerbotAI* ai, Unit* target)
     return false;
 }
 
+// Whirlwind, Cleave, Multi-Shot, Blizzard: it harms more than the target. A Frost Nova or a fear is there to get away.
+static bool HitsSeveral(SpellEntry const* spell)
+{
+    for (AuraType control : { SPELL_AURA_MOD_ROOT, SPELL_AURA_MOD_FEAR, SPELL_AURA_MOD_STUN, SPELL_AURA_MOD_CONFUSE })
+        if (IsSpellHaveAura(spell, control))
+            return false;
+
+    return IsAreaOfEffectSpell(spell) || std::any_of(std::begin(spell->EffectChainTarget), std::end(spell->EffectChainTarget), [](uint32 targets) { return targets > 1; });
+}
+
+// Whether a creature that the tank does not hold firmly stands where such a spell would hit it.
+static bool WouldDrawOthers(Player* bot, PlayerbotAI* ai, Unit* target)
+{
+    AiObjectContext* context = ai->GetAiObjectContext();
+    for (ObjectGuid const& guid : AI_VALUE(std::list<ObjectGuid>, "attackers"))
+    {
+        Unit* other = ai->GetUnit(guid);
+        if (!other || other == target || !other->IsCreature() || !sServerFacade.IsAlive(other) || !other->GetVictim() ||
+            (!other->IsWithinDist(target, 10.0f) && !other->IsWithinDist(bot, 10.0f)))
+            continue;
+
+        if (!ThreatValue::HasTankLead(ai, other) || ThreatValue::GetThreat(bot, other) >= 0.8f * ThreatValue::GetTankThreat(ai, other))
+            return true;
+    }
+
+    return false;
+}
+
 float ThreatMultiplier::GetValue(Action* action)
 {
     if (!action || !bot->GetGroup())
@@ -44,6 +72,11 @@ float ThreatMultiplier::GetValue(Action* action)
     Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
     if (!target || target->IsPlayer() || ai->IsTank(bot))
         return 1.0f;
+
+    // The caution below looks at the target alone: a fury warrior took two elites off a bear with what it did to the ones
+    // beside it (2026-12-27). There is always something else to do, so this one has no time limit.
+    if (HitsSeveral(spell) && WouldDrawOthers(bot, ai, target) && HasTankNear(bot, ai, target))
+        return 0.0f;
 
     const bool tooMuch = AI_VALUE2(bool, "trigger active", "high threat") ||
         (type == ActionThreatType::ACTION_THREAT_AOE && AI_VALUE2(uint8, "threat", "aoe") >= 50);
