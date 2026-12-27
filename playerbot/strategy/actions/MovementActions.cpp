@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "MovementActions.h"
+#include "playerbot/strategy/values/NearestGameObjects.h"
 #include "playerbot/strategy/values/QuestValues.h"
 #include "MotionGenerators/MotionMaster.h"
 #include "MotionGenerators/MovementGenerator.h"
@@ -4334,6 +4335,17 @@ void MovementAction::LookAround(bool wholeRound)
                 attackers.push_back({ WorldPosition(creature->GetMapId(), x, y, z), unit->GetAttackDistance(bot) + radius });
             }
         }
+
+    // A campfire burns whoever stands by it. The spirit healer of Arathi Highlands has one at its feet, and Qumollo burned
+    // to death there 37 times in 50 minutes, waiting for the sickness to pass (2026-12-26).
+    std::list<GameObject*> fires;
+    AnyGameObjectInObjectRangeCheck fireCheck(bot, 60.0f);
+    MaNGOS::GameObjectListSearcher<AnyGameObjectInObjectRangeCheck> fireSearcher(fires, fireCheck);
+    Cell::VisitAllObjects(bot, fireSearcher, 60.0f);
+    for (GameObject* fire : fires)
+        if (fire->GetGoType() == GAMEOBJECT_TYPE_TRAP && fire->GetGOInfo()->trap.spellId)
+            if (SpellEntry const* spell = sServerFacade.LookupSpellInfo(fire->GetGOInfo()->trap.spellId); spell && spell->Effect[0] == SPELL_EFFECT_ENVIRONMENTAL_DAMAGE)
+                attackers.push_back({ WorldPosition(fire), 7.0f });
 }
 
 WorldPosition MovementAction::SafestSpot(const WorldPosition& center, float reach)
@@ -4391,7 +4403,7 @@ bool WaitOutSicknessAction::Execute(Event& event)
                     spot = better;
             }
 
-            const float tolerance = spot == healer ? INTERACTION_DISTANCE * 3 : INTERACTION_DISTANCE;
+            const float tolerance = spot == healer && Room(WorldPosition(bot)) > 0.0f ? INTERACTION_DISTANCE * 3 : INTERACTION_DISTANCE;
             if (WorldPosition(bot).distance(spot) > tolerance && MoveTo(spot.getMapId(), spot.getX(), spot.getY(), spot.getZ()))
                 return true;
         }

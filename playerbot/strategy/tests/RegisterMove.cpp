@@ -464,6 +464,19 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The same graveyard has a campfire at the feet of the spirit healer, see MovementAction::LookAround.
+    RegisterTest("sick_bot_stays_out_of_campfire", {
+        "monitor bot dead => fail \"It burned to death after <time elapsed>, at <current position>\"",
+        "monitor hp < 80 => fail \"It stood in the fire, at <current position>, for <time elapsed>\"",
+        "monitor time > 100 => pass \"It waits out of the fire, at <current position>\"",
+        "require bot is level=30 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 0;-1472.29;-2617.96;49.28;0",
+        "sickness",
+        "gm off",
+        "observe"
+    });
+
     // New bots of level 1 went to the trainers of Dolanaar and Razor Hill, and died on the way (2026-12-24).
     RegisterTest("travel_new_bot_stays_in_valley", {
         gmInvisible,
