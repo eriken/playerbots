@@ -34,3 +34,12 @@ Value<ObjectGuid>* LifebloomTankTrigger::GetTargetValue()
 {
     return context->GetValue<ObjectGuid>("party tank without lifebloom", "lifebloom");
 }
+
+bool RootedInFormTrigger::IsActive()
+{
+    if (!bot->HasAuraType(SPELL_AURA_MOD_ROOT) && !bot->HasAuraType(SPELL_AURA_MOD_DECREASE_SPEED))
+        return false;
+
+    Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
+    return !target || !bot->CanReachWithMeleeAttack(target);
+}

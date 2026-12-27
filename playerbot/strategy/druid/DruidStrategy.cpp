@@ -266,7 +266,7 @@ void DruidCureStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
         NextAction::array(0, new NextAction("remove curse on party", ACTION_DISPEL), NULL)));
 
     triggers.push_back(new TriggerNode(
-        "rooted",
+        "rooted in form",
         NextAction::array(0, new NextAction("caster form", ACTION_DISPEL), NULL)));
 }
 

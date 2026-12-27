@@ -167,6 +167,15 @@ namespace ai
     CURE_TRIGGER(RemoveCurseTrigger, "remove curse", DISPEL_CURSE);
     CURE_PARTY_TRIGGER(RemoveCurseOnPartyTrigger, "remove curse", DISPEL_CURSE);
 
+    // Leaving the form shakes off a root or a slow. Not when the bot is at its target already: a bear lost its rage and its hold
+    // on the creature that way.
+    class RootedInFormTrigger : public Trigger
+    {
+    public:
+        RootedInFormTrigger(PlayerbotAI* ai) : Trigger(ai, "rooted in form") {}
+        bool IsActive() override;
+    };
+
     class BearFormTrigger : public BuffTrigger
     {
     public:

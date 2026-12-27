@@ -217,6 +217,7 @@ namespace ai
                 creators["entangling roots kite"] = [](PlayerbotAI* ai) { return new EntanglingRootsKiteTrigger(ai); };
                 creators["entangling roots snare"] = [](PlayerbotAI* ai) { return new EntanglingRootsSnareTrigger(ai); };
                 creators["hibernate"] = [](PlayerbotAI* ai) { return new HibernateTrigger(ai); };
+                creators["rooted in form"] = [](PlayerbotAI* ai) { return new RootedInFormTrigger(ai); };
                 creators["bear form"] = [](PlayerbotAI* ai) { return new BearFormTrigger(ai); };
                 creators["cat form"] = [](PlayerbotAI* ai) { return new CatFormTrigger(ai); };
                 creators["tree form"] = [](PlayerbotAI* ai) { return new TreeFormTrigger(ai); };
