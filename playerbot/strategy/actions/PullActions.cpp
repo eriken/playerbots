@@ -250,6 +250,9 @@ bool PullAction::Execute(Event& event)
                 if (ai->DoSpecificAction(actionName, event, true))
                 {
                     strategy->RequestPull(target); //extend pull timer to walk back.
+                    // A paladin doesn't begin anew with its seal, which kept it standing next to the creature for seconds.
+                    if (!strategy->GetPreActionName().empty())
+                        strategy->OnPullStarted();
                     return true;
                 }
 
