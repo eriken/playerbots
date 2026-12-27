@@ -1,5 +1,6 @@
 #include "playerbot/playerbot.h"
 #include "CommandSetup.h"
+#include "playerbot/strategy/generic/PullStrategy.h"
 #include "playerbot/strategy/values/ItemUsageValue.h"
 #include "playerbot/AiFactory.h"
 #include "playerbot/WorldPosition.h"
@@ -997,7 +998,35 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
             bot->GetName(), spawned->GetName(), entryId, stealthSpell, uint32(visibilityGroup));
     }
 
-    if (params.find("aggro group") != std::string::npos)
+    // "pulled": the bot, a tank, pulls it the way it pulls in a dungeon.
+    if (params.find("pulled") != std::string::npos)
+    {
+        PullStrategy* pull = PullStrategy::Get(ai);
+        if (!pull || !pull->CanDoPullAction(spawned) ||
+            !ai->DoSpecificAction("pull my target", Event("attack anything", spawned->GetObjectGuid()), true))
+        {
+            message = "The bot has no way to pull " + std::string(spawned->GetName());
+            return TestResult::IMPOSSIBLE;
+        }
+    }
+
+    // "aggro healer": it comes for the healer of the bot's group.
+    if (params.find("aggro healer") != std::string::npos)
+    {
+        Player* healer = nullptr;
+        if (Group* group = bot->GetGroup())
+            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+                if (Player* member = ref->getSource(); member && member != bot && member->IsAlive() && ai->IsHeal(member))
+                    healer = member;
+
+        if (!healer || !spawned->AI())
+        {
+            message = "No healer in the group for the creature to go for";
+            return TestResult::IMPOSSIBLE;
+        }
+        spawned->AI()->AttackStart(healer);
+    }
+    else if (params.find("aggro group") != std::string::npos)
     {
         Player* victim = nullptr;
         if (Group* group = bot->GetGroup())

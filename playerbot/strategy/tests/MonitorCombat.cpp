@@ -1,4 +1,6 @@
 #include "playerbot/playerbot.h"
+#include "playerbot/strategy/values/AttackersValue.h"
+#include "playerbot/strategy/values/PossibleAttackTargetsValue.h"
 #include "MonitorCombat.h"
 #include "CommandSetup.h"
 #include "TestRegistry.h"
@@ -572,7 +574,7 @@ bool MonitorTankHolds::IsConditionMet(const std::string& monitorStr, Player* bot
 
     // Two of these monitors look in the same tick: only the first one adds the time.
     const uint32 now = WorldTimer::getMSTime();
-    Creature* creature = bot->GetMap()->GetAnyTypeCreature(ctx.spawnedMobs.back());
+    Creature* creature = bot->GetMap()->GetAnyTypeCreature(ctx.spawnedMobs.front());
     Unit* victim = creature && creature->IsAlive() ? creature->GetVictim() : nullptr;
     if (victim && ctx.heldLookedAt && now > ctx.heldLookedAt)
     {
@@ -605,6 +607,95 @@ bool MonitorTankHolds::IsConditionMet(const std::string& monitorStr, Player* bot
         sLog.outString("[TestAction] %s | on the tank for %u%% of %u s, the creature at %u%% health", ctx.testName.c_str(), held, ctx.fightMs / 1000,
             creature ? uint32(creature->GetHealthPercent()) : 0);
     return op == '>' ? held > percent : held <= percent;
+}
+
+bool MonitorTankGathers::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    char op = 0;
+    uint32 limit = 0, seconds = 0;
+    const int read = sscanf(monitorStr.c_str(), " %c %u for %u", &op, &limit, &seconds);
+    if (read < 2 || (op == '<' && read != 3) || ctx.spawnedMobs.size() < 2)
+        return false;
+
+    // Two of these monitors look in the same tick: only the first one adds the time.
+    const uint32 now = WorldTimer::getMSTime();
+    if (!ctx.joinedAt)
+        ctx.joinedAt = ctx.joinedLookedAt = now;
+
+    uint32 longest = 0;
+    for (size_t i = 1; i < ctx.spawnedMobs.size(); ++i)
+    {
+        TestContext::Joined& joined = ctx.joined[ctx.spawnedMobs[i]];
+        Creature* creature = bot->GetMap()->GetAnyTypeCreature(ctx.spawnedMobs[i]);
+        if (Unit* victim = creature && creature->IsAlive() ? creature->GetVictim() : nullptr)
+        {
+            // A stunned or gouged one hits nobody and can't change its victim either: that time is counted apart.
+            const bool held = creature->IsCrowdControlled();
+            if (victim != bot && held)
+            {
+                if (!joined.heldMs || joined.heldVictim != victim->GetObjectGuid())
+                {
+                    std::string effects;
+                    for (auto const& [id, holder] : creature->GetSpellAuraHolderMap())
+                        effects += std::string(effects.empty() ? "" : ", ") + holder->GetSpellProto()->SpellName[0];
+                    sLog.outString("[TestAction] %s | creature %u is held on %s, with %s", ctx.testName.c_str(), uint32(i), victim->GetName(), effects.c_str());
+                }
+                joined.heldVictim = victim->GetObjectGuid();
+                joined.heldMs += now - ctx.joinedLookedAt;
+            }
+            else if (victim != bot)
+            {
+                joined.looseMs += now - ctx.joinedLookedAt;
+
+                // Why it is still loose, once a second.
+                if (PlayerbotAI* ai = bot->GetPlayerbotAI(); ai && joined.looseMs / 1000 != joined.looseLogged)
+                {
+                    joined.looseLogged = joined.looseMs / 1000;
+                    auto number = [&](char const* value) { return int32(std::find(ctx.spawnedMobs.begin(), ctx.spawnedMobs.end(),
+                        ai->GetAiObjectContext()->GetValue<ObjectGuid>(value)->Get()) - ctx.spawnedMobs.begin()); };
+                    sLog.outString("[TestAction] %s | creature %u loose %u s, %.0f yd off, threat %.0f to the tank's %.0f; the tank is on %d, wants %d, taunt %s",
+                        ctx.testName.c_str(), uint32(i), joined.looseLogged, bot->GetDistance(creature), creature->getThreatManager().getThreat(victim),
+                        creature->getThreatManager().getThreat(bot), number("current target"), number("tank target"),
+                        bot->IsSpellReady(355) ? "ready" : "not ready");
+
+                    AiObjectContext* context = ai->GetAiObjectContext();
+                    auto listed = [&](char const* value) { const auto list = AI_VALUE(std::list<ObjectGuid>, value);
+                        return std::find(list.begin(), list.end(), creature->GetObjectGuid()) != list.end() ? "yes" : "no"; };
+                    std::string effects;
+                    for (auto const& [id, holder] : creature->GetSpellAuraHolderMap())
+                        effects += std::string(" ") + holder->GetSpellProto()->SpellName[0] + ",";
+                    sLog.outString("[TestAction] %s | creature %u: attacker %s, attack target %s, valid %d/%d, cc %d/%d, shared %d;%s", ctx.testName.c_str(), uint32(i),
+                        listed("attackers"), listed("possible attack targets"), AttackersValue::IsValid(creature, bot), PossibleAttackTargetsValue::IsValid(creature, bot),
+                        PossibleAttackTargetsValue::HasBreakableCC(creature, bot), PossibleAttackTargetsValue::HasUnBreakableCC(creature, bot),
+                        context->HasValue("::"), effects.c_str());
+                }
+            }
+            if (joined.victim != victim->GetObjectGuid())
+                sLog.outString("[TestAction] %s | %.1f s: joining creature %u is on %s (class %u, %u%% health), loose for %.1f s and held for %.1f s so far; tank at %u%% health with %u rage",
+                    ctx.testName.c_str(), (now - ctx.joinedAt) / 1000.0f, uint32(i), victim == bot ? "the tank" : victim->GetName(), uint32(victim->getClass()),
+                    uint32(victim->GetHealthPercent()), joined.looseMs / 1000.0f, joined.heldMs / 1000.0f, uint32(bot->GetHealthPercent()), bot->GetPower(POWER_RAGE) / 10);
+            joined.victim = victim->GetObjectGuid();
+        }
+        longest = std::max(longest, joined.looseMs);
+    }
+    ctx.joinedLookedAt = now;
+
+    if (op == '>')
+        return longest > limit * 1000;
+
+    if (now - ctx.joinedAt < seconds * 1000)
+        return false;
+
+    if (Group* group = bot->GetGroup())
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+            if (Player* member = ref->getSource(); member && !member->IsAlive())
+            {
+                sLog.outString("[TestAction] %s | %s (class %u) died", ctx.testName.c_str(), member->GetName(), uint32(member->getClass()));
+                return false;
+            }
+
+    sLog.outString("[TestAction] %s | no joining creature was loose for longer than %.1f s", ctx.testName.c_str(), longest / 1000.0f);
+    return longest < limit * 1000;
 }
 
 bool MonitorCombatTargetSwitches::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const

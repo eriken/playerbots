@@ -200,6 +200,15 @@ namespace ai
         std::string GetName() const override { return "tank holds"; }
     };
 
+    // "tank gathers < <seconds> for <seconds>": none of the creatures spawned after the first one has spent that long on
+    // somebody other than the bot, and nobody in the group died, that long after they came. "> <seconds>": one of them has.
+    class MonitorTankGathers : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "tank gathers"; }
+    };
+
     // "all spawned dead": every creature the test spawned is dead.
     class MonitorAllSpawnedDead : public TestMonitor
     {

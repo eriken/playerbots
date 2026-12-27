@@ -104,6 +104,12 @@ namespace ai
         uint32 threatLoggedAt = UINT32_MAX;
         ObjectGuid heldVictim;
 
+        // For "tank gathers": per joining creature how long it was on somebody other than the tank, and on whom last.
+        struct Joined { uint32 looseMs = 0; uint32 looseLogged = 0; uint32 heldMs = 0; ObjectGuid heldVictim; ObjectGuid victim; };
+        std::map<ObjectGuid, Joined> joined;
+        uint32 joinedAt = 0;
+        uint32 joinedLookedAt = 0;
+
         // Every dead creature GUID the "dead mobs" monitor has ever observed this run. Counted
         // cumulatively per unique GUID because corpses despawn on loot - a "6 corpses at once"
         // snapshot rarely happens in sparse-start instances even under heavy killing.

@@ -269,22 +269,32 @@ void TestRegistry::RegisterMoveTests()
             "require threat " + threat
         });
 
-    // A tank keeps a creature that three damage dealers of its level go all out on. In "_reckless" they don't mind its threat.
+    RegisterNamedLocation("tank_warrior_side", GuidPosition(ObjectGuid(), WorldPosition(1, 72, -4700, 19)));
+    RegisterNamedLocation("tank_bear_side", GuidPosition(ObjectGuid(), WorldPosition(1, -500, -2550, 92)));
+    // A tank keeps a creature that three damage dealers of its level go all out on. In "holds_reckless" they don't mind its threat.
     // An elite, the Stonevault Basher: a boar with as much health hit so softly that the tank got no rage and the healer no work.
     // The young warrior is no match for them: there it takes their restraint.
     for (auto const& [name, who, spec, place] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
         { "warrior", "level=40 class=warrior race=orc role=tank", "pve prot", "1;172;-4700;19" },
         { "young_warrior", "level=30 class=warrior race=orc role=tank", "pve prot", "1;172;-4700;19" },
         { "bear", "level=40 class=druid race=tauren", "pve dps feral (dps/tank hybrid)", "1;-600;-2550;92" } })
-        for (bool reckless : { false, true })
-            RegisterTest("tank_holds_" + name + (reckless ? "_reckless" : ""), {
+        for (std::string const& kind : { "holds", "holds_reckless", "pulls", "gathers" })
+        {
+            const bool reckless = kind == "holds_reckless", gathers = kind == "gathers";
+            const std::string side = name == "bear" ? "tank_bear_side" : "tank_warrior_side"; // away from Razor Hill's guards
+            const std::string level = name == "young_warrior" ? "30" : "40";
+            std::vector<std::string> steps = {
                 needAlive,
-                "monitor tank holds > 90 for 75 => pass \"The tank kept it\"",
-                "monitor tank holds < 90 for 75 => fail \"The tank did not keep it\"",
-                "monitor time > 280 => fail \"The fight was too short to tell\"",
+                gathers ? "monitor tank gathers < 8 for 40 => pass \"The tank took them\"" : "monitor tank holds > 90 for 75 => pass \"The tank kept it\"",
+                gathers ? "monitor tank gathers > 8 => fail \"One stayed on somebody else\"" : "monitor tank holds < 90 for 75 => fail \"The tank did not keep it\"",
+                "monitor time > 280 => fail \"The fight was too short to tell, or somebody died\"",
                 "require bot is " + who,
                 "premade talents " + spec,
-                name == "bear" ? "co +tank feral,+tank assist,+close,-dps feral,-dps assist,-behind,-stealth,-ranged,-flee,-balance,-restoration" : "co +protection",
+                name == "bear" ? "co +tank feral,+tank assist,+pull,+pull back,+close,-dps feral,-dps assist,-behind,-stealth,-ranged,-flee,-balance,-restoration" : "co +protection,+pull,+pull back",
+                name == "bear" ? "nc -mount" : "learn 264",          // A warrior pulls with a bow.
+                name == "bear" ? "nc -mount" : "equip 2507",
+                name == "bear" ? "nc -mount" : "give 2515 200",
+                name == "bear" ? "nc -mount" : "do action equip upgrades",
                 "spawn level=40 class=priest role=healer login=1",
                 "spawn level=40 class=mage role=dps login=1",
                 "spawn level=40 class=rogue role=dps login=1",
@@ -294,10 +304,20 @@ void TestRegistry::RegisterMoveTests()
                 std::string("party strategy co ") + (reckless ? "-threat" : "+threat"),
                 "teleport " + place + ";0",
                 "teleport group expect=5",
-                "wait 8",
-                std::string("spawn mob 6733 dist=8 hp=20 aggro level=") + (name == "young_warrior" ? "30" : "40"),
-                "observe"
-            });
+                "wait 8"
+            };
+            // "holds": the creature falls on the group unannounced. Otherwise the tank pulls it, as in a dungeon.
+            steps.push_back("spawn mob 6733 hp=20 level=" + level + (kind.rfind("holds", 0) == 0 ? " dist=8 aggro" : " dist=25 toward " + side + " still pulled"));
+            // "gathers": some 20 seconds into the fight two more elites come for the healer.
+            if (gathers)
+            {
+                steps.push_back("wait 30");
+                steps.push_back("spawn mob 6733 dist=20 toward " + side + " aggro healer level=" + level);
+                steps.push_back("spawn mob 6733 dist=24 toward " + side + " aggro healer level=" + level);
+            }
+            steps.push_back("observe");
+            RegisterTest("tank_" + kind + "_" + name, steps);
+        }
 
     // Talents while levelling, in the order of singleplayer/talents.py. The level after a step must not take anything back.
     for (auto const& [name, who, spec, spell] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
