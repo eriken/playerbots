@@ -71,7 +71,7 @@ void TankFeralDruidStrategy::InitCombatTriggers(std::list<TriggerNode*>& trigger
         NextAction::array(0, new NextAction("demoralizing roar", ACTION_HIGH + 2), NULL)));
 
     triggers.push_back(new TriggerNode(
-        "medium rage available",
+        "light rage available",
         NextAction::array(0, new NextAction("mangle (bear)", ACTION_NORMAL + 1), NULL)));
 
     triggers.push_back(new TriggerNode(

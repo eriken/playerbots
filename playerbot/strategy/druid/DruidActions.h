@@ -567,7 +567,13 @@ namespace ai
     {
     public:
         CastMaulAction(PlayerbotAI* ai) : CastMeleeSpellAction(ai, "maul") {}
+#ifdef MANGOSBOT_ZERO
+        // There is no Mangle or Lacerate to save rage for, and a bear that waited for 45 lost creatures to the damage dealers
+        // of its group (2026-12-27). With more than one creature on it, Swipe comes first.
+        virtual bool isUseful() override { return CastMeleeSpellAction::isUseful() && AI_VALUE2(uint8, "rage", "self target") >= (AI_VALUE(uint8, "my attacker count") > 1 ? 45 : 20); }
+#else
         virtual bool isUseful() override { return CastMeleeSpellAction::isUseful() && AI_VALUE2(uint8, "rage", "self target") >= 45; }
+#endif
     };
 
     class CastBashAction : public CastMeleeSpellAction
