@@ -1660,11 +1660,32 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
-    // What he mixes the cure from is sold in Stormwind, but for a thread that lies about at the tailor's.
-    RegisterTest("quest_touch_of_zanzil_ingredients_2609", {
+    // What a quest wants is kept until it is handed in, also when nothing more is missing.
+    RegisterTest("quest_items_kept_for_hand_in_2609", {
         needAlive,
-        "monitor has item 8432 > 0 => pass \"The rogue has the cure after <time elapsed>\"",
-        "monitor time > 1200 => fail \"The rogue has no cure, it is at <current position>\"",
+        "monitor time > 20 => pass \"The rogue kept them\"",
+        "require bot is level=24 class=rogue race=human",
+        "nc -bg,-travel,-rpg,-wander,-grind,-gather",
+        "reward quest 2607",
+        "reward quest 2608",
+        "accept quest 2609",
+        "give 3421",
+        "give 3372",
+        "give 8431",
+        "give 4371",
+        "monitor has item 4371 < 1 => fail \"The rogue sold its Bronze Tube\"",
+        "monitor has item 3421 < 1 => fail \"The rogue sold its flowers\"",
+        "teleport 0;-8342;638;95.4;0", // Billibub Cogspinner
+        "wait 3",
+        "do sell vendor",
+        "observe"
+    });
+
+    // And the Bronze Tube nobody has more than two of: four rogues had all but that (2026-12-27).
+    RegisterTest("quest_buys_scarce_bronze_tube_2609", {
+        needAlive,
+        "monitor has item 4371 > 0 => pass \"The rogue has the tube after <time elapsed>\"",
+        "monitor time > 600 => fail \"The rogue has no tube, it is at <current position>\"",
         "require bot is level=24 class=rogue race=human",
         "nc -bg,-grind,-gather",
         "take ranged",
@@ -1673,7 +1694,10 @@ void TestRegistry::RegisterMoveTests()
         "reward quest 2608",
         "accept quest 2609",
         "do doquest 2609",
-        "teleport 0;-8800;345;95.2;0",
+        "give 3421",
+        "give 3372",
+        "give 8431",
+        "teleport 0;-5500;-665;395.9;0", // By Loslor Rudge: the few in Stormwind are for the bots who live there
         "observe"
     });
 

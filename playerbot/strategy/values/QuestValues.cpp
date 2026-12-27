@@ -36,6 +36,20 @@ namespace
 		return scripts;
 	}
 
+	// item -> the vendors who only have a few of it at a time
+	std::multimap<uint32, uint32> ScarceGoods()
+	{
+		std::multimap<uint32, uint32> goods;
+		for (uint32 entry = 0; entry < sCreatureStorage.GetMaxEntry(); ++entry)
+			if (CreatureInfo const* info = sCreatureStorage.LookupEntry<CreatureInfo>(entry))
+				for (VendorItemData const* items : { sObjectMgr.GetNpcVendorItemList(entry), info->VendorTemplateId ? sObjectMgr.GetNpcVendorTemplateItemList(info->VendorTemplateId) : nullptr })
+					if (items)
+						for (auto const& item : items->m_items)
+							if (item->maxcount)
+								goods.emplace(item->item, entry);
+		return goods;
+	}
+
 	bool GossipMenuLeadsTo(uint32 menuId, uint32 questId, const std::map<uint32, uint32>& scripts, uint32 depth)
 	{
 		if (!menuId || depth > 6)
@@ -536,6 +550,7 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 				rMap[quest->ReqCreatureOrGOId[objective]][questId] |= relationFlag;
 
 			//Loot objective
+			bool isLooted = false;
 			if (quest->ReqItemId[objective])
 			{
 				uint32 itemId = quest->ReqItemId[objective];
@@ -549,7 +564,10 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 						{
 							std::string chanceQualifier = std::to_string(entry) + " " + std::to_string(itemId);
 							if (proto->Class == ITEM_CLASS_QUEST || GAI_VALUE2(float, "loot chance", chanceQualifier) > 5.0f)
+							{
 								rMap[entry][questId] |= relationFlag;
+								isLooted = true;
+							}
 						}
 					}
 
@@ -560,8 +578,18 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 			//Buy from vendor objective
 			if (quest->ReqItemId[objective])
 			{
-				for (auto& entry : GAI_VALUE2(std::list<int32>, "item vendor list", quest->ReqItemId[objective]))
+				std::list<int32> const& vendors = GAI_VALUE2(std::list<int32>, "item vendor list", quest->ReqItemId[objective]);
+				for (auto& entry : vendors)
 					rMap[entry][questId] |= relationFlag;
+
+				// The vendor list leaves out what is in short supply. But the Bronze Tube, two to a vendor, only drops now and then.
+				if (vendors.empty() && !isLooted)
+				{
+					static const std::multimap<uint32, uint32> scarce = ScarceGoods();
+					auto const sellers = scarce.equal_range(quest->ReqItemId[objective]);
+					for (auto seller = sellers.first; seller != sellers.second; ++seller)
+						rMap[seller->second][questId] |= relationFlag;
+				}
 			}
 		}
 
