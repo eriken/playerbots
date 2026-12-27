@@ -716,6 +716,12 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
     return ItemUsage::ITEM_USAGE_NONE;
 }
 
+namespace
+{
+    bool IsArm(Player* bot, ItemPrototype const* proto);
+    ItemUsage UsageAsArm(Player* bot, ItemQualifier& qualifier);
+}
+
 ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, Player* bot)
 {
     PlayerbotAI* ai = bot->GetPlayerbotAI();
@@ -856,6 +862,23 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
             return oldItem ? ItemUsage::ITEM_USAGE_NONE : ItemUsage::ITEM_USAGE_BAD_EQUIP;
         if (itemProto->InventoryType == INVTYPE_SHIELD && (!oldItem || oldItem->GetProto()->Class == ITEM_CLASS_WEAPON))
             return ItemUsage::ITEM_USAGE_EQUIP;
+    }
+
+    if (WantsTwoWeapons(bot))
+    {
+        const auto isForced = [&](ItemPrototype const* proto)
+        {
+            return MustEquipForQuest(proto, bot) || AI_VALUE2_EXISTS(ForceItemUsage, "force item usage", proto->ItemId, ForceItemUsage::FORCE_USAGE_NONE) == ForceItemUsage::FORCE_USAGE_EQUIP;
+        };
+        Item* mainHand = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+        Item* offHand = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
+        if (!isForced(itemProto) && !(mainHand && isForced(mainHand->GetProto())) && !(offHand && isForced(offHand->GetProto())))
+        {
+            if (itemProto->InventoryType == INVTYPE_SHIELD)
+                return ItemUsage::ITEM_USAGE_NONE;
+            if (IsArm(bot, itemProto))
+                return UsageAsArm(bot, itemQualifier);
+        }
     }
 
     //No item equiped
@@ -1866,6 +1889,145 @@ bool ItemUsageValue::WantsOffhandWeapon(Player* bot)
 
     Item const* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
     return weapon && weapon->GetProto()->InventoryType != INVTYPE_2HWEAPON;
+}
+
+bool ItemUsageValue::WantsTwoWeapons(Player* bot)
+{
+    return bot->getClass() == CLASS_WARRIOR && bot->CanDualWield() && sRandomItemMgr.GetPlayerSpecName(bot) == "fury";
+}
+
+namespace
+{
+    struct Arm
+    {
+        ItemPrototype const* proto;
+        uint32 score;
+        Item* item;
+    };
+
+    bool IsBroken(Item const* item)
+    {
+        return item->GetUInt32Value(ITEM_FIELD_MAXDURABILITY) && !item->GetUInt32Value(ITEM_FIELD_DURABILITY);
+    }
+
+    bool IsArm(Player* bot, ItemPrototype const* proto)
+    {
+        if (proto->Class != ITEM_CLASS_WEAPON || proto->SubClass == ITEM_SUBCLASS_WEAPON_FISHING_POLE || bot->CanUseItem(proto) != EQUIP_ERR_OK)
+            return false;
+
+        switch (proto->InventoryType)
+        {
+            case INVTYPE_2HWEAPON: return true;
+            case INVTYPE_WEAPON:
+            case INVTYPE_WEAPONMAINHAND:
+            case INVTYPE_WEAPONOFFHAND: return sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), sRandomItemMgr.GetPlayerSpecId(bot), proto);
+            default: return false;
+        }
+    }
+
+    // A broken one is better than none, but no more than that.
+    Arm ToArm(Player* bot, Item* item)
+    {
+        return { item->GetProto(), IsBroken(item) ? 1 : sRandomItemMgr.ItemStatWeight(bot, item), item };
+    }
+
+    // The best score of a two-hander, of one weapon or of two together, and which they are. With "with" only what that one is part of.
+    uint32 BestSet(std::vector<Arm> const& arms, std::vector<size_t>* chosen = nullptr, int32 with = -1)
+    {
+        uint32 best = 0;
+        const auto look = [&](uint32 score, std::vector<size_t> const& set)
+        {
+            if (score <= best || (with >= 0 && std::find(set.begin(), set.end(), size_t(with)) == set.end()))
+                return;
+
+            best = score;
+            if (chosen)
+                *chosen = set;
+        };
+
+        for (size_t i = 0; i < arms.size(); ++i)
+        {
+            if (arms[i].proto->InventoryType == INVTYPE_WEAPONOFFHAND)
+                continue;
+
+            look(arms[i].score, { i });
+            if (arms[i].proto->InventoryType == INVTYPE_2HWEAPON)
+                continue;
+
+            for (size_t j = 0; j < arms.size(); ++j)
+                if (i != j && (arms[j].proto->InventoryType == INVTYPE_WEAPON || arms[j].proto->InventoryType == INVTYPE_WEAPONOFFHAND))
+                    look(arms[i].score + arms[j].score, { i, j });
+        }
+
+        return best;
+    }
+
+    // What a weapon is to a bot that weighs two together against a two-hander.
+    ItemUsage UsageAsArm(Player* bot, ItemQualifier& qualifier)
+    {
+        std::vector<Arm> wielded, arms;
+        for (uint8 slot : { EQUIPMENT_SLOT_MAINHAND, EQUIPMENT_SLOT_OFFHAND })
+            if (Item* item = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+                if (IsArm(bot, item->GetProto()))
+                    wielded.push_back(ToArm(bot, item));
+
+        Item* own = nullptr;
+        arms = wielded;
+        for (Item* item : bot->GetPlayerbotAI()->InventoryParseItems("all", IterateItemsMask::ITERATE_ITEMS_IN_BAGS))
+        {
+            if (!own && item->GetEntry() == qualifier.GetId() && item->GetItemRandomPropertyId() == qualifier.GetRandomPropertyId())
+                own = item;
+            else if (IsArm(bot, item->GetProto()))
+                arms.push_back(ToArm(bot, item));
+        }
+
+        const uint32 score = own ? sRandomItemMgr.ItemStatWeight(bot, own) : sRandomItemMgr.ItemStatWeight(bot, qualifier);
+        if (!score)
+            return ItemUsage::ITEM_USAGE_NONE;
+
+        // The hands are empty for EquipUpgradesAction, which makes the choice.
+        const uint32 now = BestSet(wielded);
+        if (own && !now)
+            return ItemUsage::ITEM_USAGE_EQUIP;
+
+        const uint32 without = BestSet(arms);
+        bool better = true; // than any other weapon for one hand
+        for (Arm const& arm : arms)
+            if (arm.proto->InventoryType != INVTYPE_2HWEAPON && arm.score >= score)
+                better = false;
+
+        arms.push_back({ qualifier.GetProto(), score, own });
+        const uint32 with = BestSet(arms, nullptr, int32(arms.size()) - 1);
+
+        if (own && IsBroken(own))
+            return with > without ? ItemUsage::ITEM_USAGE_BROKEN_EQUIP : ItemUsage::ITEM_USAGE_NONE;
+
+        // As with the rest of the gear a small gain is not worth the change.
+        if (own ? with >= without && with * 10 > now * 11 : with * 10 > without * 11)
+            return ItemUsage::ITEM_USAGE_EQUIP;
+
+        // The first of two that would beat the two-hander waits in the bags for the second.
+        if (better && qualifier.GetProto()->InventoryType != INVTYPE_2HWEAPON && score * 20 > without * 11)
+            return ItemUsage::ITEM_USAGE_KEEP;
+
+        return ItemUsage::ITEM_USAGE_NONE;
+    }
+}
+
+std::vector<Item*> ItemUsageValue::BestArms(Player* bot, std::list<Item*> const& items)
+{
+    std::vector<Arm> arms;
+    for (Item* item : items)
+        if (IsArm(bot, item->GetProto()))
+            arms.push_back(ToArm(bot, item));
+
+    std::vector<size_t> chosen;
+    BestSet(arms, &chosen);
+
+    std::vector<Item*> best;
+    for (size_t i : chosen)
+        best.push_back(arms[i].item);
+    return best;
 }
 
 uint32 ItemUsageValue::WeaponLessonWanted(Player* bot, ItemQualifier* only)

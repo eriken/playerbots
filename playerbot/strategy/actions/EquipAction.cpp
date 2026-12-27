@@ -478,6 +478,29 @@ bool EquipUpgradesAction::Execute(Event& event)
 
         return sRandomItemMgr.ItemStatWeight(plr, i) > sRandomItemMgr.ItemStatWeight(plr, j); });
 
+    if (ItemUsageValue::WantsTwoWeapons(bot))
+    {
+        const std::vector<Item*> arms = ItemUsageValue::BestArms(bot, items);
+        const bool forQuest = std::any_of(items.begin(), items.end(), [&](Item* item) { return ItemUsageValue::MustEquipForQuest(item->GetProto(), bot); });
+        if (!arms.empty() && !forQuest)
+        {
+            items.remove_if([](Item* item)
+            {
+                switch (item->GetProto()->InventoryType)
+                {
+                    case INVTYPE_WEAPON:
+                    case INVTYPE_WEAPONMAINHAND:
+                    case INVTYPE_WEAPONOFFHAND:
+                    case INVTYPE_2HWEAPON:
+                    case INVTYPE_SHIELD:
+                    case INVTYPE_HOLDABLE: return true;
+                    default: return false;
+                }
+            });
+            items.insert(items.begin(), arms.begin(), arms.end());
+        }
+    }
+
     for (auto& item : items)
     {
 #ifdef MANGOSBOT_TWO

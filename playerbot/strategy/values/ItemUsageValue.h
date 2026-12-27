@@ -125,7 +125,6 @@ namespace ai
         static double GetRarityPriceMultiplier(ItemPrototype const* proto);
         static double GetLevelPriceMultiplier(ItemPrototype const* proto);
 
-        static bool MustEquipForQuest(ItemPrototype const* proto, Player* bot);
     public:
         static float CurrentStacks(PlayerbotAI* ai, ItemPrototype const* proto);
         // Food in the bags the bot's hunter pet eats and still gains happiness from, the best first.
@@ -181,6 +180,11 @@ namespace ai
         static bool WantsShield(Player* bot);
         // Can dual wield and fights one-handed, but holds nothing in the other hand
         static bool WantsOffhandWeapon(Player* bot);
+        // Fury: two weapons count together against a two-hander, and never a shield (the user's idea, 2026-12-27)
+        static bool WantsTwoWeapons(Player* bot);
+        static bool MustEquipForQuest(ItemPrototype const* proto, Player* bot);
+        // What such a warrior should wield of these: the two-hander, or main hand and off hand in that order. Empty if there is no weapon.
+        static std::vector<Item*> BestArms(Player* bot, std::list<Item*> const& items);
         // The weapon master's lesson for the best weapon in the bags that beats what the bot wields, if only it had the skill.
         // With an item, only for that one. 0 when there is none.
         static uint32 WeaponLessonWanted(Player* bot, ItemQualifier* only = nullptr);

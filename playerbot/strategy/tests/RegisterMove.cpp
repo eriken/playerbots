@@ -3409,6 +3409,65 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Fury fights with two weapons: together they count against the two-hander, the first waits for the second, and a shield is never one (2026-12-27).
+    RegisterTest("gear_fury_warrior_takes_two_weapons", {
+        gmInvisible,
+        needAlive,
+        "monitor wears 2220 => fail \"It carries a shield\"",
+        "require bot is level=32 class=warrior gear=empty",
+        "monitor time > 40 => pass \"It fights with two axes\"",
+        "talents 1",
+        "learn 674", // Dual Wield
+        "learn 196", // One-Handed Axes
+        "learn 197", // Two-Handed Axes
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "give 12249", // Merciless Axe
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=12249",
+        "give 4825", // Callous Axe
+        "give 2220", // Box Shield
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=12249",
+        "monitor has item 4825 < 1 => fail \"It got rid of the first axe\"",
+        "do sell vendor",
+        "give 4825",
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=4825",
+        "require equip off hand=4825",
+        "do equip upgrades",
+        "wait 3",
+        "require equip off hand=4825",
+        "observe",
+        gmVisible
+    });
+
+    // But two bad ones don't make up for a good two-hander.
+    RegisterTest("gear_fury_warrior_keeps_axe_over_two_maces", {
+        gmInvisible,
+        needAlive,
+        "monitor wears 1815 => fail \"It wields a grey mace\"",
+        "require bot is level=32 class=warrior gear=empty",
+        "monitor time > 25 => pass \"It keeps the axe\"",
+        "talents 1",
+        "learn 674",
+        "learn 197",
+        "learn 198", // One-Handed Maces
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "give 12249",
+        "do equip upgrades",
+        "wait 3",
+        "give 1815", // Ornamental Mace
+        "give 2028", // Hammer
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=12249",
+        "observe",
+        gmVisible
+    });
+
     // An enhancement shaman wants a two-hander and may not have the skill yet: it kept a grey mace, and sold the better daggers and axes it found (Bangug, 2026-12-27).
     RegisterTest("gear_shaman_takes_better_one_hander", {
         gmInvisible,
