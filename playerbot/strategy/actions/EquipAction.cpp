@@ -435,6 +435,10 @@ bool EquipUpgradesAction::Execute(Event& event)
         }
     }
 
+    // During a cast or a stun weapons come off but nothing goes on: two hunters shot on with their two-handers in the bags (2026-12-27).
+    if (bot->IsNonMeleeSpellCasted(false) || bot->IsStunned())
+        return false;
+
     Item* oldMainhand = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
     Item* oldOffhand = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
         

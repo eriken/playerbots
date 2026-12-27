@@ -3435,6 +3435,26 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Nothing goes on during a cast, so nothing may come off: two hunters shot on with their two-handers in the bags (2026-12-27).
+    RegisterTest("gear_stays_on_during_a_cast", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=20 class=mage gear=empty",
+        "monitor time > 35 => pass \"It kept its staff in hand\"",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "learn 227", // Staves
+        "give 4575", // Medicine Staff
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=4575",
+        "do during hearthstone refused action equip upgrades",
+        "require equip main hand=4575",
+        "do soon action equip upgrades",
+        "require equip main hand=4575",
+        "observe",
+        gmVisible
+    });
+
     // With the axe broken the mace will do for now, but the axe is repaired and goes back on.
     RegisterTest("gear_fury_warrior_repairs_two_hander", {
         gmInvisible,

@@ -391,6 +391,23 @@ TestResult CommandSetupDo::Execute(const std::string& params, Player* bot,
         return TestResult::FAIL;
     }
 
+    // "do during <casting action> refused action <name>" starts the cast and tries the other at once: the next step only comes when the cast is over.
+    if (params.find("during ") == 0)
+    {
+        const size_t split = params.find(" refused action ");
+        if (split == std::string::npos || !ai->DoSpecificAction(params.substr(7, split - 7), Event(), true) || !bot->IsNonMeleeSpellCasted(false))
+        {
+            message = "The bot does not cast: " + params;
+            return TestResult::IMPOSSIBLE;
+        }
+
+        if (!ai->DoSpecificAction(params.substr(split + 16), Event(), true))
+            return TestResult::PASS;
+
+        message = "Action should not have worked: " + params.substr(split + 16);
+        return TestResult::FAIL;
+    }
+
     // "do soon action <name>" keeps trying, for a bot that may be in the middle of a spell.
     if (params.find("soon action ") == 0)
         return ai->DoSpecificAction(params.substr(12), Event(), true) ? TestResult::PASS : TestResult::PENDING;
