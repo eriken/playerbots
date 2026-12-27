@@ -1660,6 +1660,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The Sealed Crate in Stormwind always stands open, and bots only used what is closed: 26 of them waited there with a finished quest.
+    RegisterTest("quest_handed_in_at_open_crate_72", {
+        needAlive,
+        "monitor time > 180 => fail \"The Legend of Stalvan isn't handed in, the bot is at <current position>\"",
+        "require bot is level=28 class=paladin race=human",
+        "nc -bg,-grind,-gather",
+        "take ranged",
+        "money 0",
+        "reward quest 70",
+        "accept quest 72",
+        "monitor quest rewarded 72 => pass \"The Legend of Stalvan is handed in after <time elapsed>\"",
+        "teleport 0;-8822;971;100.5;0",
+        "do doquest 72",
+        "observe"
+    });
+
     // What a quest wants is kept until it is handed in, also when nothing more is missing.
     RegisterTest("quest_items_kept_for_hand_in_2609", {
         needAlive,

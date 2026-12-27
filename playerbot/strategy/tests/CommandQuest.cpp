@@ -44,6 +44,8 @@ TestResult CommandSetupAcceptQuest::Execute(const std::string& params, Player* b
     }
 
     bot->AddQuest(quest, nullptr);
+    if (bot->CanCompleteQuest(questId)) // As when a player accepts it: nothing more to do than hand it in
+        bot->CompleteQuest(questId);
     bot->GiveQuestSourceItemIfNeed(quest);
     // as accepting from the quest giver does (QuestHandler): Moonglade teaches a druid Teleport: Moonglade this way
     if (quest->GetSrcSpell())

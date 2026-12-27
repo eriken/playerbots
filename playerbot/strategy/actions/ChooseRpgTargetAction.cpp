@@ -168,7 +168,7 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
             GameObject* go = guidP.GetGameObject(bot->GetInstanceId());
             if (!go || !sServerFacade.isSpawned(go)
                 || go->IsInUse()
-                || go->GetGoState() != GO_STATE_READY)
+                || (go->GetGoState() != GO_STATE_READY && go->GetGoType() != GAMEOBJECT_TYPE_QUESTGIVER)) //The Sealed Crate in Stormwind always stands open: nobody handed in there (2026-12-27).
                 SkipRpgTarget("Go is not spawned, ready or is in use.");
 
             //Ignore objects that are too high or low compared to the bot.
