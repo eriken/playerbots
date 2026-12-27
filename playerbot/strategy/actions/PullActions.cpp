@@ -143,6 +143,10 @@ bool PullRequestAction::Execute(Event& event)
     pullPosition.Set(bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(), bot->GetMapId());
     posMap["pull"] = pullPosition;
 
+    // The shot is tried once: from the saddle it failed, and the bot stood there with its target.
+    if (bot->IsMounted())
+        ai->Unmount();
+
     strategy->RequestPull(target);
 
     // Force change combat state to have a faster reaction time
@@ -248,8 +252,10 @@ bool PullAction::Execute(Event& event)
                     strategy->RequestPull(target); //extend pull timer to walk back.
                     return true;
                 }
-                else
-                    return false;
+
+                // Again on the next tick, until the pull times out: a bot that faced the other way has only turned around.
+                strategy->RequestPull(target, false);
+                return false;
             }
             else
             {

@@ -191,6 +191,14 @@ bool PullStrategy::CanDoPullAction(Unit* target)
     if (ai->GetBot()->getClass() != CLASS_DRUID && ai->GetBot()->getClass() != CLASS_PALADIN && !ai->GetBot()->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_RANGED))
         return false;
 
+    // Without ammunition it would stand there with its target until the pull times out.
+    if (GetPullActionName() == "shoot")
+    {
+        AiObjectContext* context = ai->GetAiObjectContext();
+        if (!AI_VALUE2(uint32, "item count", "ammo"))
+            return false;
+    }
+
     bool canPull = false;
     const std::string& pullAction = GetPullActionName();
     if (!pullAction.empty())
