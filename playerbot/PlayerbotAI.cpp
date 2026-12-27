@@ -6405,18 +6405,15 @@ bool PlayerbotAI::HasAuraToDispel(Unit* target, uint32 dispelType)
 		{
 			const Aura* aura = *itr;
 			const SpellEntry* entry = aura->GetSpellProto();
-			uint32 spellId = entry->Id;
 
-			bool isPositiveSpell = IsPositiveSpell(spellId);
-            bool isPositiveAuraEffect = IsPositiveAuraEffect(entry, aura->GetEffIndex());
-			if ((isPositiveSpell || isPositiveAuraEffect) && isFriend)
+			// As the server sees it, which has the last word on what gets dispelled. Going by the spell alone the Touch of Zanzil
+			// passed for a blessing (2026-12-27).
+			if (aura->GetHolder()->IsPositive() == isFriend)
 				continue;
 
-			if (!isPositiveSpell && !isFriend)
-				continue;
-
-			if (sPlayerbotAIConfig.dispelAuraDuration && aura->GetAuraDuration() && aura->GetAuraDuration() < (int32)sPlayerbotAIConfig.dispelAuraDuration)
-			    return false;
+			// One about to end is not worth it, but others may be. A lasting one has a duration of -1.
+			if (aura->GetAuraDuration() > 0 && aura->GetAuraDuration() < (int32)sPlayerbotAIConfig.dispelAuraDuration)
+			    continue;
 
 			if (canDispel(entry, dispelType))
 				return true;

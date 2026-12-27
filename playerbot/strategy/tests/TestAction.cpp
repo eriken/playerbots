@@ -220,6 +220,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorPetFights>());
     monitors.push_back(std::make_unique<MonitorDemonOut>());
     monitors.push_back(std::make_unique<MonitorHasAura>());
+    monitors.push_back(std::make_unique<MonitorLacksAura>());
     monitors.push_back(std::make_unique<MonitorPetFed>());
     monitors.push_back(std::make_unique<MonitorKnows>());
     monitors.push_back(std::make_unique<MonitorStopped>());
