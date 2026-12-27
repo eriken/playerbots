@@ -557,6 +557,9 @@ void AiFactory::AddDefaultCombatStrategies(Player* player, PlayerbotAI* const fa
 #endif
     }
 
+    // In a group, mind the tank's threat. No bot did (2026-12-27).
+    combatEngine->addStrategy("threat");
+
     auto addConserveMana = [&]()
     {
         if (combatEngine->ContainsStrategy(STRATEGY_TYPE_HEAL))

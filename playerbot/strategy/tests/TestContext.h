@@ -97,6 +97,13 @@ namespace ai
         uint32 bossCount = 0;
         uint32 partyDeaths = 0;
 
+        // How long the "tank holds" monitor saw the spawned creature fight, and how long the tank.
+        uint32 heldLookedAt = 0;
+        uint32 fightMs = 0;
+        uint32 heldMs = 0;
+        uint32 threatLoggedAt = UINT32_MAX;
+        ObjectGuid heldVictim;
+
         // Every dead creature GUID the "dead mobs" monitor has ever observed this run. Counted
         // cumulatively per unique GUID because corpses despawn on loot - a "6 corpses at once"
         // snapshot rarely happens in sparse-start instances even under heavy killing.

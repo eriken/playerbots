@@ -2,45 +2,73 @@
 #include "playerbot/playerbot.h"
 #include "ThreatStrategy.h"
 #include "playerbot/PlayerbotAIConfig.h"
+#include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/actions/GenericSpellActions.h"
 
 using namespace ai;
 
-float ThreatMultiplier::GetValue(Action* action)
+// Whether the group has a tank that can take the creature: alive and close by.
+static bool HasTankNear(Player* bot, PlayerbotAI* ai, Unit* target)
 {
-    if (action == NULL || action->getThreatType() == ActionThreatType::ACTION_THREAT_NONE || action->getThreatType() == ActionThreatType::ACTION_THREAT_LOW)
-        return 1.0f;
-
-    if (!AI_VALUE(bool, "group"))
-        return 1.0f;
-
-    if (action->getThreatType() == ActionThreatType::ACTION_THREAT_AOE)
+    Group* group = bot->GetGroup();
+    for (GroupReference* ref = group ? group->GetFirstMember() : nullptr; ref; ref = ref->next())
     {
-        uint8 threat = AI_VALUE2(uint8, "threat", "aoe");
-        if (threat >= 50)
-            return 0.0f;
-    }    
-    
-
-    if (ai->HasStrategy("debug threat", BotState::BOT_STATE_COMBAT))
-    {
-        if (ai->GetMaster())
-        {
-            if (AI_VALUE2(bool, "trigger active", "high threat"))
-            {
-                ai->GetMaster()->GetSession()->SendPlaySpellVisual(ai->GetBot()->GetObjectGuid(), 6372);
-            }
-            else if (AI_VALUE2(bool, "trigger active", "medium threat"))
-            {
-                ai->GetMaster()->GetSession()->SendPlaySpellVisual(ai->GetBot()->GetObjectGuid(), 5036);
-            }
-        }
+        Player* member = ref->getSource();
+        if (member && member != bot && ai->IsSafe(member) && member->GetMapId() == target->GetMapId() && sServerFacade.IsAlive(member) &&
+            ai->IsTank(member) && member->IsWithinDist(target, 40.0f))
+            return true;
     }
 
-    if (AI_VALUE2(bool, "trigger active", "high threat"))
-        return 0.0;
+    return false;
+}
 
-    return 1.0f;
+float ThreatMultiplier::GetValue(Action* action)
+{
+    if (!action || !bot->GetGroup())
+        return 1.0f;
+
+    const ActionThreatType type = action->getThreatType();
+    if (type == ActionThreatType::ACTION_THREAT_NONE || type == ActionThreatType::ACTION_THREAT_LOW)
+        return 1.0f;
+
+    // Only what harms a creature is held back. Heals, buffs, Feint and Kick count as threat here too.
+    CastSpellAction* cast = dynamic_cast<CastSpellAction*>(action);
+    if (!cast || dynamic_cast<CastPetSpellAction*>(action))
+        return 1.0f;
+
+    const SpellEntry* spell = sServerFacade.LookupSpellInfo(cast->GetSpellID());
+    if (!spell || IsPositiveSpell(spell) || IsSpellHaveEffect(spell, SPELL_EFFECT_INTERRUPT_CAST))
+        return 1.0f;
+
+    Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
+    if (!target || target->IsPlayer() || ai->IsTank(bot))
+        return 1.0f;
+
+    const bool tooMuch = AI_VALUE2(bool, "trigger active", "high threat") ||
+        (type == ActionThreatType::ACTION_THREAT_AOE && AI_VALUE2(uint8, "threat", "aoe") >= 50);
+    if (!tooMuch || !HasTankNear(bot, ai, target))
+    {
+        waitingSince = 0;
+        return 1.0f;
+    }
+
+    // The tank gets a few seconds to take a creature it has not touched, or one that is on the bot. If it doesn't, the bot
+    // fights rather than stand there and be hit.
+    if (target->GetVictim() == bot || AI_VALUE2(float, "tank threat", "current target") <= 0.0f)
+    {
+        const time_t now = time(nullptr);
+        if (!waitingSince || waitingFor != target->GetObjectGuid())
+        {
+            waitingSince = now;
+            waitingFor = target->GetObjectGuid();
+        }
+        if (now - waitingSince >= 5)
+            return 1.0f;
+    }
+    else
+        waitingSince = 0;
+
+    return 0.0f;
 }
 
 void ThreatStrategy::InitCombatMultipliers(std::list<Multiplier*> &multipliers)

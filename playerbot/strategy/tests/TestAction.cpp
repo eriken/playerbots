@@ -46,6 +46,7 @@ TestAction::TestAction(PlayerbotAI* ai, std::string name)
     commands.push_back(std::make_unique<RequireEquip>());
     commands.push_back(std::make_unique<RequireTravelCopy>());
     commands.push_back(std::make_unique<RequireBotKnows>());
+    commands.push_back(std::make_unique<RequireThreat>());
     commands.push_back(std::make_unique<RequireTripTooDangerous>());
     commands.push_back(std::make_unique<RequireTripSafeEnough>());
     commands.push_back(std::make_unique<RequireAreaLevel>());
@@ -179,6 +180,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorCombatTankTargetLoose>());
     monitors.push_back(std::make_unique<MonitorCombatTargetSwitches>());
     monitors.push_back(std::make_unique<MonitorAllSpawnedDead>());
+    monitors.push_back(std::make_unique<MonitorTankHolds>());
     monitors.push_back(std::make_unique<MonitorCombatDeadMobs>());
     monitors.push_back(std::make_unique<MonitorSpawnedMobDead>());
     monitors.push_back(std::make_unique<MonitorSpawnedMobLooted>());

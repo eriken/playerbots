@@ -11,6 +11,10 @@ namespace ai
 
     public:
         float GetValue(Action* action) override;
+
+    private:
+        ObjectGuid waitingFor;  // The creature it leaves to the tank for a moment
+        time_t waitingSince = 0;
     };
 
     class ThreatStrategy : public Strategy

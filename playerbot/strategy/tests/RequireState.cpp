@@ -138,6 +138,37 @@ TestResult RequireEquip::Execute(const std::string& params, Player* bot, Playerb
 }
 
         
+TestResult RequireThreat::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    uint32 low = 0, high = 0, spell = 0;
+    if (sscanf(params.c_str(), "%u-%u spell=%u", &low, &high, &spell) != 3 || ctx.spawnedMobs.empty())
+    {
+        message = "require threat: needs <low>-<high> spell=<id>, and a creature spawned before it";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    Creature* creature = bot->GetMap()->GetAnyTypeCreature(ctx.spawnedMobs.back());
+    if (!creature)
+    {
+        message = "require threat: the creature is gone";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    if (!bot->HasAura(spell))
+    {
+        bot->RemoveSpellsCausingAura(SPELL_AURA_MOD_SHAPESHIFT);
+        bot->CastSpell(bot, spell, TRIGGERED_OLD_TRIGGERED);
+    }
+
+    const SpellSchoolMask school = params.find("school=holy") != std::string::npos ? SPELL_SCHOOL_MASK_HOLY : SPELL_SCHOOL_MASK_NORMAL;
+    const float threat = ThreatCalcHelper::CalcThreat(bot, creature, 100.0f, false, school, nullptr);
+    message = "100 threat comes to " + std::to_string(threat) + ", in form " + std::to_string(uint32(bot->GetShapeshiftForm())) +
+        ", shield " + (bot->GetShield() ? "yes" : "no") + ", main talent tree " + std::to_string(bot->GetMainTalentTab());
+    sLog.outString("[TestAction] %s | %s", ctx.testName.c_str(), message.c_str());
+    return threat >= low && threat <= high ? TestResult::PASS : TestResult::FAIL;
+}
+
 TestResult RequireBotKnows::Execute(const std::string& params, Player* bot,
             PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

@@ -563,6 +563,50 @@ bool MonitorAllSpawnedDead::IsConditionMet(const std::string& monitorStr, Player
     });
 }
 
+bool MonitorTankHolds::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    char op = 0;
+    uint32 percent = 0, seconds = 0;
+    if (sscanf(monitorStr.c_str(), " %c %u for %u", &op, &percent, &seconds) != 3 || ctx.spawnedMobs.empty())
+        return false;
+
+    // Two of these monitors look in the same tick: only the first one adds the time.
+    const uint32 now = WorldTimer::getMSTime();
+    Creature* creature = bot->GetMap()->GetAnyTypeCreature(ctx.spawnedMobs.back());
+    Unit* victim = creature && creature->IsAlive() ? creature->GetVictim() : nullptr;
+    if (victim && ctx.heldLookedAt && now > ctx.heldLookedAt)
+    {
+        ctx.fightMs += now - ctx.heldLookedAt;
+        if (victim == bot)
+            ctx.heldMs += now - ctx.heldLookedAt;
+        else if (ctx.heldVictim != victim->GetObjectGuid())
+            sLog.outString("[TestAction] %s | the creature went to %s %u s into the fight", ctx.testName.c_str(), victim->GetName(), ctx.fightMs / 1000);
+        ctx.heldVictim = victim->GetObjectGuid();
+    }
+    ctx.heldLookedAt = now;
+
+    // The opening is where a tank loses a creature: who has how much threat.
+    if (victim && ctx.fightMs < 30000 && ctx.fightMs / 2000 != ctx.threatLoggedAt)
+    {
+        ctx.threatLoggedAt = ctx.fightMs / 2000;
+        std::ostringstream out;
+        for (HostileReference* ref : creature->getThreatManager().getThreatList())
+            if (Unit* unit = ref->getTarget())
+                out << " " << unit->GetName() << (unit == bot ? "(tank)" : "") << "/" << uint32(unit->getClass()) << "=" << int32(ref->getThreat());
+        sLog.outString("[TestAction] %s | %u s, tank in form %u with %u rage:%s", ctx.testName.c_str(), ctx.fightMs / 1000, uint32(bot->GetShapeshiftForm()),
+            bot->GetPower(POWER_RAGE) / 10, out.str().c_str());
+    }
+
+    if (ctx.fightMs < seconds * 1000)
+        return false;
+
+    const uint32 held = uint32(uint64(ctx.heldMs) * 100 / ctx.fightMs);
+    if (op == '>')
+        sLog.outString("[TestAction] %s | on the tank for %u%% of %u s, the creature at %u%% health", ctx.testName.c_str(), held, ctx.fightMs / 1000,
+            creature ? uint32(creature->GetHealthPercent()) : 0);
+    return op == '>' ? held > percent : held <= percent;
+}
+
 bool MonitorCombatTargetSwitches::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     uint32 count = 0;

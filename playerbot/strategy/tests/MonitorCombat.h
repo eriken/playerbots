@@ -191,6 +191,15 @@ namespace ai
         std::string GetName() const override { return "target switches"; }
     };
 
+    // "tank holds > <percent> for <seconds>": over that long a fight with the spawned creature, which part of the time it was
+    // on the test's own bot, the tank. "tank holds < ..." is true when it was less.
+    class MonitorTankHolds : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "tank holds"; }
+    };
+
     // "all spawned dead": every creature the test spawned is dead.
     class MonitorAllSpawnedDead : public TestMonitor
     {

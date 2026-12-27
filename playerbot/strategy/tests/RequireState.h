@@ -20,6 +20,16 @@ namespace ai
         std::string GetName() const override { return "require equip"; }
     };
 
+    // "require threat <low>-<high> spell=<id> [school=holy]": puts the spell (a stance, a form) on the bot, and then what
+    // 100 threat comes to for it has to be in between.
+    class RequireThreat : public TestRequire
+    {
+    public:
+        virtual TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "require threat"; }
+    };
+
     // "require bot knows <spellId>": FAIL when the bot does not know the spell
     class RequireBotKnows : public TestRequire
     {

@@ -249,6 +249,56 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // Rate.Threat.Tank: 30% more threat for those built to tank, and no more than in 1.12.1 for others in the same stance or form.
+    for (auto const& [name, who, spec, threat] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
+        { "prot_warrior", "class=warrior race=orc role=tank", "pve prot", "169-195 spell=71" },
+        { "fury_warrior", "class=warrior race=orc", "pve fury", "130-150 spell=71" },
+        { "bear", "class=druid race=tauren", "pve dps feral (dps/tank hybrid)", "169-196 spell=9634" },
+        { "cat", "class=druid race=tauren", "pve dps feral (dps/tank hybrid)", "50-100 spell=768" },
+        { "resto_bear", "class=druid race=tauren", "pvp dps resto", "130-150 spell=9634" },
+        { "prot_paladin", "class=paladin race=human role=tank", "pvp tank prot", "208-248 spell=25780 school=holy" },
+        { "holy_paladin", "class=paladin race=human role=tank", "pvp heal holy", "160-191 spell=25780 school=holy" } })
+        RegisterTest("threat_of_" + name, {
+            needAlive,
+            "require bot is level=60 " + who,
+            "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind",
+            "premade talents " + spec,
+            "teleport 1;172;-4700;19;0",
+            "wait 3",
+            "spawn mob 3099 dist=30 level=10 still",
+            "require threat " + threat
+        });
+
+    // A tank keeps a creature that three damage dealers of its level go all out on. In "_reckless" they don't mind its threat.
+    // An elite, the Stonevault Basher: a boar with as much health hit so softly that the tank got no rage and the healer no work.
+    // The young warrior is no match for them: there it takes their restraint.
+    for (auto const& [name, who, spec, place] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
+        { "warrior", "level=40 class=warrior race=orc role=tank", "pve prot", "1;172;-4700;19" },
+        { "young_warrior", "level=30 class=warrior race=orc role=tank", "pve prot", "1;172;-4700;19" },
+        { "bear", "level=40 class=druid race=tauren", "pve dps feral (dps/tank hybrid)", "1;-600;-2550;92" } })
+        for (bool reckless : { false, true })
+            RegisterTest("tank_holds_" + name + (reckless ? "_reckless" : ""), {
+                needAlive,
+                "monitor tank holds > 90 for 75 => pass \"The tank kept it\"",
+                "monitor tank holds < 90 for 75 => fail \"The tank did not keep it\"",
+                "monitor time > 280 => fail \"The fight was too short to tell\"",
+                "require bot is " + who,
+                "premade talents " + spec,
+                name == "bear" ? "co +tank feral,+tank assist,+close,-dps feral,-dps assist,-behind,-stealth,-ranged,-flee,-balance,-restoration" : "co +protection",
+                "spawn level=40 class=priest role=healer login=1",
+                "spawn level=40 class=mage role=dps login=1",
+                "spawn level=40 class=rogue role=dps login=1",
+                "spawn level=40 class=warrior role=dps login=1",
+                "wait group 5 120",
+                "party strategy nc -bg,-travel,-rpg,-rpg quest,-rpg vendor,-rpg explore,-rpg maintenance,-rpg guild,-rpg bg,-rpg player,-rpg bank,-rpg jump,-grind,-gather,-loot,-wander",
+                std::string("party strategy co ") + (reckless ? "-threat" : "+threat"),
+                "teleport " + place + ";0",
+                "teleport group expect=5",
+                "wait 8",
+                std::string("spawn mob 6733 dist=8 hp=20 aggro level=") + (name == "young_warrior" ? "30" : "40"),
+                "observe"
+            });
+
     // Talents while levelling, in the order of singleplayer/talents.py. The level after a step must not take anything back.
     for (auto const& [name, who, spec, spell] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
         { "shadow_19", "level=19 class=priest race=troll", "pve dps shadow", "15338" }, // Spirit Tap 5
