@@ -242,6 +242,15 @@ namespace ai
         std::string GetName() const override { return "sickness"; }
     };
 
+    // aura <spell id>: the spell has been cast on the bot, by itself.
+    class CommandAura : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "aura"; }
+    };
+
     // wound <percent>: leaves the bot that much of its health.
     class CommandWound : public TestCommand
     {

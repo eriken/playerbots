@@ -174,7 +174,8 @@ Creature* NeedQuestObjectiveValue::PocketToPick(Player* bot)
 	for (auto& [entry, quests] : PocketQuests())
 		if (IsPocketToPick(bot, entry))
 			if (Creature* creature = GetClosestCreatureWithEntry(bot, entry, 50.0f))
-				if (creature->IsAlive() && !creature->IsInCombat()) // Also behind a wall: it goes unseen before he sees it.
+				if (creature->IsAlive() && !creature->IsInCombat() && // Also behind a wall: it goes unseen before he sees it.
+					(creature->GetLootStatus() != CREATURE_LOOT_STATUS_PICKPOCKETED || creature->CanRestockPickpocketLoot())) // Another thief was first
 					return creature;
 	return nullptr;
 }

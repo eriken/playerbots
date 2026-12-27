@@ -1218,6 +1218,19 @@ TestResult CommandSickness::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandAura::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    uint32 const spellId = static_cast<uint32>(std::strtoul(params.c_str(), nullptr, 10));
+    if (sServerFacade.LookupSpellInfo(spellId))
+        bot->CastSpell(bot, spellId, TRIGGERED_OLD_TRIGGERED);
+    if (bot->HasAura(spellId))
+        return TestResult::PASS;
+
+    message = "aura: the bot didn't get " + params;
+    return TestResult::IMPOSSIBLE;
+}
+
 TestResult CommandGhost::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

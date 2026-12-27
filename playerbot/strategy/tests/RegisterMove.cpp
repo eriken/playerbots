@@ -1565,6 +1565,24 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // This one walks on, and does not wait to be robbed.
+    RegisterTest("rogue_picks_pocket_2242", {
+        needAlive,
+        "monitor has item 7737 > 0 => pass \"The rogue has the journal after <time elapsed>\"",
+        "monitor time > 90 => fail \"The rogue has no journal, it is at <current position>\"",
+        "require bot is level=26 class=rogue race=human",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "take ranged",
+        "learn 921",
+        "aura 9991", // Touch of Zanzil, from the quest before this one: it took itself for hidden, in plain sight
+        "accept quest 2242",
+        "teleport 1;-600;-2550;92;0",
+        "wait 3",
+        "spawn mob 6909 dist=15",
+        "nc +travel",
+        "observe"
+    });
+
     // Without the skill for the lock its class quest leads to, a rogue goes to practise.
     RegisterTest("rogue_practises_locks", {
         needAlive,

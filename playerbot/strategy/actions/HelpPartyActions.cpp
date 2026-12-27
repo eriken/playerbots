@@ -1,5 +1,6 @@
 #include "playerbot/playerbot.h"
 #include "HelpPartyActions.h"
+#include "Movement/MoveSpline.h"
 #include "UseItemAction.h"
 #include "playerbot/HelpParty.h"
 #include "playerbot/TravelMgr.h"
@@ -174,6 +175,42 @@ bool PractiseLocksAction::Execute(Event& /*event*/)
     return true;
 }
 
+// He is not there, or somebody else has just emptied his pockets. Lanthir and Kittleblezz waited on the very spot where Sethir
+// the Ancient appears, and killed him each time he came back (2026-12-27): most of all for want of stealth, but that close
+// a hidden one is seen too. So they wait some yards off, from where he can be reached.
+bool PickPocketAction::WaitOutOfReach(TravelTarget* goal)
+{
+    static constexpr float NEAREST = 10.0f, FURTHEST = 18.0f;
+    if (!goal->GetPosition())
+        return false;
+
+    const WorldPosition place = *goal->GetPosition();
+    const WorldPosition here(bot);
+    if (here.distance(place) > FURTHEST || (goal->GetStatus() != TravelStatus::TRAVEL_STATUS_WORK && !here.canPathTo(place, bot)))
+        return false; // Still on the way
+
+    if (goal->GetStatus() != TravelStatus::TRAVEL_STATUS_WORK)
+        goal->SetStatus(TravelStatus::TRAVEL_STATUS_WORK);
+
+    if (here.distance(place) < NEAREST && !bot->IsMoving())
+        for (uint32 direction = 0; direction < 12; ++direction)
+        {
+            const float angle = place.getAngleTo(here) + (direction % 2 ? 1.0f : -1.0f) * ((direction + 1) / 2) * M_PI_F / 6.0f;
+            const float distance = (NEAREST + FURTHEST) / 2.0f;
+            float x = place.getX() + std::cos(angle) * distance, y = place.getY() + std::sin(angle) * distance, z = place.getZ() + 2.0f;
+            bot->UpdateAllowedPositionZ(x, y, z);
+            const WorldPosition spot(place.getMapId(), x, y, z);
+            if (std::fabs(z - place.getZ()) < 8.0f && !spot.isInWater() && here.canPathTo(spot, bot) && MoveTo(spot.getMapId(), x, y, z, false, false))
+                return true;
+        }
+
+    // Standing still is the point here, so it must not count as being stuck.
+    RESET_AI_VALUE(WorldPosition, "current position");
+    RESET_AI_VALUE(uint32, "progress");
+    SetDuration(1000);
+    return true;
+}
+
 bool PickPocketAction::Execute(Event& /*event*/)
 {
     static constexpr uint32 PICK_POCKET = 921;
@@ -192,26 +229,48 @@ bool PickPocketAction::Execute(Event& /*event*/)
     }
 
     if (!target)
+        return WaitOutOfReach(AI_VALUE(TravelTarget*, "travel target"));
+
+    // Whether it is in reach only the spell knows: by the measures of a blow it can be, and each try fails. So he walks on
+    // until one succeeds.
+    if (bot->CanReachWithMeleeAttack(target))
     {
-        // Not there yet, or there before him.
-        if (AI_VALUE(TravelTarget*, "travel target")->GetStatus() != TravelStatus::TRAVEL_STATUS_WORK)
-            return false;
-        SetDuration(2000);
-        return true;
+        if (!bot->IsMoving())
+            sServerFacade.SetFacingTo(bot, target);
+        const SpellCastResult result = bot->CastSpell(target, PICK_POCKET, TRIGGERED_NONE);
+        if (result != SPELL_CAST_OK && result != SPELL_FAILED_OUT_OF_RANGE)
+            sLog.outString("[PickPocket] %s can't rob %s: %u", bot->GetName(), target->GetName(), uint32(result));
+        if (result == SPELL_CAST_OK)
+        {
+            sLog.outString("[PickPocket] %s robs %s", bot->GetName(), target->GetName());
+            ai->StopMoving();
+            SetDuration(2000);
+            return true;
+        }
     }
 
-    if (bot->IsWithinDistInMap(target, INTERACTION_DISTANCE - 1.0f))
-    {
-        ai->StopMoving();
-        sServerFacade.SetFacingTo(bot, target);
-        bot->CastSpell(target, PICK_POCKET, TRIGGERED_NONE);
-        SetDuration(2000);
-        return true;
-    }
-
+    // Often it walks on, not much slower than a thief who sneaks: going again and again to where it was, Lanthir stayed a few
+    // yards behind Sethir the Ancient until that one turned round and saw him (2026-12-27). So he goes to where it will be.
     float x, y, z;
-    target->GetClosePoint(x, y, z, bot->GetObjectBoundingRadius(), 2.0f, M_PI_F);
-    return MoveTo(target->GetMapId(), x, y, z, false, false);
+    target->GetClosePoint(x, y, z, bot->GetObjectBoundingRadius(), 0.5f, M_PI_F);
+    if (target->IsMoving() && !target->movespline->Finalized())
+    {
+        // Its orientation is still the one it had before it walked off
+        const Movement::Vector3 goal = target->movespline->CurrentDestination();
+        const float left = std::hypot(goal.x - target->GetPositionX(), goal.y - target->GetPositionY());
+        const float seconds = std::min(bot->GetDistance(target) / std::max(bot->GetSpeed(MOVE_RUN), 1.0f) + 1.0f, 4.0f);
+        const float part = left > 0.1f ? std::min(target->GetSpeedInMotion() * seconds / left, 1.0f) : 1.0f;
+        x = target->GetPositionX() + (goal.x - target->GetPositionX()) * part;
+        y = target->GetPositionY() + (goal.y - target->GetPositionY()) * part;
+        z = target->GetPositionZ() + (goal.z - target->GetPositionZ()) * part;
+    }
+    // The common way to move stops short of a goal this near
+    if (bot->IsWithinDistInMap(target, 15.0f) && ai->CanMove() && !bot->IsInWater())
+        bot->GetMotionMaster()->MovePoint(0, x, y, z, FORCED_MOVEMENT_RUN);
+    else if (!MoveTo(target->GetMapId(), x, y, z, false, false))
+        return false;
+    SetDuration(300);
+    return true;
 }
 
 bool WinOverQuestTakerAction::Execute(Event& /*event*/)

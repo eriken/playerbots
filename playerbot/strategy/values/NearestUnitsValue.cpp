@@ -9,7 +9,7 @@ bool NearestStealthedUnitsValue::AcceptUnit(Unit* unit)
     if (!unit || !unit->IsAlive() || !sServerFacade.IsHostileTo(unit, bot))
         return false;
 
-    if (!unit->HasAuraType(SPELL_AURA_MOD_STEALTH) && !unit->HasAuraType(SPELL_AURA_MOD_INVISIBILITY))
+    if (!unit->HasStealthAura() && !unit->HasAuraType(SPELL_AURA_MOD_INVISIBILITY))
         return false;
 
     // Only units the bot detects: a player can only aim at a unit their client shows

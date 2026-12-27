@@ -89,6 +89,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandLearn>());
     commands.push_back(std::make_unique<CommandTalents>());
     commands.push_back(std::make_unique<CommandSickness>());
+    commands.push_back(std::make_unique<CommandAura>());
     commands.push_back(std::make_unique<CommandWound>());
     commands.push_back(std::make_unique<CommandNeighbourInTrouble>());
     commands.push_back(std::make_unique<CommandGhost>());

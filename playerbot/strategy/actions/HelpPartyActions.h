@@ -3,6 +3,8 @@
 
 namespace ai
 {
+    class TravelTarget;
+
     // Asks a tank and a healer to come along, see HelpParty.
     class AskForHelpAction : public Action
     {
@@ -34,6 +36,9 @@ namespace ai
     public:
         PickPocketAction(PlayerbotAI* ai) : MovementAction(ai, "pick pocket") {}
         virtual bool Execute(Event& event) override;
+
+    private:
+        bool WaitOutOfReach(TravelTarget* goal);
     };
 
     // Deep Cover: two flares and a salute, and Taskmaster Fizzule is a friend for two minutes. Then the quest is handed in, and the
