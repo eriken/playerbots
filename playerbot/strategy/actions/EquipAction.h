@@ -34,6 +34,7 @@ namespace ai
         void EquipItem(Player* requester, FindItemVisitor* visitor);
         void ListItems(Player* requester);
         static uint8 GetSmallestBagSlot(Player* bot);
+        static void EmptyBag(Player* bot, Bag* bag); // Into the others, as far as there is room
     };
 
     class EquipUpgradesAction : public EquipAction

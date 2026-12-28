@@ -189,6 +189,34 @@ void EquipAction::EquipItem(Player* requester, FindItemVisitor* visitor)
     }
 }
 
+void EquipAction::EmptyBag(Player* bot, Bag* bag)
+{
+    const uint8 bagSlot = bag->GetSlot();
+    for (uint32 i = 0; i < bag->GetBagSize(); ++i)
+    {
+        Item* moved = bag->GetItemByPos(i);
+        if (!moved)
+            continue;
+
+        uint16 to = 0;
+        for (uint8 pack = INVENTORY_SLOT_ITEM_START; pack < INVENTORY_SLOT_ITEM_END && !to; ++pack)
+            if (!bot->GetItemByPos(INVENTORY_SLOT_BAG_0, pack))
+                to = (INVENTORY_SLOT_BAG_0 << 8) | pack;
+        for (uint8 other = INVENTORY_SLOT_BAG_START; other < INVENTORY_SLOT_BAG_END && !to; ++other)
+        {
+            Bag* pBag = other == bagSlot ? nullptr : (Bag*)bot->GetItemByPos(INVENTORY_SLOT_BAG_0, other);
+            if (pBag && pBag->GetProto()->Class == ITEM_CLASS_CONTAINER && pBag->GetProto()->SubClass == ITEM_SUBCLASS_CONTAINER)
+                for (uint32 j = 0; j < pBag->GetBagSize() && !to; ++j)
+                    if (!pBag->GetItemByPos(j))
+                        to = (other << 8) | j;
+        }
+
+        if (!to)
+            return;
+        bot->SwapItem((bagSlot << 8) | i, to);
+    }
+}
+
 //Return the bag slot with smallest bag
 uint8 EquipAction::GetSmallestBagSlot(Player* bot)
 {
@@ -197,6 +225,9 @@ uint8 EquipAction::GetSmallestBagSlot(Player* bot)
     for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
     {
         const Bag* const pBag = (Bag*)bot->GetItemByPos(INVENTORY_SLOT_BAG_0, bag);
+        if (pBag && pBag->GetProto()->Class == ITEM_CLASS_QUIVER && bot->getClass() == CLASS_HUNTER)
+            continue;
+
         if (pBag)
         {
             if (curBag > 0 && curSlots < pBag->GetBagSize())
@@ -301,6 +332,16 @@ void EquipAction::EquipItem(PlayerbotAI* ai, Player* requester, Item* item, bool
                     if (Item* worn = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, bag))
                         if (worn->GetProto()->Class == ITEM_CLASS_QUIVER)
                             newBagSlot = bag;
+
+            // Only ammunition goes into a quiver: the bag that makes way for it has to be empty.
+            if (item->GetProto()->Class == ITEM_CLASS_QUIVER && newBagSlot > 0)
+                if (Bag* old = (Bag*)bot->GetItemByPos(INVENTORY_SLOT_BAG_0, newBagSlot))
+                    if (old->GetProto()->Class != ITEM_CLASS_QUIVER)
+                    {
+                        EmptyBag(bot, old);
+                        bagIndex = item->GetBagSlot();
+                        slot = item->GetSlot();
+                    }
 
             if (newBagSlot > 0)
             {

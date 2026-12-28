@@ -3027,6 +3027,33 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A hunter keeps its quiver when it finds a bag with more room, and puts one on where a bag is.
+    RegisterTest("hunter_puts_quiver_on", {
+        needAlive,
+        "monitor wears 11362 => pass \"The hunter wears its quiver after <time elapsed>\"",
+        "monitor wears 11363 => pass \"The hunter wears its shot pouch after <time elapsed>\"",
+        "monitor time > 60 => fail \"The hunter does not wear the quiver\"",
+        "require bot is level=25 class=hunter race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;172;-4700;19;0",
+        "give 4500 4",
+        "wait 10",
+        "give 11362", "give 11363", // For a bow or a gun, whichever it has
+        "observe"
+    });
+    RegisterTest("hunter_keeps_quiver", {
+        needAlive,
+        "monitor wears 4499 => fail \"The hunter put a bag on, after <time elapsed>\"",
+        "monitor time > 45 => pass \"The hunter did not put the bag on\"",
+        "require bot is level=25 class=hunter race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;172;-4700;19;0",
+        "give 4500 3", "give 11362", "give 11363",
+        "wait 15",
+        "give 4499",
+        "observe"
+    });
+
     // A mage without any makes its own.
     RegisterTest("mage_conjures_food_and_drink", {
         needAlive,

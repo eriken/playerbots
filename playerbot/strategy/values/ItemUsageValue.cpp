@@ -812,6 +812,8 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
                 return ItemUsage::ITEM_USAGE_NONE;
 
             std::vector<Bag*> equippedQuivers = bot->GetPlayerbotAI()->GetEquippedQuivers();
+            if (equippedQuivers.empty()) // It shoots faster with one, worth more than a bag's room.
+                return ItemUsage::ITEM_USAGE_EQUIP;
 
             for (auto quiver : equippedQuivers)
             {
@@ -1026,6 +1028,10 @@ uint32 ItemUsageValue::GetSmallestBagSize(Player* bot)
     for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
     {
         const Bag* const pBag = (Bag*)bot->GetItemByPos(INVENTORY_SLOT_BAG_0, bag);
+        // A hunter's quiver stays: 18 of 21 had put a bag in its place, eleven of them one for 10 gold (2026-12-28).
+        if (pBag && pBag->GetProto()->Class == ITEM_CLASS_QUIVER && bot->getClass() == CLASS_HUNTER)
+            continue;
+
         if (pBag)
         {
             if (curSlot > 0 && curSlots < pBag->GetBagSize())
