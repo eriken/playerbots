@@ -592,7 +592,9 @@ bool ChooseRpgTargetAction::isUseful()
     if (AI_VALUE(bool, "travel target traveling"))
         return false;
 
-    if (AI_VALUE(std::list<ObjectGuid>, "possible rpg targets").empty())
+    //Among enemies there is nobody to talk to, but there may be the object it came for: bots stood by the Dragonmaw Catapult with
+    //a finished quest until the orcs were back (2026-12-28).
+    if (AI_VALUE(std::list<ObjectGuid>, "possible rpg targets").empty() && AI_VALUE(TravelTarget*, "travel target")->GetEntry() >= 0)
         return false;
 
     //Not stay, not guard, not combat, not trading and group ready.

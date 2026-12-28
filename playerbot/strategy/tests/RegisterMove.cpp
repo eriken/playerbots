@@ -1660,6 +1660,32 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Objects out in the wild that nobody had ever handed in at (2026-12-28). At this level the locals can't stop the bot.
+    struct WildHandIn { std::string quest, before, title, race, position; };
+    for (auto const& hand : {
+        WildHandIn{ "465", "464", "Nek'rosh's Gambit at the Dragonmaw Catapult", "human", "0;-3441.4;-2354.8;52.5;0" },
+        WildHandIn{ "248", "94", "Looking Further at the Empty Jar", "human", "0;-9295;-2944;165.5;0" },
+        WildHandIn{ "136", "", "Captain Sander's Hidden Treasure at the Footlocker", "human", "0;-10517;2110;3.7;0" },
+        WildHandIn{ "1437", "", "Vahlarriel's Search at the Malem Chest", "human", "1;-112.2;1682.8;92.8;0" } })
+    {
+        std::vector<std::string> steps = {
+            needAlive,
+            "monitor time > 300 => fail \"" + hand.title + " isn't handed in, the bot is at <current position>\"",
+            "require bot is level=45 class=paladin race=" + hand.race,
+            "nc -bg,-grind,-gather",
+            "take ranged",
+            "money 0" };
+        if (!hand.before.empty())
+            steps.push_back("reward quest " + hand.before);
+        steps.insert(steps.end(), {
+            "accept quest " + hand.quest,
+            "monitor quest rewarded " + hand.quest + " => pass \"" + hand.title + " is handed in after <time elapsed>\"",
+            "do doquest " + hand.quest,
+            "teleport " + hand.position,
+            "observe" });
+        RegisterTest("quest_handed_in_in_the_wild_" + hand.quest, steps);
+    }
+
     // The Sealed Crate in Stormwind always stands open, and bots only used what is closed: 26 of them waited there with a finished quest.
     RegisterTest("quest_handed_in_at_open_crate_72", {
         needAlive,
