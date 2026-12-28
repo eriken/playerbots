@@ -624,7 +624,8 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
 
         // Not the pet's food, too much as it may be: with it in the bank there is too little in the bags. Feladya took the same 19
         // pieces of meat to the bank and back for two and a half days (2026-12-25).
-        if (!isPetFood && IsItemUsefulForFutureCraft(proto))
+        // Two stacks at most, the bank's included: skinners who never learned to work leather had 600 pieces (2026-12-28).
+        if (!isPetFood && bot->GetItemCount(itemId, true) <= 2 * proto->GetMaxStackSize() && IsItemUsefulForFutureCraft(proto))
             return fetched ? ItemUsage::ITEM_USAGE_KEEP : ItemUsage::ITEM_USAGE_BANK;
     }
 
@@ -669,7 +670,8 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
 
             uint32 minimumSellPrice = bot->GetMoney() / 1000;
 
-            if (maxSellPrice < minimumSellPrice) //Do not loot items less than 0.1% of bot's gold per stack. 
+            // What it has already is for sale: bots with 30 gold carried 600 Light Leather about (2026-12-28).
+            if (maxSellPrice < minimumSellPrice && !bot->HasItemCount(itemId, 1)) //Do not loot items less than 0.1% of bot's gold per stack.
                 sellUsage = ItemUsage::ITEM_USAGE_NONE;
         }
 

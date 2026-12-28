@@ -7651,6 +7651,37 @@ std::string PlayerbotAI::HandleRemoteCommand(std::string command)
 
         return out.str();
     }
+    else if (command.find("usage") == 0) // What it means to do with the things in its bags, dearest first.
+    {
+        static const std::map<ItemUsage, std::string> names = { { ItemUsage::ITEM_USAGE_NONE, "none" }, { ItemUsage::ITEM_USAGE_SKILL, "skill" },
+            { ItemUsage::ITEM_USAGE_AH, "ah" }, { ItemUsage::ITEM_USAGE_KEEP, "keep" }, { ItemUsage::ITEM_USAGE_VENDOR, "vendor" }, { ItemUsage::ITEM_USAGE_USE, "use" },
+            { ItemUsage::ITEM_USAGE_BANK, "bank" }, { ItemUsage::ITEM_USAGE_QUEST, "quest" }, { ItemUsage::ITEM_USAGE_EQUIP, "equip" } };
+        AiObjectContext* context = GetAiObjectContext();
+        std::map<uint32, std::pair<uint32, std::string>> found;
+        for (Item* item : GetInventoryItems())
+        {
+            auto& [count, usage] = found[item->GetEntry()];
+            count += item->GetCount();
+            const ItemUsage is = AI_VALUE2(ItemUsage, "item usage", ItemQualifier(item).GetQualifier());
+            usage = names.count(is) ? names.at(is) : std::to_string(uint32(is));
+        }
+
+        std::vector<std::pair<uint32, std::string>> lines;
+        for (auto const& [entry, what] : found)
+        {
+            ItemPrototype const* proto = sObjectMgr.GetItemPrototype(entry);
+            const uint32 worth = proto->SellPrice * what.first;
+            lines.emplace_back(worth, std::to_string(what.first) + " " + proto->Name1 + ": " + what.second + ", " + ChatHelper::formatMoney(worth));
+        }
+        std::sort(lines.rbegin(), lines.rend());
+
+        std::ostringstream out;
+        out << "bag space " << uint32(AI_VALUE(uint8, "bag space")) << "%, should sell " << AI_VALUE(bool, "should sell") << ", can sell " << AI_VALUE(bool, "can sell")
+            << ", should ah sell " << AI_VALUE(bool, "should ah sell") << ", can ah sell " << AI_VALUE(bool, "can ah sell");
+        for (auto const& line : lines)
+            out << "\n" << line.second;
+        return out.str();
+    }
     else if (command.find("budget") == 0)
     {
         std::string sub;

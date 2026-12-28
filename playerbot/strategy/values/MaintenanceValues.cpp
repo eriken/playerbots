@@ -6,6 +6,20 @@
 
 using namespace ai;
 
+bool ShouldSellValue::IsWorthATrip()
+{
+    const uint32 money = bot->GetMoney();
+    if (money >= 5 * GOLD || ai->HasActivePlayerMaster())
+        return false;
+
+    uint32 worth = 0;
+    for (ItemUsage usage : { ItemUsage::ITEM_USAGE_VENDOR, ItemUsage::ITEM_USAGE_AH })
+        for (Item* item : AI_VALUE2(std::list<Item*>, "inventory items", "usage " + std::to_string((uint8)usage)))
+            worth += item->GetProto()->SellPrice * item->GetCount();
+
+    return worth > std::max<uint32>(50 * SILVER, money / 4);
+}
+
 bool ShouldAHSellValue::Calculate() 
 {
     if (ShouldSellValue::Calculate()) //We need space so we want to try to AH items anyway.

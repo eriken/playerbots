@@ -71,6 +71,20 @@ void TestRegistry::RegisterBankTests()
             "observe"
         });
 
+    // Leather it may work one day: two stacks of it are kept, and more is for sale. Skinners carried hundreds (2026-12-28).
+    for (const bool much : { true, false })
+        RegisterTest(much ? "bank_sells_much_leather" : "bank_keeps_some_leather", {
+            "require bot is level=30 class=warrior",
+            "nc -bg,-travel,-rpg,-grind,-wander",
+            "learn 2108", "set skill 165 1", // Leatherworking
+            "wait 2",
+            std::string("give 4234 ") + (much ? "100" : "30"), // Heavy Leather
+            "wait 5",
+            "monitor value uint32 item count::usage " + bankUsage + " > 0 => " + (much ? "fail" : "pass") + " \"The bot wants it in the bank\"",
+            std::string("monitor time > 25 => ") + (much ? "pass" : "fail") + " \"The leather is for sale\"",
+            "observe"
+        });
+
     // Feladya, a hunter with 50 pieces of food for her pet, took the meat among them to the bank as too much, and from there to the
     // bags as too little, for two and a half days (2026-12-25). It is for the auction house or a vendor.
     RegisterTest("bank_not_for_pet_food", {

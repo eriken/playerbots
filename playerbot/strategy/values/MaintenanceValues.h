@@ -105,7 +105,10 @@ namespace ai
     {
     public:
         ShouldSellValue(PlayerbotAI* ai, std::string name = "should sell", int checkInterval = 2) : BoolCalculatedValue(ai, name , checkInterval) {}
-        virtual bool Calculate() override { return AI_VALUE(uint8, "bag space") > 80 || AI_VALUE(bool, "too poor to repair"); };
+        virtual bool Calculate() override { return AI_VALUE(uint8, "bag space") > 80 || AI_VALUE(bool, "too poor to repair") || IsWorthATrip(); };
+    protected:
+        // With little money: what it could sell would add a good part to it.
+        bool IsWorthATrip();
     };
 
     class CanSellValue : public BoolCalculatedValue
