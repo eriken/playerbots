@@ -1445,6 +1445,20 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Sharptalon's Claw starts the quest and is what it asks for. It does not drop again: a bot killed Sharptalon 105 times
+    // (2026-12-28). Washte Pawne's Feather is the same, and needs no other quest first.
+    RegisterTest("quest_keeps_starting_item", {
+        needAlive,
+        "monitor quest complete 885 => pass \"The bot took the quest and still has the feather, after <time elapsed>\"",
+        "monitor time > 20 => fail \"The bot has not got what the quest asks for\"",
+        "require bot is level=34 class=warlock race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander,-quest",
+        "teleport 1;172;-4700;19;0",
+        "give 5103",
+        "do action use random quest item",
+        "observe"
+    });
+
     // The voidwalker takes the shard.
     RegisterTest("warlock_pays_shard", {
         needAlive,

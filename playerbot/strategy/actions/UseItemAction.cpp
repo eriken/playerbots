@@ -990,7 +990,13 @@ bool UseAction::UseQuestGiverItem(Player* requester, Item* item)
     if (bot->CanCompleteQuest(quest->GetQuestId()))
         bot->CompleteQuest(quest->GetQuestId());
 
-    bot->DestroyItemCount(proto->ItemId, 1, true);
+    // As Player::AddQuest does for a player: most of these quests ask for the item that starts them.
+    bool needed = quest->GetSrcItemId() == proto->ItemId;
+    for (uint32 reqItem : quest->ReqItemId)
+        needed |= reqItem == proto->ItemId;
+
+    if (!needed)
+        bot->DestroyItemCount(proto->ItemId, 1, true);
 
     if (verbose)
     {
