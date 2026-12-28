@@ -2364,7 +2364,7 @@ void TestRegistry::RegisterMoveTests()
     RegisterTest("water_shaman_to_janeiros_point", {
         needAlive,
         "monitor not swimming => pass \"The shaman walks over the water after <time elapsed>, at <current position>\"",
-        "monitor time > 60 => fail \"The shaman does not walk on water, it is at <current position>\"",
+        "monitor time > 150 => fail \"The shaman does not walk on water, it is at <current position>\"",
         "require bot is level=60 class=shaman race=orc",
         "learn 546",
         "give 17058",

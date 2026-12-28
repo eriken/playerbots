@@ -88,7 +88,12 @@ bool WaterWalkingTrigger::IsActive()
 
 float WaterWalkingTrigger::GetSwimAhead()
 {
-    std::vector<PathNodePoint>& path = AI_VALUE(LastMovement&, "last movement").lastPath.getPath();
+    // The path keeps the points that the bot has passed: the way back to the first one is no swim ahead.
+    TravelPath& lastPath = AI_VALUE(LastMovement&, "last movement").lastPath;
+    if (lastPath.empty())
+        return 0.0f;
+
+    const std::vector<PathNodePoint> path = lastPath.GetPathAhead(bot);
     if (path.empty())
         return 0.0f;
 

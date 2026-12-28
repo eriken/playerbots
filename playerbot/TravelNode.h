@@ -324,6 +324,7 @@ namespace ai
         bool AvoidDetour(Unit* mover); //Shorten a piece the core would walk along a longer way.
         bool SwimStraight(const Unit* swimmer);
         void DropPassed(const PathNodePoint& next); //Forget the points before the one the bot goes to next.
+        std::vector<PathNodePoint> GetPathAhead(const WorldPosition& from) { return std::vector<PathNodePoint>(getNextPoint(from, 0.0f, false), fullPath.end()); } //Without what lies behind.
         std::ostringstream print();
     private:
         std::vector<PathNodePoint>::iterator getNextPoint(WorldPosition startPos, float maxDist, bool onTransport);
