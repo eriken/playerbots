@@ -82,6 +82,15 @@ namespace ai
         std::string GetName() const override { return "require area level"; }
     };
 
+    // "require wants to wear <itemId>": an item it doesn't have, which it would buy, roll need for or choose as a reward
+    class RequireWantsToWear : public TestRequire
+    {
+    public:
+        virtual TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "require wants to wear"; }
+    };
+
     // "require goal put off <questId>": two deaths at the quest's first objective, and only then, make the bot look elsewhere
     class RequireGoalPutOff : public TestRequire
     {

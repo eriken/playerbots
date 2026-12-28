@@ -3761,6 +3761,32 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Two come first (the user's wish, 2026-12-28), also when they are somewhat less together, and the first is worth buying.
+    RegisterTest("gear_fury_warrior_prefers_two_weapons", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=32 class=warrior gear=empty",
+        "monitor time > 25 => pass \"It wanted the first axe, and fights with two\"",
+        "talents 1",
+        "learn 674",
+        "learn 196",
+        "learn 197",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "give 12249", // Merciless Axe
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=12249",
+        "require wants to wear 4568", // Grunt Axe
+        "give 4568",
+        "give 4568",
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=4568",
+        "require equip off hand=4568",
+        "observe",
+        gmVisible
+    });
+
     // But two bad ones don't make up for a good two-hander.
     RegisterTest("gear_fury_warrior_keeps_axe_over_two_maces", {
         gmInvisible,

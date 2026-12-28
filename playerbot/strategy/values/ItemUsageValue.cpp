@@ -2121,7 +2121,7 @@ namespace
 
             for (size_t j = 0; j < arms.size(); ++j)
                 if (i != j && (arms[j].proto->InventoryType == INVTYPE_WEAPON || arms[j].proto->InventoryType == INVTYPE_WEAPONOFFHAND))
-                    look(arms[i].score + arms[j].score, { i, j });
+                    look((arms[i].score + arms[j].score) * 3 / 2, { i, j }); // Two before a two-hander, unless they are much worse
         }
 
         return best;
@@ -2171,9 +2171,10 @@ namespace
         if (own ? with >= without && with * 10 > now * 11 : with * 10 > without * 11)
             return ItemUsage::ITEM_USAGE_EQUIP;
 
-        // The first of two that would beat the two-hander waits in the bags for the second.
-        if (better && qualifier.GetProto()->InventoryType != INVTYPE_2HWEAPON && score * 20 > without * 11)
-            return ItemUsage::ITEM_USAGE_KEEP;
+        // The first of two that would beat the two-hander waits in the bags for the second. One it doesn't have is worth getting for
+        // that: Qumollo and Hojitoh never bought a first one, and so went on with two-handers (2026-12-28).
+        if (better && qualifier.GetProto()->InventoryType != INVTYPE_2HWEAPON && score * 30 > without * 11)
+            return own ? ItemUsage::ITEM_USAGE_KEEP : ItemUsage::ITEM_USAGE_EQUIP;
 
         return ItemUsage::ITEM_USAGE_NONE;
     }

@@ -2,6 +2,7 @@
 #include "playerbot/TripDanger.h"
 #include <sstream>
 #include "RequireState.h"
+#include "playerbot/strategy/values/ItemUsageValue.h"
 #include "playerbot/AiFactory.h"
 #include "playerbot/TravelMgr.h"
 #include "playerbot/LootObjectStack.h"
@@ -265,6 +266,15 @@ TestResult RequireStartsInOwnValley::Execute(const std::string& params, Player* 
 
     message = wrong.empty() ? "New characters stay where they begin until level 3" : "Wrong for " + wrong;
     return wrong.empty() ? TestResult::PASS : TestResult::FAIL;
+}
+
+TestResult RequireWantsToWear::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    ItemQualifier item(uint32(std::strtoul(params.c_str(), nullptr, 10)));
+    const ItemUsage usage = ItemUsageValue::QueryItemUsageForEquip(item, bot);
+    message = "The bot's use for item " + params + " is " + std::to_string(uint32(usage));
+    return usage == ItemUsage::ITEM_USAGE_EQUIP ? TestResult::PASS : TestResult::FAIL;
 }
 
 TestResult RequireGoalPutOff::Execute(const std::string& params, Player* bot,
