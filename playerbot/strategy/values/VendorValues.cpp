@@ -346,6 +346,9 @@ bool VendorHasUsefulItemValue::Calculate()
 
         ItemUsage usage = AI_VALUE2_LAZY(ItemUsage, "item usage", vendorItem->item);
 
+        if (usage == ItemUsage::ITEM_USAGE_EQUIP && !ItemUsageValue::MayBuyFromVendor(bot, proto))
+            continue;
+
         // So are the bot's own food and drink. A bite or two short is no reason to come.
         if (usage == ItemUsage::ITEM_USAGE_USE)
         {

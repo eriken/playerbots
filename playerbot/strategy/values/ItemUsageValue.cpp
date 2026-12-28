@@ -2077,6 +2077,22 @@ bool ItemUsageValue::IsFasterForTank(Player* bot, ItemPrototype const* proto, It
         proto->Delay < other->Delay && bot->HasSkill(SKILL_SHIELD) && sRandomItemMgr.GetPlayerSpecName(bot) == "prot";
 }
 
+bool ItemUsageValue::MayBuyFromVendor(Player* bot, ItemPrototype const* proto)
+{
+    if (proto->Class != ITEM_CLASS_WEAPON || proto->Quality > ITEM_QUALITY_NORMAL)
+        return true;
+
+    const auto isEmpty = [&](uint8 slot) { return !bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot); };
+    switch (proto->InventoryType)
+    {
+        case INVTYPE_2HWEAPON:
+        case INVTYPE_WEAPONMAINHAND: return isEmpty(EQUIPMENT_SLOT_MAINHAND);
+        case INVTYPE_WEAPON: return isEmpty(EQUIPMENT_SLOT_MAINHAND) || WantsOffhandWeapon(bot);
+        case INVTYPE_WEAPONOFFHAND: return WantsOffhandWeapon(bot);
+        default: return isEmpty(EQUIPMENT_SLOT_RANGED);
+    }
+}
+
 bool ItemUsageValue::WantsTwoWeapons(Player* bot)
 {
     return bot->getClass() == CLASS_WARRIOR && bot->CanDualWield() && sRandomItemMgr.GetPlayerSpecName(bot) == "fury";

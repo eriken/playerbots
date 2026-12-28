@@ -113,7 +113,7 @@ bool BuyAction::Execute(Event& event)
                         // Nothing to sell on, at the auction house either (the user's wish, 2026-12-24): hardly any of it sold.
                         default: usageAllowed = false; break;
                     }
-                    if (!usageAllowed)
+                    if (!usageAllowed || (usage == ItemUsage::ITEM_USAGE_EQUIP && !ItemUsageValue::MayBuyFromVendor(bot, proto)))
                         break;
 
                     // Gold affordability 

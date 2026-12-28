@@ -210,6 +210,8 @@ namespace ai
         static bool WantsTwoWeapons(Player* bot);
         // For a warrior or paladin built to tank: of two one-handers that are otherwise alike the faster one (the user's rule, 2026-12-28)
         static bool IsFasterForTank(Player* bot, ItemPrototype const* proto, ItemPrototype const* other);
+        // Common weapons come from a vendor only for an empty hand or ranged slot (the user's rule, 2026-12-28)
+        static bool MayBuyFromVendor(Player* bot, ItemPrototype const* proto);
         static bool MustEquipForQuest(ItemPrototype const* proto, Player* bot);
         // What such a warrior should wield of these: the two-hander, or main hand and off hand in that order. Empty if there is no weapon.
         static std::vector<Item*> BestArms(Player* bot, std::list<Item*> const& items);

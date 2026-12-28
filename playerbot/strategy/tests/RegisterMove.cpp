@@ -3511,6 +3511,35 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Common weapons from a vendor are for an empty hand only (the user's rule, 2026-12-28). Kareth in Orgrimmar sells Kris and Longsword.
+    struct CommonWeapon { std::string name, talents, has; bool buys; };
+    for (CommonWeapon const& c : { CommonWeapon{ "not_for_better_one", "talents 2", "give 2028", false }, CommonWeapon{ "for_empty_hand", "talents 2", "take offhand", true },
+        CommonWeapon{ "for_empty_off_hand", "talents 1", "give 2028", true } })
+        RegisterTest("buys_common_weapon_" + c.name, {
+            needAlive,
+            "monitor time > 60 => fail \"The test did not get to its end\"",
+            "require bot is level=22 class=warrior race=orc gear=empty",
+            c.talents,
+            "learn 674",
+            "learn 198",
+            "learn 201",
+            "learn 1180",
+            c.has, // Hammer, of level 16
+            "nc -bg,-travel,-rpg,-grind,-wander",
+            "do equip upgrades",
+            "wait 3",
+            c.has == "give 2028" ? "require equip main hand=2028" : "wait 1",
+            "money 150000",
+            "teleport 1;1750;-4319;6.5;0",
+            "wait 5",
+            "do b vendor",
+            "wait 5",
+            std::string("monitor has item 2209 > 0 => ") + (c.buys ? "pass" : "fail") + " \"The warrior bought a Kris\"",
+            std::string("monitor has item 923 > 0 => ") + (c.buys ? "pass" : "fail") + " \"The warrior bought a Longsword\"",
+            std::string("monitor time > 45 => ") + (c.buys ? "fail" : "pass") + " \"The warrior bought no weapon\"",
+            "observe"
+        });
+
     // An enchanter with the recipe for a Lesser Mystic Wand, which takes one Star Wood of 45 silver: enough for two, not a stack.
     RegisterTest("enchanter_buys_star_wood_for_two_wands", {
         needAlive,
