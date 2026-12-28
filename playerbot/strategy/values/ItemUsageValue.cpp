@@ -1174,7 +1174,7 @@ bool ItemUsageValue::IsNeededForQuest(Player* player, uint32 itemId, bool ignore
 
         QuestStatusData& qData = player->getQuestStatusMap()[quest->GetQuestId()];
         // Until it is handed in: the last item completes the quest, and Kittleblezz sold the tube it had just bought (2026-12-27).
-        if (qData.m_status != QUEST_STATUS_INCOMPLETE && !(ignoreInventory && qData.m_status == QUEST_STATUS_COMPLETE))
+        if (qData.m_status != QUEST_STATUS_INCOMPLETE && qData.m_status != QUEST_STATUS_COMPLETE)
             continue;
 
         if (qData.m_status == QUEST_STATUS_INCOMPLETE && NeedQuestObjectiveValue::IsFetchedItem(entry, itemId) && (ignoreInventory || !player->HasItemCount(itemId, 1)))
@@ -1188,7 +1188,10 @@ bool ItemUsageValue::IsNeededForQuest(Player* player, uint32 itemId, bool ignore
             if (quest->ReqItemId[i] != itemId && ItemCreatedFrom(quest->ReqItemId[i]) != itemId)
                 continue;
 
-            if (!ignoreInventory && player->GetItemCount(itemId, false) >= quest->ReqItemCount[i])
+            // A complete one can lack them too, and then nobody takes it: 20 bots had them in the bank, where they were as good as any to
+            // keep, and never went to fetch them (2026-12-28).
+            const uint32 counted = qData.m_status == QUEST_STATUS_COMPLETE ? quest->ReqItemId[i] : itemId;
+            if (!ignoreInventory && player->GetItemCount(counted, false) >= quest->ReqItemCount[i])
                 continue;
 
             return true;

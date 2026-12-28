@@ -58,6 +58,21 @@ void TestRegistry::RegisterBankTests()
         "observe"
     });
 
+    // A finished quest whose items lie in the bank: nobody takes it like that, and the bot left them there (2026-12-28).
+    RegisterTest("bank_gives_items_of_finished_quest", {
+        "require bot is level=20 class=warrior race=human",
+        "nc -travel",
+        "accept quest 150", // Murloc Poachers
+        "give bank 1468 8", // Murloc Fins
+        "complete quest 150",
+        "teleport Ironforge bank",
+        "set value GuidPosition rpg target => closest entry::2461",
+        "set value string next rpg action => rpg bank withdraw",
+        "monitor value uint32 item count::1468 == 8 => pass \"The bot has the fins with it\"",
+        "monitor time > 30 => fail \"The bot left the fins in the bank\"",
+        "observe"
+    });
+
     // What a bot fetched from the bank isn't taken back the same day. Feladya and Dillara did nothing else for hours (2026-12-25).
     for (const bool lately : { true, false })
         RegisterTest(lately ? "bank_keeps_what_it_fetched" : "bank_takes_back_after_a_day", {
