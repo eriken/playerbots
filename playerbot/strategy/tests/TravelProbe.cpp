@@ -2,6 +2,7 @@
 #ifdef GenerateBotTests
 
 #include "playerbot/playerbot.h"
+#include "playerbot/TripDanger.h"
 #include "playerbot/TravelMgr.h"
 #include "playerbot/strategy/values/TravelValues.h"
 #include "playerbot/strategy/actions/ChooseTravelTargetAction.h"
@@ -249,6 +250,43 @@ static std::list<std::string> SampleQuestTrips(Player* bot, const std::vector<ui
     return messages;
 }
 
+// For each quest in its log: which of its destinations the bot may go to, and what speaks against the others.
+static std::list<std::string> ExplainQuestTrips(Player* bot)
+{
+    std::list<std::string> messages;
+    PlayerbotAI* ai = bot->GetPlayerbotAI();
+    const uint32 level = bot->GetLevel();
+    const WorldPosition here(bot);
+    const PlayerTravelInfo info(bot);
+    for (auto& [questId, status] : bot->getQuestStatusMap())
+    {
+        Quest const* quest = sObjectMgr.GetQuestTemplate(questId);
+        if (!quest || status.m_rewarded || (status.m_status != QUEST_STATUS_INCOMPLETE && status.m_status != QUEST_STATUS_COMPLETE))
+            continue;
+
+        const bool reward = bot->CanRewardQuest(quest, false);
+        std::map<std::string, uint32> reasons;
+        const uint32 purpose = uint32(status.m_status == QUEST_STATUS_COMPLETE ? TravelDestinationPurpose::QuestTaker : TravelDestinationPurpose::QuestAllObjective);
+        for (TravelDestination* destination : sTravelMgr.GetDestinations(info, purpose, { int32(questId) }, false, 0))
+        {
+            WorldPosition* place = destination->GetClosestPoint(here);
+            const char* why = !destination->IsPossible(info) ? "not possible" : !place ? "no place" : !TravelMgr::IsUpToQuest(destination, info) && !TravelMgr::IsLocationLevelValid(*place, info) ? "area level" :
+                ai->deadlyGoals.Avoids(destination, level) ? "died for it" : !destination->IsActive(bot, info) ? "not active" :
+                ai->deadlyGoals.AvoidsPlace(destination, *place, level) ? "died there" : ChooseTravelTargetAction::IsAreaTooHigh(bot, destination, *place) ? "creatures too high" :
+                TripDanger::ExtraYardsToGo(bot, *place) > TripDanger::TOO_MUCH ? "dangerous way" : "fine";
+            ++reasons[why];
+        }
+
+        std::ostringstream out;
+        out << "quest " << questId << " " << quest->GetTitle() << " (" << quest->GetQuestLevel() << ") "
+            << (status.m_status == QUEST_STATUS_COMPLETE ? reward ? "to hand in" : "complete, but can't be handed in" : "to do") << ":";
+        for (auto const& [why, count] : reasons)
+            out << " " << count << " " << why;
+        messages.push_back(out.str() + (reasons.empty() ? " no destinations" : ""));
+    }
+    return messages;
+}
+
 std::list<std::string> TravelProbe::HandleTravelSample(Player* bot, const std::string& param)
 {
     std::list<std::string> messages;
@@ -262,6 +300,9 @@ std::list<std::string> TravelProbe::HandleTravelSample(Player* bot, const std::s
     PlayerbotAI* ai = bot->GetPlayerbotAI();
 
     std::vector<std::string> parts = Qualified::getMultiQualifiers(param, " ");
+    if (!parts.empty() && parts[0] == "why")
+        return ExplainQuestTrips(bot);
+
     if (!parts.empty() && parts[0] == "quests")
         return SampleQuestTrips(bot, parts.size() > 1 ? TravelProbeParseIds(parts[1]) : std::vector<uint32>());
 
@@ -280,7 +321,7 @@ std::list<std::string> TravelProbe::HandleTravelSample(Player* bot, const std::s
 
     if (levels.empty() || purposes.empty() || levels.size() * purposes.size() > 200)
     {
-        messages.push_back("usage: travelsample <bot> <levels> <purposes> [runs] (levels: 6,20,40 purposes: Grind,GenericRpg,QuestGiver or all), or travelsample <bot> quests [questId,..]");
+        messages.push_back("usage: travelsample <bot> <levels> <purposes> [runs] (levels: 6,20,40 purposes: Grind,GenericRpg,QuestGiver or all), or travelsample <bot> quests [questId,..], or travelsample <bot> why");
         return messages;
     }
 

@@ -3039,6 +3039,26 @@ uint32 TravelMgr::EffectiveLevel(const PlayerTravelInfo& info, bool service)
     return std::max(botLevel, std::clamp(int32(info.GetLevel()) + 2, 4, 6));
 }
 
+bool TravelMgr::IsUpToQuest(TravelDestination* destination, const PlayerTravelInfo& info)
+{
+    QuestTravelDestination* questDest = dynamic_cast<QuestTravelDestination*>(destination);
+    Quest const* quest = questDest ? sObjectMgr.GetQuestTemplate(questDest->GetQuestId()) : nullptr;
+    if (!quest)
+        return false;
+
+    // A finished quest is only brought to somebody, mostly in a town: Lord Ello Ebonlocke in Darkshire and Vidra Hearthstove
+    // in Thelsamar were out of bounds for the rating of the zone around them, and the quests stayed in the log (2026-12-28).
+    // The creatures there and on the way are judged apart from this, see TripDanger.
+    if (questDest->GetPurpose() == TravelDestinationPurpose::QuestTaker)
+        return (int32)info.GetLevel() >= (int32)quest->GetQuestLevel();
+
+    // A bot up to a class quest's own level goes where it leads, whatever the zone is rated: the druid's Moonkin Stone
+    // (quest level 10) is in Southern Barrens (22). The zone check would hold up 48 class quests like that, and at the
+    // quest's level none of them has creatures around that are too much for the bot (2026-12-22).
+    const uint32 classes = quest->GetRequiredClasses();
+    return classes && !(classes & (classes - 1)) && (int32)EffectiveLevel(info) >= (int32)quest->GetQuestLevel();
+}
+
 bool TravelMgr::IsLocationLevelValid(const WorldPosition& position, const PlayerTravelInfo& info, bool service)
 {
     bool canFightElite = info.GetBoolValue("can fight elite");
@@ -3179,18 +3199,12 @@ PartitionedTravelList TravelMgr::GetPartitions(const WorldPosition& center, cons
         MANGOS_ASSERT(!points.empty());
         std::shuffle(points.begin(), points.end(), std::default_random_engine(seed));
 
-        // A bot up to a class quest's own level goes where it leads, whatever the zone is rated: the druid's Moonkin Stone
-        // (quest level 10) is in Southern Barrens (22). The zone check would hold up 48 class quests like that, and at the
-        // quest's level none of them has creatures around that are too much for the bot (2026-12-22).
-        QuestTravelDestination* questDest = dynamic_cast<QuestTravelDestination*>(dest);
-        Quest const* destQuest = questDest ? sObjectMgr.GetQuestTemplate(questDest->GetQuestId()) : nullptr;
-        const uint32 classes = destQuest ? destQuest->GetRequiredClasses() : 0;
-        const bool upToClassQuest = classes && !(classes & (classes - 1)) && (int32)EffectiveLevel(info) >= (int32)destQuest->GetQuestLevel();
+        const bool upToQuest = IsUpToQuest(dest, info);
 
         for (auto it = points.rbegin(); it != points.rend(); ++it)
         {
             WorldPosition* position = *it;
-            if (!upToClassQuest && !IsLocationLevelValid(*position, info, dynamic_cast<RpgTravelDestination*>(dest) != nullptr))
+            if (!upToQuest && !IsLocationLevelValid(*position, info, dynamic_cast<RpgTravelDestination*>(dest) != nullptr))
                 continue;
 
             if (dynamic_cast<RpgTravelDestination*>(dest) && !IsServiceReachable(*position, info))

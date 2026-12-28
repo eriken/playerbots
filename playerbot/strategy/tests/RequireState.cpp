@@ -268,6 +268,22 @@ TestResult RequireStartsInOwnValley::Execute(const std::string& params, Player* 
     return wrong.empty() ? TestResult::PASS : TestResult::FAIL;
 }
 
+TestResult RequireHandInTrip::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    const uint32 questId = std::strtoul(params.c_str(), nullptr, 10);
+    if (bot->GetQuestStatus(questId) != QUEST_STATUS_COMPLETE)
+    {
+        message = "Quest " + params + " isn't finished";
+        return TestResult::IMPOSSIBLE;
+    }
+
+    const PlayerTravelInfo info(bot);
+    const PartitionedTravelList trips = RequestQuestTravelTargetAction::FindTrips(WorldPosition(bot), travelPartitions, info, { { (uint32)TravelDestinationPurpose::QuestTaker, questId, 30000.0f } });
+    message = trips.empty() ? "No trip to hand in quest " + params : "There is a trip to hand in quest " + params;
+    return trips.empty() ? TestResult::FAIL : TestResult::PASS;
+}
+
 TestResult RequireNoBuffForNpc::Execute(const std::string& params, Player* bot,
             PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

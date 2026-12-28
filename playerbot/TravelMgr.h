@@ -497,6 +497,7 @@ namespace ai
 		// The level a bot counts as: higher if it can take on elites or bosses, lower (and one more per death) if it can't
 		// fight its equal, which does not matter for a service (repairer, vendor).
 		static uint32 EffectiveLevel(const PlayerTravelInfo& info, bool service = false);
+		static bool IsUpToQuest(TravelDestination* destination, const PlayerTravelInfo& info); //Goes where the quest leads, whatever the area is rated
 		static bool IsLocationLevelValid(const WorldPosition& position, const PlayerTravelInfo& info, bool service = false);
 		//Whether a bot can get to a npc here and live: not in a battleground, nor next to strong npcs of the other faction.
 		static bool IsServiceReachable(const WorldPosition& position, const PlayerTravelInfo& info);

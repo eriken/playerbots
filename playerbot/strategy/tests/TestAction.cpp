@@ -53,6 +53,7 @@ TestAction::TestAction(PlayerbotAI* ai, std::string name)
     commands.push_back(std::make_unique<RequireGoalPutOff>());
     commands.push_back(std::make_unique<RequireWantsToWear>());
     commands.push_back(std::make_unique<RequireNoBuffForNpc>());
+    commands.push_back(std::make_unique<RequireHandInTrip>());
     commands.push_back(std::make_unique<RequireStartsInOwnValley>());
     commands.push_back(std::make_unique<RequireClassQuestWanted>());
     commands.push_back(std::make_unique<RequireClassQuestUnwanted>());

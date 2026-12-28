@@ -1778,6 +1778,18 @@ void TestRegistry::RegisterMoveTests()
         RegisterTest("quest_handed_in_in_the_wild_" + hand.quest, steps);
     }
 
+    // A finished quest for somebody in a town whose zone is rated above the bot: it stayed in the log (2026-12-28).
+    RegisterTest("quest_trip_to_town_of_higher_zone_145", {
+        needAlive,
+        "require bot is level=20 class=paladin race=human",
+        "nc -bg,-travel,-grind,-wander,-gather",
+        "reward quest 144",
+        "accept quest 145", // Messenger to Darkshire
+        "teleport 0;-10273;-1164;24;4",
+        "wait 3",
+        "require hand-in trip for quest 145"
+    });
+
     // The Sealed Crate in Stormwind always stands open, and bots only used what is closed: 26 of them waited there with a finished quest.
     RegisterTest("quest_handed_in_at_open_crate_72", {
         needAlive,
