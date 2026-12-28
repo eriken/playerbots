@@ -148,7 +148,12 @@ namespace ai
         static bool IsMeal(ItemPrototype const* proto, bool drink);
         // The best in the bags, conjured first; what there is that suits the bot's level; and how much it likes to have.
         static Item* FindMeal(Player* bot, bool drink);
-        static uint32 CountMeals(Player* bot, bool drink);
+        static uint32 CountMeals(Player* bot, bool drink, bool onlyBetter = false);
+        // Of its water the least that fills it up, or else the most.
+        static Item* FindDrink(Player* bot);
+        static uint32 ManaFromDrink(ItemPrototype const* proto);
+        // Vendors sell a better water every ten levels from 5 to 45, and the one before suits it until the next.
+        static bool HasTwoWaters(uint32 level) { return level >= 5 && level < 55; }
         static uint32 MealsWanted(Player* bot, bool drink);
         static bool IsMealForLevel(ItemPrototype const* proto, uint32 level) { return proto->RequiredLevel <= level && proto->ItemLevel + 10 >= level; }
         static bool ConjuresMeals(Player* bot, bool drink) { return bot->HasSpell(drink ? 5504 : 587); }

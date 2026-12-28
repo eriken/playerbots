@@ -264,9 +264,21 @@ ItemUsage ItemUsageValue::Calculate()
                 continue;
 
             const uint32 count = CountMeals(bot, drink);
-            if (count < 20 || (count < wanted && bot->GetMoney() > proto->BuyPrice * 20))
+
+            // Two kinds of water, half of each: the lesser for when little mana is missing. The better one is dear, so with little
+            // money a bot has only some.
+            const bool twoWaters = drink && HasTwoWaters(bot->GetLevel());
+            const uint32 better = twoWaters ? CountMeals(bot, drink, true) : 0;
+            const bool canAfford = bot->GetMoney() > proto->BuyPrice * 20;
+            if (twoWaters && proto->ItemLevel > bot->GetLevel())
+            {
+                if (better < (canAfford ? wanted / 2 : 10))
+                    return ItemUsage::ITEM_USAGE_USE;
+            }
+            else if (count - better < 20 || (count < wanted && canAfford))
                 return ItemUsage::ITEM_USAGE_USE;
-            if (count <= wanted + 20)
+
+            if (count <= wanted + (twoWaters ? 40 : 20))
                 return ItemUsage::ITEM_USAGE_KEEP;
         }
 
@@ -1581,6 +1593,43 @@ bool ItemUsageValue::IsMeal(ItemPrototype const* proto, bool drink)
     return false;
 }
 
+uint32 ItemUsageValue::ManaFromDrink(ItemPrototype const* proto)
+{
+    int32 mana = 0;
+    for (auto const& itemSpell : proto->Spells)
+        if (SpellEntry const* spell = itemSpell.SpellId ? sServerFacade.LookupSpellInfo(itemSpell.SpellId) : nullptr)
+            for (int i = 0; i < MAX_EFFECT_INDEX; ++i)
+                if (spell->EffectApplyAuraName[i] == SPELL_AURA_MOD_POWER_REGEN && spell->EffectMiscValue[i] == POWER_MANA)
+                    mana = std::max(mana, spell->CalculateSimpleValue(SpellEffectIndex(i)) * (GetSpellDuration(spell) / IN_MILLISECONDS) / 5);
+
+    return std::max(0, mana);
+}
+
+Item* ItemUsageValue::FindDrink(Player* bot)
+{
+    // The mana with which it stops drinking (ShouldDrinkValue).
+    const uint32 enough = bot->GetMaxPower(POWER_MANA) * 85 / 100;
+    const uint32 mana = bot->GetPower(POWER_MANA);
+    const uint32 missing = enough > mana ? enough - mana : 0;
+
+    Item* best = nullptr;
+    uint32 bestMana = 0;
+    for (Item* item : bot->GetPlayerbotAI()->GetInventoryItems())
+    {
+        if (!IsMeal(item->GetProto(), true) || bot->CanUseItem(item->GetProto()) != EQUIP_ERR_OK || item->IsInTrade())
+            continue;
+
+        const uint32 gives = ManaFromDrink(item->GetProto());
+        if (!best || (bestMana < missing ? gives > bestMana : gives >= missing && gives < bestMana))
+        {
+            best = item;
+            bestMana = gives;
+        }
+    }
+
+    return best;
+}
+
 Item* ItemUsageValue::FindMeal(Player* bot, bool drink)
 {
     Item* best = nullptr;
@@ -1589,14 +1638,18 @@ Item* ItemUsageValue::FindMeal(Player* bot, bool drink)
         if (IsMeal(item->GetProto(), drink) && bot->CanUseItem(item->GetProto()) == EQUIP_ERR_OK && !item->IsInTrade() && (!best || rank(item) > rank(best)))
             best = item;
 
+    // Water that it paid for: the least that will do (the user's wish, 2026-12-28). Priests spent all they earned on the best.
+    if (drink && best && !best->GetProto()->IsConjuredConsumable())
+        return FindDrink(bot);
+
     return best;
 }
 
-uint32 ItemUsageValue::CountMeals(Player* bot, bool drink)
+uint32 ItemUsageValue::CountMeals(Player* bot, bool drink, bool onlyBetter)
 {
     uint32 count = 0;
     for (Item* item : bot->GetPlayerbotAI()->GetInventoryItems())
-        if (IsMeal(item->GetProto(), drink) && IsMealForLevel(item->GetProto(), bot->GetLevel()))
+        if (IsMeal(item->GetProto(), drink) && IsMealForLevel(item->GetProto(), bot->GetLevel()) && (!onlyBetter || item->GetProto()->ItemLevel > bot->GetLevel()))
             count += item->GetCount();
 
     return count;

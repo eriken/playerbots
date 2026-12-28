@@ -1394,7 +1394,7 @@ void TestRegistry::RegisterMoveTests()
             "give 4541 20", "give 1179 20", "give 2136 20", "give 1114 20", // The last two are a mage's own
             "teleport 1;172;-4700;19;0",
             "wait 3",
-            "spawn mob 97 dist=5 level=13 hp=4",
+            "spawn mob 97 dist=5 level=13 hp=" + std::string(kind == "mage" ? "2" : "4"),
             "nc +grind",
             "wait 4",
             kind == "mage" ? "set mana 35" : "wound 30",
@@ -3015,7 +3015,8 @@ void TestRegistry::RegisterMoveTests()
     // Out of food and drink at the Crossroads, with an innkeeper about: a priest stocks up on both.
     RegisterTest("priest_goes_for_food_and_drink", {
         needAlive,
-        "monitor has item 1205 > 39 => pass \"The priest stocked up on Melon Juice after <time elapsed>\"",
+        // The better one first, and only then the other.
+        "monitor has item 1179 > 19 => pass \"The priest stocked up on Melon Juice and milk after <time elapsed>\"",
         "monitor time > 300 => fail \"The priest bought too little to drink, it is at <current position>\"",
         "require bot is level=20 class=priest race=troll",
         "take food",
@@ -3026,6 +3027,25 @@ void TestRegistry::RegisterMoveTests()
         "nc +travel,+rpg",
         "observe"
     });
+
+    // A little water for a little mana, the dear one when much is missing (2026-12-28).
+    for (auto const& [name, mana, right, wrong] : std::vector<std::array<std::string, 4>>{ { "little", "55", "1205", "1708" }, { "much", "3", "1708", "1179" } })
+        RegisterTest("priest_drinks_for_" + name, {
+            needAlive,
+            "monitor has item " + right + " < 20 => pass \"The priest drank the right water after <time elapsed>\"",
+            "monitor has item " + wrong + " < 20 => fail \"The priest drank the wrong water\"",
+            "monitor time > 90 => fail \"The priest drank nothing\"",
+            "require bot is level=30 class=priest race=troll",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "teleport 1;172;-4700;19;0",
+            "take food",
+            "wait 30", // For its buffs
+            "set mana 100",
+            "give " + right + " 20", "give " + wrong + " 20",
+            "wait 2",
+            "set mana " + mana,
+            "observe"
+        });
 
     // A hunter keeps its quiver when it finds a bag with more room, and puts one on where a bag is.
     RegisterTest("hunter_puts_quiver_on", {
