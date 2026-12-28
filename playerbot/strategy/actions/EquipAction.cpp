@@ -502,15 +502,18 @@ bool EquipUpgradesAction::Execute(Event& event)
 
     // Both hands are empty now, and what a spec has no use for only goes into an empty one: a grey mace that came first kept a far better axe
     // out, which was then sold (Qumollo, 2026-12-27). So a main hand weapon only comes first if none of those, and no two-hander, is better.
+    // A protection warrior's off hand is for the shield, so there the best weapon comes first: after a Flail for the main hand a better mace
+    // went into the off hand, and back into the bags for the shield (Doriott and Usayau, 2026-12-28).
     const uint32 specId = sRandomItemMgr.GetPlayerSpecId(bot);
+    const bool shieldOnly = bot->getClass() == CLASS_WARRIOR && sRandomItemMgr.GetPlayerSpecName(bot) == "prot";
     uint32 bestRival = 0;
     for (Item* item : items)
         if (item->GetProto()->Class == ITEM_CLASS_WEAPON && !item->GetProto()->IsRangedWeapon() &&
             (item->GetProto()->InventoryType == INVTYPE_2HWEAPON || !sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), specId, item->GetProto())))
             bestRival = std::max(bestRival, sRandomItemMgr.ItemStatWeight(bot, item));
 
-    items.sort([plr = bot, bestRival](Item* i, Item* j) {
-        const auto goesFirst = [&](Item* item) { return item->GetProto()->InventoryType == INVTYPE_WEAPONMAINHAND && sRandomItemMgr.ItemStatWeight(plr, item) >= bestRival; };
+    items.sort([plr = bot, bestRival, shieldOnly](Item* i, Item* j) {
+        const auto goesFirst = [&](Item* item) { return !shieldOnly && item->GetProto()->InventoryType == INVTYPE_WEAPONMAINHAND && sRandomItemMgr.ItemStatWeight(plr, item) >= bestRival; };
         const bool iMain = goesFirst(i);
         const bool jMain = goesFirst(j);
 

@@ -3851,6 +3851,30 @@ void TestRegistry::RegisterMoveTests()
             gmVisible
         });
 
+    // The Flail is for the main hand only and came first, so the better mace went to the off hand and made way for the shield again.
+    RegisterTest("gear_protection_warrior_swaps_main_hand_weapon", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=25 class=warrior gear=empty",
+        "monitor time > 15 => pass \"It wields the better mace\"",
+        "talents 2",
+        "learn 198",
+        "learn 674",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "give 925", // Flail
+        "give 3655", // Burnished Shield
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=925",
+        "give 15224 property=1185", // Battlesmasher of the Bear
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=15224",
+        "require equip off hand=3655",
+        "observe",
+        gmVisible
+    });
+
     // Caronato fought with a two-handed hammer, and had this mace and shield in the bags for sale (2026-12-28).
     RegisterTest("gear_protection_warrior_leaves_two_hander", {
         gmInvisible,
