@@ -3536,20 +3536,25 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
-    // From here the core finds a way around the other side of the hill, a hundred yards back.
-    // An orc, as the hearthstone of a tauren leads straight to the destination.
-    RegisterTest("movement_no_detour_durotar", {
-        gmInvisible,
-        needAlive,
-        "require bot is level=60 class=warrior race=orc",
-        "monitor straight distance to 1;-1161;-4522;20;0 < 40 => pass \"The bot got along the hill after <time elapsed>\"",
-        "monitor time > 60 => fail \"The bot ran back and forth at the hill, it is at <current position>\"",
-        "teleport 1;-1132;-4780;4;0",
-        "wait 3",
-        "set destination 1;-1286;89;129;0",
-        "observe",
-        gmVisible
-    });
+    // Two trips from the same spot: over the hill, and by the road north, which bots take to Mulgore since 2026-12-25.
+    // An orc, as the hearthstone of a tauren leads straight to Mulgore.
+    // Both pass without TravelPath::AvoidDetour too: the route on which bots ran back and forth here is no longer used.
+    struct DetourCase { std::string name, goal, passes; };
+    for (DetourCase const& c : std::vector<DetourCase>{
+        { "movement_no_detour_durotar", "1;-1161;-4522;20;0", "1;-1161;-4522;20;0" },
+        { "movement_road_north_durotar", "1;-1286;89;129;0", "1;-603;-4728;36;0" } })
+        RegisterTest(c.name, {
+            gmInvisible,
+            needAlive,
+            "require bot is level=60 class=warrior race=orc",
+            "monitor straight distance to " + c.passes + " < 40 => pass \"The bot got there after <time elapsed>\"",
+            "monitor time > 80 => fail \"The bot ran back and forth, it is at <current position>\"",
+            "teleport 1;-1132;-4780;4;0",
+            "wait 3",
+            "set destination " + c.goal,
+            "observe",
+            gmVisible
+        });
 
     RegisterTest("scenario_fury_equip_upgrades_default", {
         gmInvisible,
