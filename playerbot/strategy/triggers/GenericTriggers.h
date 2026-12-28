@@ -880,6 +880,14 @@ namespace ai
         virtual bool IsActive() override { return ItemUsageValue::PoisonToBrew(bot); }
     };
 
+    // And for an enchanter's rod.
+    class CanMakeEnchantingRodTrigger : public Trigger
+    {
+    public:
+        CanMakeEnchantingRodTrigger(PlayerbotAI* ai) : Trigger(ai, "can make enchanting rod", 4) {}
+        virtual bool IsActive() override { return ItemUsageValue::RodToMake(bot); }
+    };
+
     // Its class quest wants an elite, see HelpParty.
     class NeedsEliteHelpTrigger : public Trigger
     {

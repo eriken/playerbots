@@ -35,6 +35,10 @@ bool LootStrategyValue::CanLoot(ItemQualifier& itemQualifier, PlayerbotAI* ai)
     if (usage == ItemUsage::ITEM_USAGE_FORCE_NEED)
        return true;
 
+    // What disenchanting gives, whether it was after that or after the rest of it: the item is gone either way.
+    if (ItemUsageValue::IsEnchantingMaterial(itemQualifier.GetId()))
+        return true;
+
     if (usage == ItemUsage::ITEM_USAGE_FORCE_GREED)
         return true;
 

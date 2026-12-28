@@ -1484,6 +1484,70 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Enchanting takes materials and a rod since 2026-12-28; until then bots had both for free and hoarded the dust.
+    // Bots roll dice for these chores, about once in two minutes: hence the long waits.
+    struct EnchantCase { std::string name; std::vector<std::string> monitors, gives; };
+    for (EnchantCase const& c : std::vector<EnchantCase>{
+        { "makes_rod", { "monitor has item 6218 > 0 => pass \"The bot made its rod after <time elapsed>\"",
+            "monitor time > 90 => fail \"The bot did not make a rod\"" }, { "give 6217", "give 10940 1", "give 10938 1" } },
+        { "pays_with_dust", { "monitor has item 10940 < 5 => pass \"The bot paid for its enchant after <time elapsed>\"",
+            "monitor time > 500 => fail \"The bot has not used any dust\"" }, { "give 6218", "give 10940 5" } },
+        { "needs_rod", { "monitor has item 10940 < 5 => fail \"The bot enchanted without a rod\"",
+            "monitor time > 300 => pass \"The bot enchanted nothing without a rod\"" }, { "give 10940 5" } },
+        { "disenchants_for_dust", { "monitor has item 14090 < 1 => pass \"The bot disenchanted the britches after <time elapsed>\"",
+            "monitor time > 500 => fail \"The bot kept the britches although it has no dust\"" }, { "give 6218", "give 14090" } },
+        { "keeps_armor_with_enough_dust", { "monitor has item 14090 < 1 => fail \"The bot disenchanted without a need\"",
+            "monitor time > 300 => pass \"The bot kept the britches to sell\"" },
+            { "give 6218", "give 10940 60", "give 10938 20", "give 10939 20", "give 10978 10", "give 14090" } },
+        { "keeps_dear_weapon", { "monitor has item 4437 < 1 => fail \"The bot disenchanted a staff worth more than its dust\"",
+            "monitor time > 300 => pass \"The bot kept the staff to sell\"" }, { "give 6218", "give 4437" } } })
+    {
+        std::vector<std::string> script = { needAlive };
+        script.insert(script.end(), c.monitors.begin(), c.monitors.end());
+        for (std::string const& step : { "require bot is level=20 class=warrior race=orc", "nc -bg,-travel,-rpg,-grind,-wander", "learn 7411", "learn 7420",
+            "take item 6217", "take item 6218", "take item 10940", "take item 10938" })
+            script.push_back(step);
+        script.insert(script.end(), c.gives.begin(), c.gives.end());
+        script.push_back("teleport 1;172;-4700;19;0");
+        script.push_back("observe");
+        RegisterTest("enchanter_" + c.name, script);
+    }
+
+    // With the materials but no rod, in a town where somebody sells the plain one.
+    RegisterTest("enchanter_shops_for_rod", {
+        needAlive,
+        "monitor has item 6218 > 0 => pass \"The bot bought a rod and runed it after <time elapsed>\"",
+        "monitor time > 300 => fail \"The bot has no rod, it is at <current position>\"",
+        "require bot is level=20 class=warrior race=orc",
+        "learn 7411",
+        "take item 6217", "take item 6218", "give 10940 1", "give 10938 1",
+        "take ranged", "take ammo", "give 4541 20", "give 4542 20",
+        "money 50000",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;-440;-2600;96;0",
+        "wait 35",
+        "nc +travel,+rpg",
+        "observe"
+    });
+
+    // More dust than it has a use for goes to the auction house, and what it has a use for stays.
+    RegisterTest("enchanter_auctions_spare_dust", {
+        needAlive,
+        "monitor has item 10940 < 20 => fail \"The bot sold the dust it needs\"",
+        "monitor time > 60 => fail \"The bot kept all its dust\"",
+        "require bot is level=20 class=warrior race=orc",
+        "money 50000",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "learn 7411",
+        "take item 10940", "give 6218", "give 10940 60",
+        "teleport 1;1688.5;-4461;20.2;4.9",
+        "wait 5",
+        "do ah vendor",
+        "wait 5",
+        "monitor has item 10940 < 60 => pass \"The bot put spare dust up for auction\"",
+        "observe"
+    });
+
     // A newly tamed pet is unhappy: the hunter feeds it from its bags with Feed Pet (no free happiness since 2026-12-21).
     RegisterTest("hunter_feeds_its_pet", {
         needAlive,

@@ -79,6 +79,16 @@ namespace ai
         virtual std::vector<uint32> Calculate() override;
     };
 
+    typedef std::map<uint32, uint32> ItemCounts;
+
+    // What an enchanter could use now, and how many: for a rod, for better enchants on what it wears, and to raise its skill
+    class EnchantingWantedValue : public CalculatedValue<ItemCounts>
+    {
+    public:
+        EnchantingWantedValue(PlayerbotAI* ai) : CalculatedValue<ItemCounts>(ai, "enchanting wanted", 10) {}
+        virtual ItemCounts Calculate() override;
+    };
+
     class HasReagentsForValue : public Uint32CalculatedValue, public Qualified //Does the bot have reagents to cast this craft spell?
     {
     public:

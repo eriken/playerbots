@@ -614,6 +614,8 @@ public:
     bool HasSpellItems(uint32 spellId, const Item* castItem) const;
     // Spells whose reagents a bot buys and uses up like a player, item cheat or not: Vanish.
     static bool PaysReagents(SpellEntry const* spell);
+    // Whether another tool of the bot does for this one: any runed rod for any enchant
+    bool HasToolLike(uint32 itemId) const;
     void DurabilityLoss(Item* item, double percent);
 
     virtual bool CanCastSpell(std::string name, Unit* target, uint8 effectMask, Item* itemTarget = nullptr, bool ignoreRange = false, bool ignoreInCombat = false, bool ignoreMount = false, SpellCastResult* checkResult = nullptr);

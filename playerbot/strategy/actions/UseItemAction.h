@@ -519,6 +519,15 @@ namespace ai
         uint32 SpellToCast() override { return ItemUsageValue::PoisonToBrew(bot); }
     };
 
+    class MakeEnchantingRodAction : public MakeBandageAction
+    {
+    public:
+        MakeEnchantingRodAction(PlayerbotAI* ai) : MakeBandageAction(ai, "make enchanting rod") {}
+
+    protected:
+        uint32 SpellToCast() override { return ItemUsageValue::RodToMake(bot); }
+    };
+
     class ThrowGrenadeAction : public UseTargetedItemIdAction
     {
     public:

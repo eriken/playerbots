@@ -119,6 +119,11 @@ namespace ai
 
         static std::unordered_map<uint32, std::vector<std::pair<uint32, uint32>>> m_craftingReagentItemIdsForCraftableItem;
 
+        // What an item with this disenchant id falls apart into, on average, and how likely
+        struct DisenchantResult { uint32 item; float chance; float count; };
+        static std::unordered_map<uint32, std::vector<DisenchantResult>> m_disenchantResults;
+        static std::unordered_set<uint32> m_enchantingMaterials;
+
         static std::unordered_set<uint32> m_allItemIdsSoldByAnyVendors;
         static std::unordered_set<uint32> m_itemIdsSoldByAnyVendorsWithLimitedMaxCount;
 
@@ -171,6 +176,22 @@ namespace ai
         static uint32 PoisonToBrew(Player* bot);
         static SpellEntry const* BestPoisonRecipe(Player* bot);
         static bool WantsPoisonReagent(Player* bot, uint32 itemId, uint32 forPoisons);
+        // Enchanting takes real materials and a runed rod since 2026-12-28. Of the rods only copper can be bought; nobody sells, drops or
+        // smiths the better ones, so any runed rod serves a bot for every enchant. The recipe for one, when it lacks a rod and has all it takes.
+        static constexpr uint32 COPPER_ROD = 6217;
+        static constexpr uint32 RUNED_COPPER_ROD_RECIPE = 7421;
+        static bool IsEnchantingRecipe(SpellEntry const* spell);
+        static bool IsRunedRod(uint32 itemId) { return itemId == 6218 || itemId == 6339 || itemId == 11130 || itemId == 11145 || itemId == 16207; }
+        static bool HasRunedRod(Player const* bot);
+        static uint32 RodToMake(Player* bot);
+        // Dust, essences and shards; how many of one, or of a recipe's other reagents, an enchanter has a use for now; and whether it has
+        // some to sell, with this many gone already.
+        static bool IsEnchantingMaterial(uint32 itemId) { return m_enchantingMaterials.count(itemId) > 0; }
+        static uint32 EnchantingWanted(Player* bot, uint32 itemId);
+        static bool IsSpareMaterial(Player* bot, Item const* stack, uint32 gone = 0);
+        // Only for a material it has a use for, and only gear a shop pays no more for than its materials are worth.
+        static bool ShouldDisenchant(ItemPrototype const* proto, Player* bot);
+        static uint32 DisenchantValue(ItemPrototype const* proto);
         // A book that teaches the bot's demon, and whether the one it has out can learn from it.
         static bool IsPetBook(ItemPrototype const* proto);
         static bool PetCanLearnFrom(ItemPrototype const* proto, Player* bot);
@@ -214,6 +235,7 @@ namespace ai
         static void PopulateProfessionReagentIds();
         static void PopulateReagentItemIdsForCraftableItemIds();
         static void PopulateSoldByVendorItemIds();
+        static void PopulateDisenchantResults();
 
         static std::vector<uint32> GetAllReagentItemIdsForCraftingSkillsVector();
         static std::vector<std::pair<uint32, uint32>> GetAllReagentItemIdsForCraftingItem(ItemPrototype const* proto);

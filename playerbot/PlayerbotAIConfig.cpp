@@ -858,6 +858,7 @@ bool PlayerbotAIConfig::Initialize()
     ChatHelper::PopulateSpellNameList();
     ItemUsageValue::PopulateProfessionReagentIds();
     ItemUsageValue::PopulateSoldByVendorItemIds();
+    ItemUsageValue::PopulateDisenchantResults();
     ItemUsageValue::PopulateReagentItemIdsForCraftableItemIds();
 
     RandomPlayerbotFactory::CreateRandomBots();

@@ -43,6 +43,7 @@ namespace ai
             creators["return to pull position"] = [](PlayerbotAI* ai) { return new ReturnToPullPositionTrigger(ai); };
             creators["collision"] = [](PlayerbotAI* ai) { return new CollisionTrigger(ai); };
 
+            creators["can make enchanting rod"] = [](PlayerbotAI* ai) { return new CanMakeEnchantingRodTrigger(ai); };
             creators["can brew poison"] = [](PlayerbotAI* ai) { return new CanBrewPoisonTrigger(ai); };
             creators["needs elite help"] = [](PlayerbotAI* ai) { return new NeedsEliteHelpTrigger(ai); };
             creators["in help party"] = [](PlayerbotAI* ai) { return new InHelpPartyTrigger(ai); };

@@ -183,6 +183,10 @@ std::vector<int32> AmmoVendorsValue::Calculate()
         if (std::find(entries.begin(), entries.end(), vendor) == entries.end())
             entries.push_back(vendor);
 
+    for (int32 vendor : ForRod())
+        if (std::find(entries.begin(), entries.end(), vendor) == entries.end())
+            entries.push_back(vendor);
+
     return entries;
 }
 
@@ -215,6 +219,20 @@ std::vector<int32> AmmoVendorsValue::ForPoison()
         if (count == lacks)
             entries.push_back(vendor);
 
+    return entries;
+}
+
+// An enchanter without a runed rod gets the plain one to make it from.
+std::vector<int32> AmmoVendorsValue::ForRod()
+{
+    ItemPrototype const* rod = ai->HasSkill(SKILL_ENCHANTING) ? sObjectMgr.GetItemPrototype(ItemUsageValue::COPPER_ROD) : nullptr;
+    if (!rod || ItemUsageValue::HasRunedRod(bot) || bot->HasItemCount(rod->ItemId, 1) ||
+        AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo) < rod->BuyPrice)
+        return {};
+
+    std::vector<int32> entries;
+    for (int32 vendor : GAI_VALUE2(std::list<int32>, "item vendor list", rod->ItemId))
+        entries.push_back(vendor);
     return entries;
 }
 
@@ -353,6 +371,10 @@ bool VendorHasUsefulItemValue::Calculate()
                         return true;
                     continue;
                 }
+
+        // The rod is paid for like ammo (BuyAction).
+        if (proto->ItemId == ItemUsageValue::COPPER_ROD && usage == ItemUsage::ITEM_USAGE_SKILL && proto->BuyPrice <= freeMoney[ItemUsage::ITEM_USAGE_AMMO])
+            return true;
 
         if (freeMoney.find(usage) == freeMoney.end() || proto->BuyPrice > freeMoney[usage])
             continue;

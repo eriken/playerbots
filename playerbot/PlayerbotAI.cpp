@@ -6543,7 +6543,12 @@ bool PlayerbotAI::PaysReagents(SpellEntry const* spell)
             spell->Reagent[i] == ItemUsageValue::SOUL_SHARD)
             return true;
 
-    return ItemUsageValue::MakesBandage(spell) || ItemUsageValue::MakesPoison(spell);
+    return ItemUsageValue::MakesBandage(spell) || ItemUsageValue::MakesPoison(spell) || ItemUsageValue::IsEnchantingRecipe(spell);
+}
+
+bool PlayerbotAI::HasToolLike(uint32 itemId) const
+{
+    return ItemUsageValue::IsRunedRod(itemId) && ItemUsageValue::HasRunedRod(bot);
 }
 
 bool PlayerbotAI::HasSpellItems(uint32 spellId, const Item* castItem) const

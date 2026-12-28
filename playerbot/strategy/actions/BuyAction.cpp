@@ -103,7 +103,9 @@ bool BuyAction::Execute(Event& event)
                                 if (pet->getPetType() == HUNTER_PET && pet->HaveInDiet(proto) && pet->GetCurrentFoodBenefitLevel(proto->ItemLevel))
                                     moneyKey = (uint32)NeedMoneyFor::ammo;
                             break;
-                        case ItemUsage::ITEM_USAGE_SKILL: moneyKey = (uint32)NeedMoneyFor::tradeskill; break;
+                        case ItemUsage::ITEM_USAGE_SKILL:
+                            moneyKey = (uint32)(proto->ItemId == ItemUsageValue::COPPER_ROD ? NeedMoneyFor::ammo : NeedMoneyFor::tradeskill);
+                            break;
                         case ItemUsage::ITEM_USAGE_AMMO: moneyKey = (uint32)NeedMoneyFor::ammo; break;
                         case ItemUsage::ITEM_USAGE_QUEST:
                         case ItemUsage::ITEM_USAGE_FORCE_NEED:

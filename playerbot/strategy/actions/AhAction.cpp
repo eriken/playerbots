@@ -65,9 +65,13 @@ bool AhAction::ExecuteCommand(Player* requester, std::string text, Unit* auction
         uint32 resultingUndercut = 0;
         uint32 postedItems = 0;
         uint32 queuedDeposits = 0;
+        std::map<uint32, uint32> materialsGone; // Posted, but still in the bags until the world thread gets to it
 
         for (auto item : items)
         {
+            if (ItemUsageValue::IsEnchantingMaterial(item->GetEntry()) && !ItemUsageValue::IsSpareMaterial(bot, item, materialsGone[item->GetEntry()]))
+                continue;
+
             RESET_AI_VALUE2(ItemUsage, "item usage", ItemQualifier(item).GetQualifier());
             if(AI_VALUE2(ItemUsage, "item usage", ItemQualifier(item).GetQualifier()) != ItemUsage::ITEM_USAGE_AH)
                 continue;
@@ -103,6 +107,8 @@ bool AhAction::ExecuteCommand(Player* requester, std::string text, Unit* auction
 
             if (didPost)
             {
+                    if (ItemUsageValue::IsEnchantingMaterial(proto->ItemId))
+                        materialsGone[proto->ItemId] += item->GetCount();
                     postedItem |= true;
                     postedItems++;
                     queuedDeposits += deposit;

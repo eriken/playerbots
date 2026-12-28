@@ -17,6 +17,8 @@ using namespace ai;
 
 std::unordered_map<uint32, std::unordered_set<uint32>> ItemUsageValue::m_reagentItemIdsForCraftingSkills;
 std::unordered_set<uint32> ItemUsageValue::m_allReagentItemIdsForCraftingSkills;
+std::unordered_map<uint32, std::vector<ItemUsageValue::DisenchantResult>> ItemUsageValue::m_disenchantResults;
+std::unordered_set<uint32> ItemUsageValue::m_enchantingMaterials;
 std::vector<uint32> ItemUsageValue::m_allReagentItemIdsForCraftingSkillsVector;
 
 std::unordered_map<uint32, std::vector<std::pair<uint32, uint32>>> ItemUsageValue::m_craftingReagentItemIdsForCraftableItem;
@@ -167,6 +169,28 @@ ItemUsage ItemUsageValue::Calculate()
         return ItemUsage::ITEM_USAGE_KEEP;
 
     //SKILL
+    if (!ai->HasActivePlayerMaster() && ai->HasSkill(SKILL_ENCHANTING))
+    {
+        const uint32 count = bot->GetItemCount(proto->ItemId);
+        if (proto->ItemId == COPPER_ROD && !HasRunedRod(bot))
+            return count ? ItemUsage::ITEM_USAGE_KEEP : ItemUsage::ITEM_USAGE_SKILL;
+
+        const uint32 wanted = EnchantingWanted(bot, proto->ItemId);
+        if (count < wanted)
+            return ItemUsage::ITEM_USAGE_SKILL;
+
+        if (IsEnchantingMaterial(proto->ItemId))
+        {
+            for (Item* item : ai->GetInventoryItems())
+                if (item->GetEntry() == proto->ItemId && IsSpareMaterial(bot, item))
+                    return ItemUsage::ITEM_USAGE_AH;
+            return ItemUsage::ITEM_USAGE_KEEP;
+        }
+
+        if (wanted && count == wanted)
+            return ItemUsage::ITEM_USAGE_KEEP;
+    }
+
     if (ai->HasActivePlayerMaster())
     {
         if (IsItemUsefulForSkill(proto))
@@ -474,10 +498,7 @@ ItemUsage ItemUsageValue::Calculate()
             if (item_disenchantskilllevel <= int32(bot->GetSkillValue(SKILL_ENCHANTING)))
             {
 #endif
-                Item* item = CurrentItem(proto, bot);
-
-                //Bot has budget to replace the item it wants to disenchant.
-                if (!item || !sRandomPlayerbotMgr.IsRandomBot(bot) || AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::tradeskill) > proto->BuyPrice)
+                if (!sRandomPlayerbotMgr.IsRandomBot(bot) || ShouldDisenchant(proto, bot))
                     return ItemUsage::ITEM_USAGE_DISENCHANT;
 
 #ifndef MANGOSBOT_ZERO
@@ -1752,6 +1773,88 @@ bool ItemUsageValue::MakesPoison(SpellEntry const* spell)
     return false;
 }
 
+bool ItemUsageValue::IsEnchantingRecipe(SpellEntry const* spell)
+{
+    if (spell->Reagent[0] <= 0)
+        return false;
+
+    SkillLineAbilityMapBounds bounds = sSpellMgr.GetSkillLineAbilityMapBoundsBySpellId(spell->Id);
+    for (auto ability = bounds.first; ability != bounds.second; ++ability)
+        if (ability->second->skillId == SKILL_ENCHANTING)
+            return true;
+
+    return false;
+}
+
+bool ItemUsageValue::HasRunedRod(Player const* bot)
+{
+    for (uint32 rod : { 6218, 6339, 11130, 11145, 16207 })
+        if (bot->HasItemCount(rod, 1))
+            return true;
+
+    return false;
+}
+
+uint32 ItemUsageValue::RodToMake(Player* bot)
+{
+    SpellEntry const* recipe = bot->HasSpell(RUNED_COPPER_ROD_RECIPE) && !HasRunedRod(bot) ? sServerFacade.LookupSpellInfo(RUNED_COPPER_ROD_RECIPE) : nullptr;
+    if (!recipe)
+        return 0;
+
+    for (uint32 i = 0; i < MAX_SPELL_REAGENTS; ++i)
+        if (recipe->Reagent[i] > 0 && !bot->HasItemCount(recipe->Reagent[i], recipe->ReagentCount[i]))
+            return 0;
+
+    ItemPosCountVec dest;
+    return bot->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, recipe->EffectItemType[0], 1) == EQUIP_ERR_OK ? recipe->Id : 0;
+}
+
+uint32 ItemUsageValue::EnchantingWanted(Player* bot, uint32 itemId)
+{
+    PlayerbotAI* ai = bot->GetPlayerbotAI();
+    AiObjectContext* context = ai->GetAiObjectContext();
+    if (!ai->HasSkill(SKILL_ENCHANTING))
+        return 0;
+
+    std::map<uint32, uint32> wanted = AI_VALUE(ItemCounts, "enchanting wanted");
+    auto found = wanted.find(itemId);
+    return found == wanted.end() ? 0 : found->second;
+}
+
+bool ItemUsageValue::IsSpareMaterial(Player* bot, Item const* stack, uint32 gone)
+{
+    // Not for a few coppers' worth.
+    const uint32 count = bot->GetItemCount(stack->GetEntry());
+    return count >= gone + stack->GetCount() + EnchantingWanted(bot, stack->GetEntry()) && GetItemBaseValue(stack->GetProto()) * stack->GetCount() >= 1000;
+}
+
+uint32 ItemUsageValue::DisenchantValue(ItemPrototype const* proto)
+{
+    auto results = m_disenchantResults.find(proto->DisenchantID);
+    if (results == m_disenchantResults.end())
+        return 0;
+
+    float value = 0;
+    for (DisenchantResult const& result : results->second)
+        if (ItemPrototype const* material = sObjectMgr.GetItemPrototype(result.item))
+            value += result.chance * result.count * GetItemBaseValue(material);
+
+    return uint32(value);
+}
+
+bool ItemUsageValue::ShouldDisenchant(ItemPrototype const* proto, Player* bot)
+{
+    auto results = m_disenchantResults.find(proto->DisenchantID);
+    if (results == m_disenchantResults.end() || proto->SellPrice > DisenchantValue(proto))
+        return false;
+
+    for (DisenchantResult const& result : results->second)
+        if (result.chance >= 0.15f && bot->GetItemCount(result.item) < EnchantingWanted(bot, result.item))
+            return true;
+
+    return false;
+}
+
 SpellEntry const* ItemUsageValue::BestPoisonRecipe(Player* bot)
 {
     if (bot->getClass() != CLASS_ROGUE || !bot->GetSkillValue(SKILL_POISONS))
@@ -2249,6 +2352,36 @@ void ItemUsageValue::PopulateSoldByVendorItemIds()
     }
 }
 
+void ItemUsageValue::PopulateDisenchantResults()
+{
+    m_disenchantResults.clear();
+    m_enchantingMaterials.clear();
+
+    std::unordered_map<uint32, float> named, unnamed;
+    if (auto result = WorldDatabase.PQuery("%s", "SELECT entry, item, ChanceOrQuestChance, mincountOrRef, maxcount FROM disenchant_loot_template WHERE mincountOrRef > 0"))
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            const uint32 entry = fields[0].GetUInt32(), item = fields[1].GetUInt32();
+            const float chance = fields[2].GetFloat() / 100.0f;
+            if (!ObjectMgr::GetItemPrototype(item))
+                continue;
+
+            m_disenchantResults[entry].push_back({ item, chance, (fields[3].GetInt32() + fields[4].GetUInt32()) / 2.0f });
+            m_enchantingMaterials.insert(item);
+            named[entry] += chance;
+            unnamed[entry] += chance > 0 ? 0 : 1;
+        } while (result->NextRow());
+    }
+
+    // Those without a chance of their own share what the others leave.
+    for (auto& [entry, results] : m_disenchantResults)
+        for (DisenchantResult& result : results)
+            if (result.chance <= 0)
+                result.chance = std::max(0.0f, 1.0f - named[entry]) / unnamed[entry];
+}
+
 std::vector<uint32> ItemUsageValue::GetAllReagentItemIdsForCraftingSkillsVector()
 {
     return m_allReagentItemIdsForCraftingSkillsVector;
@@ -2522,6 +2655,12 @@ uint32 ItemUsageValue::GetItemBaseValue(ItemPrototype const* proto, uint8 maxRea
     {
         //if item is sold by a vendor - price can never be lower than BuyPrice
         return proto->BuyPrice;
+    }
+
+    // No shop gives anything for these, and bots asked one copper. Usually a shop buys such goods for a quarter of what it would ask.
+    if (IsEnchantingMaterial(proto->ItemId))
+    {
+        return proto->BuyPrice / 4;
     }
 
     //calculate total value of reagents if the item is craftable
