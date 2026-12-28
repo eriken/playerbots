@@ -203,6 +203,20 @@ void TestRegistry::RegisterMoveTests()
             "monitor time > 120 => fail \"No bolt at the mob from afar\"" }, {}, "40"));
     }
 
+    // A wand shoots at any distance: a mage with a mob on it hit it with its staff (2026-12-28).
+    RegisterTest("fight_mage_wands_close", {
+        needAlive,
+        "monitor fights close > 1 => fail \"The mage hits the mob with its weapon after <time elapsed>\"",
+        "monitor time > 50 => pass \"The mage did not hit the mob with its weapon\"",
+        "require bot is level=20 class=mage race=troll",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;172;-4700;19;0",
+        "wait 3",
+        "set mana 0",
+        "spawn mob 3099 dist=3 level=14 hp=6 aggro",
+        "observe"
+    });
+
     // Four in ten creatures that bots fight run for ten seconds at 15% health, and bring others along: extras joined 15% of those
     // fights and 6% of the rest (155,000 fights, 2026-12-26). A bot slows them just before, or stops them. Each at its own place.
     for (auto const& [name, who, strategy, place] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{

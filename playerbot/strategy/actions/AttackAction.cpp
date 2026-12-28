@@ -200,7 +200,11 @@ bool AttackAction::Attack(Player* requester, Unit* target)
             }
 
             ai->PlayAttackEmote(1);
-            result = bot->Attack(target, !ai->IsRanged(bot) || (sServerFacade.GetDistance2d(bot, target) < 5.0f));
+
+            // A bow does not shoot at what is close, but a wand does.
+            const Item* ranged = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_RANGED);
+            const bool hasWand = ranged && ranged->GetProto()->SubClass == ITEM_SUBCLASS_WEAPON_WAND && !ranged->IsBroken();
+            result = bot->Attack(target, !ai->IsRanged(bot) || (!hasWand && sServerFacade.GetDistance2d(bot, target) < 5.0f));
         }
 
         if (result)
