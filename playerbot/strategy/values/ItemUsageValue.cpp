@@ -692,6 +692,10 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
             return sellUsage;
 #endif
 
+        // Common weapons and armor go to a vendor: hardly anybody bids on them (the user's rule, 2026-12-28).
+        if ((proto->Class == ITEM_CLASS_WEAPON || proto->Class == ITEM_CLASS_ARMOR) && proto->Quality <= ITEM_QUALITY_NORMAL)
+            return proto->SellPrice ? sellUsage : ItemUsage::ITEM_USAGE_NONE;
+
         //if item value is significantly higher than its vendor sell price and we actually have money to place the item on ah.
         uint32 ahMoney = AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ah);
 

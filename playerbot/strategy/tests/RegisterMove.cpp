@@ -3540,6 +3540,23 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // Common gear is for a vendor, not for the auction house, whatever it might bring there (the user's rule, 2026-12-28).
+    RegisterTest("sells_common_gear_to_vendor", {
+        needAlive,
+        "require bot is level=40 class=warrior race=orc",
+        "money 20000",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "auction 7809 60000",
+        "auction 923 90000",
+        "give 7809", // Easter Dress
+        "give 923", // Longsword
+        "wait 3",
+        "monitor value uint32 item count::usage 9 > 0 => fail \"The bot wants to auction common gear\"",
+        "monitor value uint32 item count::usage 12 > 1 => pass \"It is for a vendor\"",
+        "monitor time > 25 => fail \"The bot has no use for it at all\"",
+        "observe"
+    });
+
     // An enchanter with the recipe for a Lesser Mystic Wand, which takes one Star Wood of 45 silver: enough for two, not a stack.
     RegisterTest("enchanter_buys_star_wood_for_two_wands", {
         needAlive,
