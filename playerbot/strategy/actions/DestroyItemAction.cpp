@@ -2,6 +2,7 @@
 #include "playerbot/playerbot.h"
 #include "DestroyItemAction.h"
 #include "playerbot/strategy/values/ItemCountValue.h"
+#include "playerbot/strategy/values/ItemUsageValue.h"
 
 using namespace ai;
 
@@ -74,42 +75,60 @@ bool SmartDestroyItemAction::Execute(Event& event)
         return true;
     }
 
-    std::vector<ItemUsage> bestToDestroy = { ItemUsage::ITEM_USAGE_NONE }; //First destroy anything useless.
+    std::vector<std::vector<ItemUsage>> bestToDestroy = { { ItemUsage::ITEM_USAGE_NONE } }; //First destroy anything useless.
 
     if (!AI_VALUE(bool, "can sell") && AI_VALUE(bool, "should get money")) //We need money so quest items are less important since they can't directly be sold.
-    {
-        bestToDestroy.push_back(ItemUsage::ITEM_USAGE_QUEST);
-    }
+        bestToDestroy.push_back({ ItemUsage::ITEM_USAGE_QUEST });
     else //We don't need money so destroy the cheapest stuff.
-    {
-        bestToDestroy.push_back(ItemUsage::ITEM_USAGE_VENDOR);
-        bestToDestroy.push_back(ItemUsage::ITEM_USAGE_BROKEN_AH);
-        bestToDestroy.push_back(ItemUsage::ITEM_USAGE_AH);
-    }
+        bestToDestroy.push_back({ ItemUsage::ITEM_USAGE_VENDOR, ItemUsage::ITEM_USAGE_BROKEN_AH, ItemUsage::ITEM_USAGE_AH });
 
     //If we still need room 
-    bestToDestroy.push_back(ItemUsage::ITEM_USAGE_SKILL); //Items that might help tradeskill are more important than above but still expendable.
-    bestToDestroy.push_back(ItemUsage::ITEM_USAGE_USE); //These are more likely to be useful 'soon' but still expendable.
+    bestToDestroy.push_back({ ItemUsage::ITEM_USAGE_SKILL }); //Items that might help tradeskill are more important than above but still expendable.
+    bestToDestroy.push_back({ ItemUsage::ITEM_USAGE_USE }); //These are more likely to be useful 'soon' but still expendable.
 
-    for (auto& usage : bestToDestroy)
+    // One stack after another, the cheapest first, and no more than it takes: a hunter threw away a bag worth 2.5 gold with some
+    // food and an old belt, all at once (2026-12-28).
+    for (auto& usages : bestToDestroy)
     {
-        std::list<uint32> items = AI_VALUE2(std::list<uint32>, "inventory item ids", "usage " + std::to_string((uint8)usage));
-
-        items.reverse();
-
-        for (auto& item : items)
+        std::vector<std::pair<uint32, Item*>> stacks;
+        for (Item* item : ai->InventoryParseItems("all", IterateItemsMask::ITERATE_ITEMS_IN_BAGS))
         {
-            if (HAS_AI_VALUE2("force item usage", item))
+            ItemPrototype const* proto = item->GetProto();
+            if (item->IsEquipped() || (item->IsBag() && !((Bag*)item)->IsEmpty()) || HAS_AI_VALUE2("force item usage", proto->ItemId))
                 continue;
 
-            FindItemByIdVisitor visitor(item);
-            DestroyItem(&visitor, requester);
+            const ItemUsage usage = AI_VALUE2(ItemUsage, "item usage", ItemQualifier(item).GetQualifier());
+            if (std::find(usages.begin(), usages.end(), usage) == usages.end())
+                continue;
 
-            bagSpace = AI_VALUE(uint8, "bag space");
-
-            if(bagSpace < 90)
-                return true;
+            const uint32 price = usage == ItemUsage::ITEM_USAGE_AH ? std::max(proto->SellPrice, ItemUsageValue::GetBotSellPrice(proto, bot)) : proto->SellPrice;
+            stacks.emplace_back(price * item->GetCount(), item);
         }
+
+        std::stable_sort(stacks.begin(), stacks.end(), [](auto const& a, auto const& b)
+        {
+            return std::make_pair(a.first, a.second->GetEntry()) < std::make_pair(b.first, b.second->GetEntry());
+        });
+
+        uint32 worthless = 0;
+        for (auto const& stack : stacks)
+        {
+            // Of what no vendor pays for, all goes: it would never leave the bags otherwise.
+            if (AI_VALUE(uint8, "bag space") < 90 && (stack.first || stack.second->GetEntry() != worthless))
+                return true;
+
+            worthless = stack.first ? 0 : stack.second->GetEntry();
+
+            std::ostringstream out; out << chat->formatItem(stack.second) << " destroyed";
+            sPlayerbotAIConfig.logEvent(ai, "SmartDestroyItemAction", stack.second->GetProto()->Name1, std::to_string(stack.first));
+            bot->DestroyItem(stack.second->GetBagSlot(), stack.second->GetSlot(), true);
+            ai->TellPlayer(requester, out, PlayerbotSecurityLevel::PLAYERBOT_SECURITY_ALLOW_ALL, false);
+
+            RESET_AI_VALUE(uint8, "bag space");
+        }
+
+        if (AI_VALUE(uint8, "bag space") < 90)
+            return true;
     }
 
     return false;

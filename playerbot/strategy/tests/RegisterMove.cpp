@@ -2620,6 +2620,25 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Bags full of junk: a few of the cheapest stacks go, the dear pieces and the rest of the cheap ones stay for the vendor.
+    RegisterTest("scenario_throws_out_cheapest_first", {
+        needAlive,
+        "monitor has item 4558 < 1 => fail \"The bot threw the barrel out, worth 15 silver\"",
+        "monitor has item 21227 < 1 => fail \"The bot threw the skull out, worth 75 silver\"",
+        "monitor has item 4814 < 1 => fail \"The bot threw every fang out\"",
+        "monitor value uint8 bag space < 90 => pass \"The bot threw out a few fangs after <time elapsed>\"",
+        "monitor time > 40 => fail \"The bot kept its bags full\"",
+        "require bot is level=20 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;172;-4700;19;0",
+        "give 4558",
+        "give 21227",
+        "give 4814 fill",
+        "wait 5",
+        "do action smart destroy item",
+        "observe"
+    });
+
     // A rogue with throwing knives in hand and a common bow in its bags: it has to put the bow on and part with every knife.
     RegisterTest("scenario_rogue_prefers_bow_to_throwing_knives", {
         needAlive,
