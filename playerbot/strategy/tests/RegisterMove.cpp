@@ -3758,6 +3758,78 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // A green sword of 2.7 seconds against the common Longsword of 2.3: only its suffix counted (2026-12-28).
+    RegisterTest("gear_protection_warrior_takes_slower_weapon", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=25 class=warrior gear=empty",
+        "monitor time > 15 => pass \"It took the better sword\"",
+        "talents 2",
+        "learn 201",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "give 923", // Longsword
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=923",
+        "give 3186 property=1187", // Viking Sword of the Bear
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=3186",
+        "observe",
+        gmVisible
+    });
+
+    // Hatchet and mace do the same damage, 1.8 and 2.9 seconds a blow: a tank takes the faster, but at 60 as well the better one if that is slow.
+    struct TankWeapon { std::string name, level, worn, found, wields; };
+    for (TankWeapon const& c : { TankWeapon{ "takes_faster_of_two_alike", "26", "865", "15231", "15231" }, TankWeapon{ "keeps_faster_of_two_alike", "26", "15231", "865", "15231" },
+        TankWeapon{ "takes_faster_of_two_alike_at_60", "60", "865", "15231", "15231" }, TankWeapon{ "keeps_faster_of_two_alike_at_60", "60", "15231", "865", "15231" },
+        TankWeapon{ "takes_slower_better_one_at_60", "60", "15231", "15228", "15228" } }) // Smashing Star, 2.8 seconds
+        RegisterTest("gear_protection_warrior_" + c.name, {
+            gmInvisible,
+            needAlive,
+            "require bot is level=" + c.level + " class=warrior gear=empty",
+            "monitor time > 15 => pass \"It wields the right one\"",
+            "talents 2",
+            "learn 196",
+            "learn 198",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "give " + c.worn + " property=1188", // of the Bear
+            "do equip upgrades",
+            "wait 3",
+            "require equip main hand=" + c.worn,
+            "give " + c.found + " property=1188",
+            "do equip upgrades",
+            "wait 3",
+            "require equip main hand=" + c.wields,
+            "observe",
+            gmVisible
+        });
+
+    // Caronato fought with a two-handed hammer, and had this mace and shield in the bags for sale (2026-12-28).
+    RegisterTest("gear_protection_warrior_leaves_two_hander", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=25 class=warrior gear=empty",
+        "monitor time > 15 => pass \"It fights with mace and shield\"",
+        "talents 2",
+        "learn 198",
+        "learn 199",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "give 5322", // Demolition Hammer
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=5322",
+        "require wants to wear 15223",
+        "give 15223", // Jagged Star
+        "give 3655", // Burnished Shield
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=15223",
+        "require equip off hand=3655",
+        "observe",
+        gmVisible
+    });
+
     // Fury wants two weapons, but not at any price: a grey mace took the place of a far better axe, which was then sold (Qumollo, 2026-12-27).
     RegisterTest("gear_fury_warrior_keeps_better_two_hander", {
         gmInvisible,

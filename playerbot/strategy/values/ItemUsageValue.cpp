@@ -892,6 +892,16 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
     }
 
 
+    // Those built to tank fight with a weapon for one hand and a shield. Against a two-hander by its score such a weapon lost, and the
+    // shield could not go on: Caronato had both for sale (2026-12-28).
+    if (slot == EQUIPMENT_SLOT_MAINHAND && oldItem && oldItem->GetProto()->InventoryType == INVTYPE_2HWEAPON && itemProto->Class == ITEM_CLASS_WEAPON &&
+        shouldEquip && itemProto->InventoryType != INVTYPE_2HWEAPON && bot->HasSkill(SKILL_SHIELD) && sRandomItemMgr.GetPlayerSpecName(bot) == "prot" &&
+        !MustEquipForQuest(oldItem->GetProto(), bot))
+    {
+        Item* own = CurrentItem(itemProto, bot);
+        return own && own->GetUInt32Value(ITEM_FIELD_MAXDURABILITY) && !own->GetUInt32Value(ITEM_FIELD_DURABILITY) ? ItemUsage::ITEM_USAGE_BROKEN_EQUIP : ItemUsage::ITEM_USAGE_EQUIP;
+    }
+
     // Protection warriors carry a shield, not a second weapon: by the scores alone a weapon's damage beat any shield.
     if (slot == EQUIPMENT_SLOT_OFFHAND && bot->getClass() == CLASS_WARRIOR && bot->HasSkill(SKILL_SHIELD) && sRandomItemMgr.GetPlayerSpecName(bot) == "prot")
     {
@@ -991,8 +1001,10 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
         isBetter = true;
     else if (statWeight == oldStatWeight && itemProto->Quality > oldItemProto->Quality)
         isBetter = true;
-    else if (statWeight == oldStatWeight && itemProto->Quality == oldItemProto->Quality && itemProto->ItemLevel > oldItemProto->ItemLevel)
+    else if (statWeight == oldStatWeight && itemProto->Quality == oldItemProto->Quality && IsFasterForTank(bot, itemProto, oldItemProto))
         isBetter = true;
+    else if (statWeight == oldStatWeight && itemProto->Quality == oldItemProto->Quality && itemProto->ItemLevel > oldItemProto->ItemLevel)
+        isBetter = !IsFasterForTank(bot, oldItemProto, itemProto);
 
     // While levelling the scores shift with what else it wears: a small gain is not worth the change, nor the money.
     if (sRandomItemMgr.IsLevelling(bot) && oldStatWeight && statWeight > oldStatWeight && statWeight * 10 < oldStatWeight * 11)
@@ -2057,6 +2069,12 @@ bool ItemUsageValue::WantsOffhandWeapon(Player* bot)
 
     Item const* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
     return weapon && weapon->GetProto()->InventoryType != INVTYPE_2HWEAPON;
+}
+
+bool ItemUsageValue::IsFasterForTank(Player* bot, ItemPrototype const* proto, ItemPrototype const* other)
+{
+    return proto->Class == ITEM_CLASS_WEAPON && other->Class == ITEM_CLASS_WEAPON && !proto->IsRangedWeapon() && !other->IsRangedWeapon() &&
+        proto->Delay < other->Delay && bot->HasSkill(SKILL_SHIELD) && sRandomItemMgr.GetPlayerSpecName(bot) == "prot";
 }
 
 bool ItemUsageValue::WantsTwoWeapons(Player* bot)

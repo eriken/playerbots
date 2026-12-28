@@ -2139,12 +2139,8 @@ uint32 RandomItemMgr::CalculateStatWeight(uint8 playerclass, uint8 spec, ItemPro
         return 0;
 #endif
 
-    // limit speed for tank weapons
-    if (!isWhitelist && spec == 3 && proto->IsWeapon() && proto->Delay > 2300)
-        return 0;
-
-    if (!isWhitelist && spec == 5 && proto->IsWeapon() && proto->Delay > 2400)
-        return 0;
+    // Tank weapons of more than 2.3 seconds were worth no more than their suffix, and six of twelve protection warriors held on to a
+    // common Flail or Longsword for it. Speed only decides between two that are otherwise alike, see ItemUsageValue::IsFasterForTank.
 
     // While levelling an item with a stat of no use counts for its stamina and whatever else is.
     // check for caster item

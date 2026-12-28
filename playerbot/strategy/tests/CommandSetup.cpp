@@ -354,7 +354,14 @@ TestResult CommandSetupGiveItem::Execute(const std::string& params, Player* bot,
         const size_t space = param.find(' ');
         const int count = space == std::string::npos ? 1 : std::max(1, atoi(param.c_str() + space));
 
-        Item* pItem = bot->StoreNewItemInInventorySlot(itemId, count);
+        // "give <item> property=<id>": with this random suffix and not just any, to compare it with another
+        Item* pItem = nullptr;
+        ItemPosCountVec suffixDest;
+        const size_t property = param.find(" property=");
+        if (property == std::string::npos)
+            pItem = bot->StoreNewItemInInventorySlot(itemId, count);
+        else if (bot->CanStoreNewItem(NULL_BAG, NULL_SLOT, suffixDest, itemId, 1) == EQUIP_ERR_OK)
+            pItem = bot->StoreNewItem(suffixDest, itemId, true, atoi(param.c_str() + property + 10));
 
         if (!pItem)
         {

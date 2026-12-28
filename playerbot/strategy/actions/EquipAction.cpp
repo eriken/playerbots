@@ -517,7 +517,14 @@ bool EquipUpgradesAction::Execute(Event& event)
         if (iMain != jMain)
             return iMain; // mainhand comes first
 
-        return sRandomItemMgr.ItemStatWeight(plr, i) > sRandomItemMgr.ItemStatWeight(plr, j); });
+        const uint32 iWeight = sRandomItemMgr.ItemStatWeight(plr, i), jWeight = sRandomItemMgr.ItemStatWeight(plr, j);
+        if (iWeight != jWeight)
+            return iWeight > jWeight;
+
+        if (i->GetProto()->Quality != j->GetProto()->Quality)
+            return i->GetProto()->Quality > j->GetProto()->Quality;
+
+        return ItemUsageValue::IsFasterForTank(plr, i->GetProto(), j->GetProto()); });
 
     if (ItemUsageValue::WantsTwoWeapons(bot))
     {
@@ -565,7 +572,8 @@ bool EquipUpgradesAction::Execute(Event& event)
     }
 
     // Check if main-hand has higher top-end damage than off-hand
-    if (didEquip && bot->CanDualWield())
+    // Not for one built to tank and without a shield as yet: its main hand is the better or faster one, see IsFasterForTank.
+    if (didEquip && bot->CanDualWield() && !(bot->getClass() == CLASS_WARRIOR && sRandomItemMgr.GetPlayerSpecName(bot) == "prot"))
     {
         Item* mh = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
         Item* oh = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
