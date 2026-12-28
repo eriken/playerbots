@@ -953,6 +953,10 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
         z = healer->GetPositionZ();
     }
 
+    // "bottom": below the bot, on the ground under the water.
+    if (params.find("bottom") != std::string::npos)
+        z = bot->GetTerrain()->GetHeightStatic(x, y, z);
+
     bot->GetMap()->ForceLoadGrid(bot->GetPositionX(), bot->GetPositionY());
 
     TempSpawnSettings settings(bot, entryId, x, y, z,

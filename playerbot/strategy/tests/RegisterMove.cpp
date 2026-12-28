@@ -3225,6 +3225,25 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The mesh has the seabed and the surface, which meet only at the shore. The crawlers that Ohjosh shot from the surface off
+    // Desolace walked ashore and came back over the water, and it went the same way to them (2026-12-28).
+    for (bool mob : { true, false })
+        RegisterTest(mob ? "fight_mob_swims_up_from_bottom" : "fight_bot_swims_down_to_bottom", {
+            needAlive,
+            "monitor mob distance < 5 => pass \"They met after <time elapsed>\"",
+            "monitor mob distance > 45 => fail \"One of them went a long way around, the bot is at <current position>\"",
+            "monitor time > 40 => fail \"They did not meet, the bot is at <current position>\"",
+            mob ? "require bot is level=40 class=hunter race=troll" : "require bot is level=40 class=warrior race=troll",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "co -solo pull,-flee",
+            "nc -solo pull",
+            mob ? "wait 1" : "take ranged",
+            "teleport 1;-589;2690;-1.58;0",
+            "wait 3",
+            "spawn mob 11562 dist=25 level=36 hp=20 bottom aggro",
+            "observe"
+        });
+
     // Three golems in a triangle, too far from each other to answer a call, but near enough to see a fight at any of them.
     // The warrior is to draw one out and kill it with the others still where they were.
     RegisterNamedLocation("camp_left", GuidPosition(ObjectGuid(), WorldPosition(1, -6315, -3951, -58.7)));
