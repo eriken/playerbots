@@ -315,6 +315,23 @@ bool MonitorLacksAura::IsConditionMet(const std::string& monitorStr, Player* bot
     return spellId && !bot->HasAura(spellId);
 }
 
+bool MonitorGaveBuff::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    PlayerbotAI* ai = bot->GetPlayerbotAI();
+    const size_t npc = monitorStr.find("npc ");
+    const uint32 entry = npc == std::string::npos ? 0 : std::atoi(monitorStr.c_str() + npc + 4);
+    for (const ObjectGuid& guid : ai->GetAiObjectContext()->GetValue<std::list<ObjectGuid>>(entry ? "nearest npcs" : "nearest friendly players")->Get())
+    {
+        Unit* unit = ai->GetUnit(guid);
+        if (!unit || unit == bot || (entry && unit->GetEntry() != entry))
+            continue;
+        for (auto const& [id, holder] : unit->GetSpellAuraHolderMap())
+            if (holder->GetCasterGuid() == bot->GetObjectGuid())
+                return true;
+    }
+    return false;
+}
+
 // =====================================================
 // MonitorPetFed
 // Format: "pet fed => pass/fail \"message\""

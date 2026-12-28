@@ -7,6 +7,13 @@ using namespace ai;
 
 extern std::vector<std::string> split(const std::string &s, char delim);
 
+// The npc a bot is about to talk to is looked at too, and got its buffs: those are for players, bots and their pets (the user's
+// wish, 2026-12-28).
+static bool IsPlayerOrPet(Unit* unit)
+{
+    return unit && (unit->IsPlayer() || (dynamic_cast<Pet*>(unit) && unit->GetMasterGuid().IsPlayer()));
+}
+
 class PlayerWithoutAuraPredicate : public FindPlayerPredicate, public PlayerbotAIAware
 {
 public:
@@ -18,6 +25,8 @@ public:
     {
         Pet* pet = dynamic_cast<Pet*>(unit);
         if (pet && (pet->getPetType() == MINI_PET || pet->getPetType() == SUMMON_PET))
+            return false;
+        if (!IsPlayerOrPet(unit))
             return false;
 
         if (!sServerFacade.IsAlive(unit)) return false;
@@ -97,6 +106,8 @@ public:
     {
         Pet* pet = dynamic_cast<Pet*>(unit);
         if (pet && (pet->getPetType() == MINI_PET || pet->getPetType() == SUMMON_PET))
+            return false;
+        if (!IsPlayerOrPet(unit))
             return false;
 
         if (!sServerFacade.IsAlive(unit)) return false;

@@ -268,6 +268,29 @@ TestResult RequireStartsInOwnValley::Execute(const std::string& params, Player* 
     return wrong.empty() ? TestResult::PASS : TestResult::FAIL;
 }
 
+TestResult RequireNoBuffForNpc::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    AiObjectContext* context = ai->GetAiObjectContext();
+    const uint32 entry = std::strtoul(params.c_str(), nullptr, 10);
+    const size_t split = params.find(": ");
+    for (const ObjectGuid& guid : AI_VALUE(std::list<ObjectGuid>, "nearest npcs"))
+    {
+        Unit* unit = ai->GetUnit(guid);
+        if (split == std::string::npos || !unit || unit->GetEntry() != entry)
+            continue;
+
+        const std::string spell = params.substr(split + 2) + "-0";
+        SET_AI_VALUE(GuidPosition, "rpg target", GuidPosition(unit));
+        RESET_AI_VALUE2(ObjectGuid, "friendly unit without aura", spell);
+        const ObjectGuid chosen = AI_VALUE2(ObjectGuid, "friendly unit without aura", spell);
+        message = "The bot would buff " + std::string(chosen == unit->GetObjectGuid() ? "the npc" : chosen ? "somebody else" : "nobody");
+        return chosen == unit->GetObjectGuid() ? TestResult::FAIL : TestResult::PASS;
+    }
+    message = "No such npc near: " + params;
+    return TestResult::IMPOSSIBLE;
+}
+
 TestResult RequireWantsToWear::Execute(const std::string& params, Player* bot,
             PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

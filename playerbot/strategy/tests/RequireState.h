@@ -82,6 +82,15 @@ namespace ai
         std::string GetName() const override { return "require area level"; }
     };
 
+    // "require no buff for npc <entry>: <spell>": the bot would not choose it to buff while it has business with it
+    class RequireNoBuffForNpc : public TestRequire
+    {
+    public:
+        virtual TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "require no buff for npc"; }
+    };
+
     // "require wants to wear <itemId>": an item it doesn't have, which it would buy, roll need for or choose as a reward
     class RequireWantsToWear : public TestRequire
     {

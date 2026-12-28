@@ -2238,6 +2238,47 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The user saw a bot buff an npc (2026-12-28). There were two ways to it: whom a bot was to talk to could be chosen for a buff,
+    // and one time in eleven it cast any spell it has on them. Another bot still gets its buff.
+    RegisterTest("buff_choice_not_npc", {
+            needAlive,
+            "require bot is level=20 class=priest race=human",
+            "learn 1244", // Power Word: Fortitude
+            "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+            "teleport 0;-9465;71;56.8;1.5",
+            "wait 3",
+            "require no buff for npc 240: power word: fortitude"
+    });
+
+    std::vector<std::string> spells = {
+            "monitor gave npc 240 a buff => fail \"The druid gave the marshal a buff after <time elapsed>\"",
+            "monitor time > 50 => pass \"The marshal got no buff\"",
+            needAlive,
+            "require bot is level=5 class=druid race=night_elf", // Mark of the Wild is among the few it has
+            "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+            "teleport 0;-9465;71;56.8;1.5",
+            "wait 3" };
+    for (uint32 i = 0; i < 20; ++i)
+    {
+        spells.push_back("do at npc 240 action cast random spell");
+        spells.push_back("wait 2");
+    }
+    spells.push_back("observe");
+    RegisterTest("buff_random_spell_not_npc", spells);
+
+    RegisterTest("buff_for_other_bot", {
+            "monitor gave player a buff => pass \"The priest gave the other bot a buff after <time elapsed>\"",
+            "monitor time > 60 => fail \"The other bot got no buff\"",
+            needAlive,
+            "require bot is level=20 class=priest race=human",
+            "learn 1244", // Power Word: Fortitude
+            "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+            "teleport 0;-9040;-45;88;0",
+            "wait 3",
+            "spawn level=18 class=warrior race=human login=1",
+            "observe"
+    });
+
     // The next three pairs belong together: run both at the same time. The first of each only stands by and always passes.
     for (auto const& [name, who, where, spell] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
         { "breath_with_warlock_ashore", "class=warlock race=human", "0;-5218;-3112;301.2;1.5", "5697" },

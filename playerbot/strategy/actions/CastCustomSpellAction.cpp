@@ -453,6 +453,12 @@ bool CastRandomSpellAction::Execute(Event& event)
         }
     }
 
+    // An npc it talks to gets none of it: buffs are for players, bots and their pets (the user's wish, 2026-12-28).
+    if (target && !target->IsPlayer() && !target->GetMasterGuid().IsPlayer() && sServerFacade.IsFriendlyTo(bot, target))
+    {
+        target = nullptr;
+    }
+
     if (!got && !target)
     {
         target = bot;

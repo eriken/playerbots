@@ -383,6 +383,23 @@ TestResult CommandSetupDo::Execute(const std::string& params, Player* bot,
         return TestResult::IMPOSSIBLE;
     }
 
+    // "do at npc <entry> action <name>" runs an action on the nearest such npc, as when the bot has business with it. It need not work.
+    if (params.find("at npc ") == 0)
+    {
+        const uint32 entry = std::atoi(params.c_str() + 7);
+        const size_t split = params.find(" action ");
+        for (const ObjectGuid& guid : ai->GetAiObjectContext()->GetValue<std::list<ObjectGuid>>("nearest npcs")->Get())
+        {
+            Unit* unit = ai->GetUnit(guid);
+            if (split == std::string::npos || !unit || unit->GetEntry() != entry)
+                continue;
+            ai->DoSpecificAction(params.substr(split + 8), Event("rpg action", ChatHelper::formatWorldobject(unit)), true);
+            return TestResult::PASS;
+        }
+        message = "No such npc near: " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
     // "do refused action <name>" passes if the bot can't do it now.
     if (params.find("refused action ") == 0)
     {

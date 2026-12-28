@@ -52,6 +52,7 @@ TestAction::TestAction(PlayerbotAI* ai, std::string name)
     commands.push_back(std::make_unique<RequireAreaLevel>());
     commands.push_back(std::make_unique<RequireGoalPutOff>());
     commands.push_back(std::make_unique<RequireWantsToWear>());
+    commands.push_back(std::make_unique<RequireNoBuffForNpc>());
     commands.push_back(std::make_unique<RequireStartsInOwnValley>());
     commands.push_back(std::make_unique<RequireClassQuestWanted>());
     commands.push_back(std::make_unique<RequireClassQuestUnwanted>());
@@ -222,6 +223,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorDemonOut>());
     monitors.push_back(std::make_unique<MonitorHasAura>());
     monitors.push_back(std::make_unique<MonitorLacksAura>());
+    monitors.push_back(std::make_unique<MonitorGaveBuff>());
     monitors.push_back(std::make_unique<MonitorPetFed>());
     monitors.push_back(std::make_unique<MonitorKnows>());
     monitors.push_back(std::make_unique<MonitorStopped>());
