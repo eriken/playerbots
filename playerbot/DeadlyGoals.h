@@ -13,13 +13,15 @@ namespace ai
     // (2026-12-24: 404 of 1705): it came back to life and went on. After a death it leaves the goal alone for two hours (the
     // user's wish), and after a second within six hours for six, or until its next level. Quests and creatures to fight only: a repairer or a trainer it can't do without.
     // Where the creatures are too high for it, one death is enough, and it stays away from the place, and a goal there, until its
-    // level is right for it (the user's wish). All of it is saved: when the hours were not, every restart sent the bots back to
+    // level is right for it (the user's wish). From there only: a quest has more places. Auder and Cedarion (15) gave up their quest
+    // for bears from all over Silverpine until level 27 and 21 for one death each, and killed creatures worth nothing for a day
+    // (2026-12-28). All of it is saved: when the hours were not, every restart sent the bots back to
     // what had killed them, 32 deaths an hour on 2026-12-25 where it was 1 in a night without restarts.
     class DeadlyGoals
     {
     public:
         // What was saved for this bot, but for what its level is right for by now
-        void Load(uint32 guid, uint32 level);
+        void Load(uint32 guid, uint32 level, bool alliance);
         // Takes in one saved line. False if it no longer matters.
         bool Recall(const std::string& kind, const std::string& value, uint32 level, time_t now = time(nullptr));
         // The line saved for a death at this goal, empty for one that is never put off
@@ -28,7 +30,8 @@ namespace ai
         void DiedAmongTooHigh(const WorldPosition& place, uint32 fitFrom);
         // Whether it died near there less than half an hour ago as well. Then it leaves the place, and a goal there, alone for two hours.
         bool DiedAgain(const WorldPosition& place, time_t now = time(nullptr));
-        void LeaveUntil(TravelDestination* destination, uint32 fitFrom);
+        // Killed by one that is not from there: for two hours.
+        void PutOffPlace(const WorldPosition& place, time_t now = time(nullptr));
         void PutOff(TravelDestination* destination, uint32 level, time_t now = time(nullptr));
         bool Avoids(TravelDestination* destination, uint32 level, time_t now = time(nullptr)) const;
         bool AvoidsPlace(TravelDestination* destination, const WorldPosition& place, uint32 level, time_t now = time(nullptr)) const;
@@ -48,6 +51,7 @@ namespace ai
         void SaveUntil(const std::string& kind, const std::string& value) const; // For a few hours: clears what is older
 
         uint32 owner = 0; // Nothing is saved without one
+        bool ofAlliance = false;
         std::map<uint64, Goal> goals;
         std::vector<std::pair<WorldPosition, time_t>> lastDeaths;
         std::vector<std::pair<WorldPosition, time_t>> putOffPlaces; // and until when

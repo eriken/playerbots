@@ -144,7 +144,7 @@ PlayerbotAI::PlayerbotAI(Player* bot) :
 {
     this->bot = bot;
     if (bot->GetTotalPlayedTime() > HOUR) // Not for the bots of a test, which are deleted after it
-        deadlyGoals.Load(bot->GetGUIDLow(), bot->GetLevel());
+        deadlyGoals.Load(bot->GetGUIDLow(), bot->GetLevel(), bot->GetTeam() == ALLIANCE);
     if (!bot->isTaxiCheater() && HasCheat(BotCheatMask::taxi))
         bot->SetTaxiCheater(true);
 
@@ -1262,22 +1262,18 @@ void PlayerbotAI::OnDeath()
                 // the bot, its body anywhere else.
                 const bool alliance = bot->GetTeam() == ALLIANCE;
                 const WorldPosition place(bot);
-                const uint32 fitFrom = TripDanger::FitFrom(place.getMapId(), place.getX(), place.getY(), place.getZ(), alliance, bot->GetLastDeath().recorded ? bot->GetLastDeath().killerLevel : 0);
-                if (!bot->GetGroup() && place.isOverworld() && bot->GetLevel() < fitFrom)
+                const uint32 killerLevel = bot->GetLastDeath().recorded ? bot->GetLastDeath().killerLevel : 0;
+                const uint32 fitFrom = TripDanger::FitFrom(place.getMapId(), place.getX(), place.getY(), place.getZ(), alliance, killerLevel);
+                // A killer that only came by may still be near, so the graveyard for that one too.
+                const bool passing = bot->GetLevel() >= fitFrom && bot->GetLevel() + 3 < killerLevel;
+                if (!bot->GetGroup() && place.isOverworld() && (bot->GetLevel() < fitFrom || passing))
                 {
                     diedAmongTooHigh = true;
-                    deadlyGoals.DiedAmongTooHigh(place, fitFrom);
-
-                    // On the way to a goal in a better place, the way is to blame: see ChooseTravelTargetAction::PickBestTarget.
-                    if (goal && travelTarget->GetPosition())
-                    {
-                        const WorldPosition there = *travelTarget->GetPosition();
-                        const uint32 goalFitFrom = there.distance(place) < 500.0f ? fitFrom : TripDanger::FitFrom(there.getMapId(), there.getX(), there.getY(), there.getZ(), alliance);
-                        if (bot->GetLevel() < goalFitFrom)
-                            deadlyGoals.LeaveUntil(goal, goalFitFrom);
-                        else
-                            deadlyGoals.Died(goal, bot->GetLevel());
-                    }
+                    if (passing)
+                        deadlyGoals.PutOffPlace(place);
+                    else
+                        deadlyGoals.DiedAmongTooHigh(place, fitFrom);
+                    deadlyGoals.Died(goal, bot->GetLevel()); // For hours only: a quest has more places than this one
                 }
                 else if (bot->GetLastDeath().recorded) // Not a bot that was dead when it logged in
                     deadlyGoals.Died(goal, bot->GetLevel());
@@ -1292,7 +1288,9 @@ void PlayerbotAI::OnDeath()
                     sLog.outString("[DeadlyGoals] %s (%u) died in %s again, and stays away for two hours", bot->GetName(), bot->GetLevel(), place.getAreaName(true, true).c_str());
                 }
 
-                if (diedAmongTooHigh)
+                if (diedAmongTooHigh && passing)
+                    sLog.outString("[DeadlyGoals] %s (%u) died in %s by one of level %u that came by, and stays away for two hours", bot->GetName(), bot->GetLevel(), place.getAreaName(true, true).c_str(), killerLevel);
+                else if (diedAmongTooHigh)
                     sLog.outString("[DeadlyGoals] %s (%u) died in %s, fit from level %u, and stays away until then", bot->GetName(), bot->GetLevel(), place.getAreaName(true, true).c_str(), fitFrom);
                 if (goal && deadlyGoals.Avoids(goal, bot->GetLevel()))
                     sLog.outString("[DeadlyGoals] %s (%u) leaves it for later: %s", bot->GetName(), bot->GetLevel(), goal->GetTitle().c_str());

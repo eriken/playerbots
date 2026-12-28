@@ -330,6 +330,22 @@ TestResult RequireGoalPutOff::Execute(const std::string& params, Player* bot,
     if (afterRestart.Recall("death", DeadlyGoals::DeathLine(goal, level, now - 7 * HOUR), level, now))
         return fail("A death seven hours ago still counts after a restart");
 
+    // "death" lines hold the time, the level and the key of the goal
+    const std::string line = DeadlyGoals::DeathLine(goal, level, now);
+    DeadlyGoals old;
+    if (old.Recall("goal", std::to_string(level + 10) + line.substr(line.rfind(' ')), level, now) || old.Avoids(goal, level, now))
+        return fail("A quest is given up for ten levels because of a death at one of its places");
+
+    // Killed by one 20 levels above what lives there: it came by. One of a level that does stay there still counts.
+    const WorldPosition here(bot);
+    const bool alliance = bot->GetTeam() == ALLIANCE;
+    const uint32 fit = TripDanger::FitFrom(here.getMapId(), here.getX(), here.getY(), here.getZ(), alliance);
+    if (TripDanger::FitFrom(here.getMapId(), here.getX(), here.getY(), here.getZ(), alliance, there + 20) != fit)
+        return fail("A killer that only came by counts as living there");
+    // Southshore: guards of level 55 that leave the Horde alone until it comes near
+    if (TripDanger::FitFrom(0, -851.0f, -539.0f, 11.0f, false, 55) != 52)
+        return fail("The guards of Southshore don't count for the Horde: fit from " + std::to_string(TripDanger::FitFrom(0, -851.0f, -539.0f, 11.0f, false, 55)));
+
     ai->deadlyGoals.DiedAmongTooHigh(WorldPosition(bot), level + 5);
     if (ai->deadlyGoals.AvoidsPlace(goal, WorldPosition(bot), level + 5) || !ai->deadlyGoals.AvoidsPlace(goal, WorldPosition(bot), level + 4))
         return fail("The place is not left alone until the bot's level is right for it");

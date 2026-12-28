@@ -31,7 +31,9 @@ namespace ai
         // two continents says nothing about the jungle behind the harbour.
         float ExtraYardsToGo(Player* bot, const WorldPosition& to);
 
-        // The level from which a place is fit for a bot: three below the creatures around, or below the one that killed it there.
+        // The level from which a place is fit for a bot: three below the creatures around, or below the one that killed it there, if
+        // one as strong as that stays around. The Son of Arugal walks all of Silverpine, and a duel or a guard on patrol can kill
+        // anywhere: 116 bots kept away from 202 places fit for them, for one that had only come by (2026-12-28).
         uint32 FitFrom(uint32 map, float x, float y, float z, bool alliance, uint32 killerLevel = 0);
 
         // Above this a trip is not worth it: 1,000 yards among creatures five levels above the bot, or 200 where they are 13 above.

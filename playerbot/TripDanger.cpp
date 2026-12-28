@@ -20,6 +20,9 @@ namespace
     constexpr float CAMP = 50.0f;
     constexpr uint32 CAMP_FROM_LEVEL = 10;
 
+    // A creature that killed a bot belongs to a place when one of that level has its spot this near, and does not walk a round.
+    constexpr float STAYS_NEAR = 200.0f;
+
     // Elites on the continents, where a bot is mostly alone. They killed bots five to eight levels above them more often than any
     // others, and hardly any from nine up (680 deaths, 2026-12-23 to 26). One by itself can be passed or run from. They count for
     // themselves: as three levels more, in one average with the Grimtotem next to them, those before Razorfen Downs were nothing
@@ -38,6 +41,8 @@ namespace
         {
             for (CreatureDataPair const* pair : WorldPosition().getCreaturesNear())
             {
+                AddStaying(*pair);
+
                 // Those of a festival or invasion are seldom there either: markers of the Lunar Festival made the Undercity a place
                 // for level 57.
                 if (sGameEventMgr.GetGameEventId<Creature>(pair->first) > 0)
@@ -115,7 +120,47 @@ namespace
             return uint8(std::min(255u, level));
         }
 
+        // Also those that attack only when attacked, or to help another: guards, and the striders of Arathi.
+        bool Stays(uint32 map, float x, float y, bool alliance, uint32 level) const
+        {
+            const int32 squaresAway = int32(std::ceil(STAYS_NEAR / SQUARE));
+            for (int32 dx = -squaresAway; dx <= squaresAway; ++dx)
+                for (int32 dy = -squaresAway; dy <= squaresAway; ++dy)
+                {
+                    auto found = squares.find(Key(map, x + dx * SQUARE, y + dy * SQUARE));
+                    if (found == squares.end())
+                        continue;
+                    for (Spot const& spot : alliance ? found->second.allianceStaying : found->second.hordeStaying)
+                        if (spot.level >= level && (spot.x - x) * (spot.x - x) + (spot.y - y) * (spot.y - y) < STAYS_NEAR * STAYS_NEAR)
+                            return true;
+                }
+            return false;
+        }
+
     private:
+        void AddStaying(CreatureDataPair const& pair)
+        {
+            CreatureData const& data = pair.second;
+            if (data.movementType == WAYPOINT_MOTION_TYPE || sGameEventMgr.GetGameEventId<Creature>(pair.first) > 0)
+                return;
+
+            uint32 alliance = 0, horde = 0;
+            for (CreatureInfo const* info : TripDanger::SpawnsOf(pair))
+                if (FactionTemplateEntry const* faction = sFactionTemplateStore.LookupEntry(info->Faction))
+                {
+                    if (!(faction->friendGroupMask & FACTION_GROUP_MASK_ALLIANCE))
+                        alliance = std::max(alliance, info->MaxLevel);
+                    if (!(faction->friendGroupMask & FACTION_GROUP_MASK_HORDE))
+                        horde = std::max(horde, info->MaxLevel);
+                }
+
+            Square& square = squares[Key(data.mapid, data.posX, data.posY)];
+            if (alliance)
+                square.allianceStaying.push_back({ data.posX, data.posY, data.posZ, alliance });
+            if (horde)
+                square.hordeStaying.push_back({ data.posX, data.posY, data.posZ, horde });
+        }
+
         struct Average
         {
             uint32 sum = 0, count = 0;
@@ -124,7 +169,7 @@ namespace
         };
 
         struct Spot { float x, y, z; uint32 level; };
-        struct Square { Average alliance, horde; std::vector<Spot> allianceSpots, hordeSpots, allianceElites, hordeElites; };
+        struct Square { Average alliance, horde; std::vector<Spot> allianceSpots, hordeSpots, allianceElites, hordeElites, allianceStaying, hordeStaying; };
 
         static int32 Side(float at) { return int32(std::floor(at / SQUARE)); }
 
@@ -172,11 +217,16 @@ std::vector<CreatureInfo const*> TripDanger::SpawnsOf(CreatureDataPair const& sp
     return creatures;
 }
 
+// Made on first use, also when several searches start at once.
+static HostileLevels const& Levels()
+{
+    static const HostileLevels levels;
+    return levels;
+}
+
 uint8 TripDanger::HostileLevel(uint32 map, float x, float y, float z, bool alliance)
 {
-    // Made on first use, also when several searches start at once.
-    static const HostileLevels levels;
-    return levels.Get(map, x, y, z, alliance);
+    return Levels().Get(map, x, y, z, alliance);
 }
 
 float TripDanger::Factor(float hostileLevel, uint32 level)
@@ -186,7 +236,9 @@ float TripDanger::Factor(float hostileLevel, uint32 level)
 
 uint32 TripDanger::FitFrom(uint32 map, float x, float y, float z, bool alliance, uint32 killerLevel)
 {
-    const uint32 highest = std::max(killerLevel, uint32(HostileLevel(map, x, y, z, alliance)));
+    uint32 highest = HostileLevel(map, x, y, z, alliance);
+    if (killerLevel > highest && Levels().Stays(map, x, y, alliance, killerLevel))
+        highest = killerLevel;
     return highest > 3 ? highest - 3 : 1;
 }
 

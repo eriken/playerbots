@@ -1,6 +1,7 @@
 #include "playerbot/playerbot.h"
 #include "playerbot/DeadlyGoals.h"
 #include "playerbot/TravelMgr.h"
+#include "playerbot/TripDanger.h"
 #include <sstream>
 
 using namespace ai;
@@ -59,8 +60,9 @@ void DeadlyGoals::Died(uint64 key, uint32 level, time_t now)
     goal.level = std::max(goal.level, level);
 }
 
-void DeadlyGoals::Load(uint32 guid, uint32 level)
+void DeadlyGoals::Load(uint32 guid, uint32 level, bool alliance)
 {
+    ofAlliance = alliance;
     auto results = CharacterDatabase.PQuery("SELECT `id`, `key`, `value` FROM `ai_playerbot_db_store` WHERE `guid` = '%u' AND `preset` = 'deadly' ORDER BY `id`", guid);
     if (results)
     {
@@ -110,21 +112,27 @@ bool DeadlyGoals::Recall(const std::string& kind, const std::string& value, uint
         return true;
     }
 
-    const uint32 fitFrom = uint32(first);
+    if (kind == "place later")
+    {
+        const time_t until = time_t(first) + LEAVE_PLACE_FOR;
+        in >> map >> x >> y >> z;
+        if (now >= until)
+            return false;
+        putOffPlaces.push_back({ WorldPosition(map, x, y, z), until });
+        return true;
+    }
+
+    // Until 2026-12-28 a "goal" was left alone until some level as well: no longer.
+    if (kind != "place")
+        return false;
+
+    // And a place for the level of any killer: looked at again, by the creatures that stay there.
+    in >> map >> x >> y >> z;
+    const uint32 fitFrom = std::min(uint32(first), TripDanger::FitFrom(map, x, y, z, ofAlliance, uint32(first) + 3));
     if (fitFrom <= level)
         return false;
 
-    if (kind == "place")
-    {
-        in >> map >> x >> y >> z;
-        places.push_back({ WorldPosition(map, x, y, z), fitFrom });
-    }
-    else
-    {
-        in >> key;
-        goals[key].until = std::numeric_limits<time_t>::max();
-        goals[key].level = std::max(goals[key].level, fitFrom - 1);
-    }
+    places.push_back({ WorldPosition(map, x, y, z), fitFrom });
     return true;
 }
 
@@ -195,15 +203,12 @@ void DeadlyGoals::PutOff(uint64 key, uint32 level, time_t until)
     goal.level = std::max(goal.level, level);
 }
 
-void DeadlyGoals::LeaveUntil(TravelDestination* destination, uint32 fitFrom)
+void DeadlyGoals::PutOffPlace(const WorldPosition& place, time_t now)
 {
-    if (const uint64 key = destination ? KeyOf(destination) : 0)
-    {
-        Goal& goal = goals[key];
-        goal.until = std::numeric_limits<time_t>::max();
-        goal.level = std::max(goal.level, fitFrom - 1);
-        Save("goal", std::to_string(fitFrom) + " " + std::to_string(key));
-    }
+    putOffPlaces.push_back({ place, now + LEAVE_PLACE_FOR });
+    std::ostringstream saved;
+    saved << now << " " << place.getMapId() << " " << place.getX() << " " << place.getY() << " " << place.getZ();
+    SaveUntil("place later", saved.str());
 }
 
 bool DeadlyGoals::AvoidsPlace(TravelDestination* destination, const WorldPosition& place, uint32 level, time_t now) const
