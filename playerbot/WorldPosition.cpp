@@ -1087,7 +1087,12 @@ std::vector<WorldPosition> WorldPosition::getPathStepFrom(const WorldPosition& s
 
         float dist = lastPoint.distance(end);
 
-        if (lastPoint.distance(end) < 50.0f && lastPoint.isUnderWater() && end.isUnderWater() && lastPoint.IsInLineOfSight(end, 0.5f, UnitPhaseMask(bot)))
+        // Straight through the water, also down from the surface: the way ended there above the baubles of Lake Elune'ara, and the
+        // druids swam around on top (2026-12-29).
+        WorldPosition below(lastPoint);
+        below.setZ(lastPoint.getZ() - 3.0f);
+
+        if (lastPoint.distance(end) < 50.0f && (lastPoint.isUnderWater() || below.isInWater() || below.isUnderWater()) && end.isUnderWater() && lastPoint.IsInLineOfSight(end, 0.5f, UnitPhaseMask(bot)))
         {
             if (dist < 5.0f)
                 retvec.push_back(end);
@@ -1097,6 +1102,17 @@ std::vector<WorldPosition> WorldPosition::getPathStepFrom(const WorldPosition& s
                 retvec.push_back(stepPoint);
             }
 
+            return retvec;
+        }
+
+        // From a ledge or a bank into the water: ten druids stood two yards above the lake, beside the nearest bauble (2026-12-29).
+        // First to the surface above the end, then down as above.
+        WorldPosition top(end);
+        if (dist < 50.0f && end.isUnderWater() && !lastPoint.isInWater() && !below.isInWater() && !below.isUnderWater() && top.setAtWaterSurface(bot) &&
+            lastPoint.getZ() > top.getZ() - 2.0f && lastPoint.getZ() < top.getZ() + 8.0f && lastPoint.sqDistance2d(top) < 20.0f * 20.0f &&
+            lastPoint.IsInLineOfSight(top, 2.0f, UnitPhaseMask(bot)) && top.IsInLineOfSight(end, 0.5f, UnitPhaseMask(bot)))
+        {
+            retvec.push_back(top);
             return retvec;
         }
     }

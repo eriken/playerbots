@@ -250,6 +250,8 @@ namespace ai
         // Event quests done by using their start item at an object, such as Body and Heart at a Moonkin Stone:
         // quest -> the objects (spell focus) where the item works.
         static const std::map<uint32, std::set<uint32>>& FocusEventQuests();
+        // The item an event quest is done with: its start item, or one to find first, such as the Shrine Bauble from the lake. 0 if none.
+        static uint32 EventItem(Quest const* quest);
         // Creatures to kill that only come when the quest's start item is used at an object, such as the warlock's voidwalker at
         // a summoning circle: quest -> objective -> the objects (spell focus) where the item works.
         static const std::map<uint32, std::map<uint32, std::set<uint32>>>& SummonAtFocusQuests();

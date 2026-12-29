@@ -309,6 +309,30 @@ bool NeedQuestObjectiveValue::IsSpotToVisit(uint32 questId)
 		[](AreaTriggerEntry const* spot) { return WorldPosition(spot->mapid, spot->x, spot->y, spot->z).isOverworld(); });
 }
 
+uint32 NeedQuestObjectiveValue::EventItem(Quest const* quest)
+{
+	if (!quest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) || quest->GetSrcItemId())
+		return quest->GetSrcItemId();
+
+	for (uint32 itemId : quest->ReqSourceId)
+	{
+		ItemPrototype const* proto = itemId ? sObjectMgr.GetItemPrototype(itemId) : nullptr;
+		if (!proto)
+			continue;
+
+		for (auto& spell : proto->Spells)
+		{
+			SpellEntry const* spellInfo = spell.SpellId ? sServerFacade.LookupSpellInfo(spell.SpellId) : nullptr;
+			if (spellInfo && spellInfo->RequiresSpellFocus)
+				for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+					if (spellInfo->Effect[i] == SPELL_EFFECT_QUEST_COMPLETE && spellInfo->EffectMiscValue[i] == (int32)quest->GetQuestId())
+						return itemId;
+		}
+	}
+
+	return 0;
+}
+
 const std::map<uint32, std::set<uint32>>& NeedQuestObjectiveValue::FocusEventQuests()
 {
 	static const std::map<uint32, std::set<uint32>> quests = []()
@@ -325,10 +349,8 @@ const std::map<uint32, std::set<uint32>>& NeedQuestObjectiveValue::FocusEventQue
 		for (auto& [questId, questPtr] : sObjectMgr.GetQuestTemplates())
 		{
 			Quest const* quest = questPtr.get();
-			if (!quest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) || !quest->GetSrcItemId())
-				continue;
-
-			ItemPrototype const* proto = sObjectMgr.GetItemPrototype(quest->GetSrcItemId());
+			const uint32 itemId = quest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) ? EventItem(quest) : 0;
+			ItemPrototype const* proto = itemId ? sObjectMgr.GetItemPrototype(itemId) : nullptr;
 			if (!proto)
 				continue;
 
@@ -417,6 +439,16 @@ const std::map<uint32, std::map<uint32, NeedQuestObjectiveValue::FetchedItem>>& 
 			if (quest->ReqCreatureOrGOId[3] || quest->ReqItemId[3])
 				continue;
 
+			// The druids' Trial of the Lake: find a bauble in the lake, then use it at the shrine. None of 21 had got through it, and
+			// some had let its half hour run out sixty times (2026-12-29). The place of use is the third objective.
+			if (const uint32 itemId = quest->GetSrcItemId() ? 0 : EventItem(quest))
+			{
+				std::list<int32> sources = GAI_VALUE2(std::list<int32>, "item drop list", itemId);
+				if (!sources.empty())
+					found[questId][2] = { itemId, std::set<int32>(sources.begin(), sources.end()) };
+				continue;
+			}
+
 			for (uint32 objective = 0; objective < 3; objective++)
 			{
 				const uint32 itemId = quest->ReqSourceId[objective];
@@ -447,8 +479,11 @@ NeedQuestObjectiveValue::FetchedItem const* NeedQuestObjectiveValue::ItemToFetch
 
 	Quest const* questTemplate = sObjectMgr.GetQuestTemplate(questId);
 	auto status = bot->getQuestStatusMap().find(questId);
-	if (status == bot->getQuestStatusMap().end() || status->second.m_status != QUEST_STATUS_INCOMPLETE ||
-		status->second.m_creatureOrGOcount[objective] >= questTemplate->ReqCreatureOrGOCount[objective])
+	if (status == bot->getQuestStatusMap().end() || status->second.m_status != QUEST_STATUS_INCOMPLETE)
+		return nullptr;
+
+	if (questTemplate->ReqCreatureOrGOCount[objective] ? status->second.m_creatureOrGOcount[objective] >= questTemplate->ReqCreatureOrGOCount[objective] :
+		status->second.m_explored)
 		return nullptr;
 
 	return &item->second;
@@ -2082,7 +2117,7 @@ bool NeedQuestObjectiveValue::Calculate()
 		needEvent = true;
 
 	// An event quest done by using its start item at an object, such as Body and Heart: that object is the third.
-	if (objective == 2 && !questStatus.m_explored && FocusEventQuests().count(questId) && bot->HasItemCount(pQuest->GetSrcItemId(), 1))
+	if (objective == 2 && !questStatus.m_explored && FocusEventQuests().count(questId) && bot->HasItemCount(EventItem(pQuest), 1))
 		needEvent = true;
 
 	if (objective == 3 && !questStatus.m_explored && pQuest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) && IsSpotToVisit(questId))

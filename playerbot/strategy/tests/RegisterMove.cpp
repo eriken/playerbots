@@ -2719,6 +2719,21 @@ void TestRegistry::RegisterMoveTests()
         });
     }
 
+    // From a ledge two yards above the lake, down to a bauble 34 yards under it
+    RegisterTest("loot_bauble_dive_from_ledge", {
+        "monitor bot dead => fail \"The bot died, at <current position>\"",
+        "monitor has item 15877 > 0 => pass \"The druid has a bauble after <time elapsed>\"",
+        "monitor time > 120 => fail \"The druid has no bauble, it is at <current position>\"",
+        "require bot is level=18 class=druid race=tauren",
+        "money 0",
+        "accept quest 28",
+        "nc -bg,-rpg,-grind,-wander,-travel,-gather",
+        "teleport 1;7768.5;-2477.9;452.7;0",
+        "wait 3",
+        "set destination 1;7770;-2488;418;0",
+        "observe"
+    });
+
     // Without having swum in: resurrected there, or after a restart of the server
     RegisterTest("breath_starts_in_wreck", {
         "monitor bot dead => fail \"The bot died, at <current position>\"",
@@ -2786,6 +2801,20 @@ void TestRegistry::RegisterMoveTests()
         "do action smart destroy item",
         "observe"
     });
+
+    // The druids' way to Aquatic Form: a bauble from the bottom of the lake, used at the shrine within half an hour.
+    for (auto& [race, quest] : std::vector<std::array<std::string, 2>>{ { "tauren", "28" }, { "night_elf", "29" } })
+        RegisterTest("quest_trial_of_the_lake_" + quest, {
+            needAlive,
+            "monitor quest complete " + quest + " => pass \"The druid passed the trial after <time elapsed>\"",
+            "monitor time > 340 => fail \"The druid did not pass the trial, it is at <current position>\"",
+            "require bot is level=18 class=druid race=" + race,
+            "nc -bg",
+            "money 0", // No shopping trip for water
+            "accept quest " + quest,
+            "teleport 1;8018;-2676;524.6;0", // By Dendrite Starblaze, who gives it
+            "observe"
+        });
 
     // The blossoms share their places in the world with nothing the bots knew of: no destination, and 29 bots dropped the quest while
     // none finished it (2026-12-29). Starts beside the gnolls' field, so that it is found by the trip and not by chance.
