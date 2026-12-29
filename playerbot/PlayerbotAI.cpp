@@ -620,6 +620,9 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
         }
     }
 
+    // Before the guard below, which puts a bot off that has no ride: one that logs in on a ship at sea would land in the water.
+    MovementAction::RideUpdate(this);
+
     if (master && IsSafe(master) && bot->GetDistance(master) < INTERACTION_DISTANCE * 2.5 && master->GetTransport() != bot->GetTransport() && bot->GetMotionMaster()->GetCurrentMovementGeneratorType() == FOLLOW_MOTION_TYPE)
     {
         bot->StopMoving();
@@ -668,8 +671,6 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
             bot->StopMoving();
         }
     }
-
-    MovementAction::RideUpdate(this);
 
     // Update facing
     UpdateFaceTarget(elapsed, minimal);

@@ -874,24 +874,19 @@ bool MovementAction::RouteRideStops(TravelPath& path, uint32 entry, WorldPositio
 
     exitStop = nodes[last].point;
 
+    // Here too the way to the landing (entry 0) is no part of the ride. The top landing of the Undercity's south lift is 25 yards
+    // from where its car stops: the car never "got there", and bots went up and down without end (2026-12-29).
+    for (size_t i = last + 1; i-- > first;)
+        if (nodes[i].entry == entry)
+        {
+            exitStop = nodes[i].point;
+            break;
+        }
+
     if (last + 1 < nodes.size())
         exitDock = nodes[last + 1].point;
-
-    // A lift's ride is stored as its start stop twice: its exit stop is the next point, where the car stops at the
-    // other end, and the bot steps off to the point after that. Without this the ride ended as it began, and the bot
-    // was put at the far end without riding (scaffold cars, 2026-12-21).
-    if (exitDock && exitStop.distance(boardStop) < 3.0f)
-    {
-        exitStop = exitDock;
-        exitDock = WorldPosition();
-
-        for (size_t i = last + 2; i < nodes.size(); i++)
-            if (nodes[i].point.distance(exitStop) > 3.0f)
-            {
-                exitDock = nodes[i].point;
-                break;
-            }
-    }
+    else if (nodes[last].point.distance(exitStop) > 3.0f)
+        exitDock = nodes[last].point;
 
     return true;
 }
@@ -938,6 +933,8 @@ void MovementAction::RideEnter(PlayerbotAI* ai, GenericTransport* transport, con
     if (!ride.boardStop)
         ride.boardStop = pathBoard;
 
+    ride.stray = !ride.exitStop && !ride.exitDock;
+
     Transport* scheduled = dynamic_cast<Transport*>(transport);
     uint32 period = scheduled ? scheduled->GetPeriod() : 0;
 
@@ -970,6 +967,48 @@ void MovementAction::RideLeave(PlayerbotAI* ai, const char* reason)
     ride.clear();
 }
 
+namespace
+{
+    // Where to step off, if the transport is at a stop that leads somewhere. Nowhere otherwise.
+    WorldPosition LandingHere(GenericTransport* transport)
+    {
+        WorldPosition stop = TransportPosition(transport);
+        const bool lift = IsElevator(transport);
+        if (!lift && !MovementAction::TransportAtStop(transport, stop))
+            return WorldPosition();
+
+        std::shared_lock<std::shared_timed_mutex> lock(sTravelNodeMap.m_nMapMtx, std::try_to_lock);
+        if (!lock.owns_lock())
+            return WorldPosition();
+
+        WorldPosition landing;
+        float nearest = 0.0f;
+        for (TravelNode* node : sTravelNodeMap.getNodes(stop, lift ? 3.0f : 40.0f))
+        {
+            // The ride's own stop, and from there the way off that is not the ride again
+            auto& links = *node->getLinks();
+            const bool ofThisRide = std::any_of(links.begin(), links.end(), [&](auto const& link)
+                { return link.second->getPathType() == TravelNodePathType::transport && link.second->getPathObject() == transport->GetEntry(); });
+            if (!ofThisRide)
+                continue;
+
+            for (auto const& [other, path] : links)
+            {
+                if (path->getPathType() != TravelNodePathType::walk && (path->getPathType() != TravelNodePathType::transport || path->getPathObject()))
+                    continue;
+
+                const float distance = other->getPosition()->distance(stop);
+                if (other->getPosition()->getMapId() == stop.getMapId() && distance < 60.0f && (!landing || distance < nearest))
+                {
+                    landing = *other->getPosition();
+                    nearest = distance;
+                }
+            }
+        }
+        return landing;
+    }
+}
+
 bool MovementAction::RideUpdate(PlayerbotAI* ai)
 {
     if (!ai || !ai->GetBot())
@@ -984,12 +1023,30 @@ bool MovementAction::RideUpdate(PlayerbotAI* ai)
     LastMovement& lastMove = AI_VALUE(LastMovement&, "last movement");
     TransportRide& ride = lastMove.ride;
 
+    GenericTransport* transport = bot->GetTransport();
+
     if (!ride.active())
-        return false;
+    {
+        // Logged in aboard: the server saves where a bot stands, but not where it was going. Two of them went up and down in the
+        // Undercity after a restart (2026-12-29). Whoever follows a master stays with them.
+        Player* master = ai->GetMaster();
+        if (!transport || TransportMode(ai) != 1 || !bot->IsAlive() || bot->IsBeingTeleported() || ai->HasRealPlayerMaster()
+            || (master && master != bot && master->GetTransport() == transport))
+            return false;
+
+        ride.clear();
+        ride.state = TransportRideState::RIDE;
+        ride.stray = true;
+        ride.entry = transport->GetEntry();
+        ride.guid = transport->GetObjectGuid();
+        ride.startMs = WorldTimer::getMSTime();
+        ride.budgetMs = 900000;
+        lastMove.lastPath.clear();
+        lastMove.lastTransportEntry = 0;
+        TransportTrace::instance().Event(bot, transport, "ride", "ride_enter", "stray");
+    }
 
     RideClockTick(ride);
-
-    GenericTransport* transport = bot->GetTransport();
 
     if (!transport)
     {
@@ -1012,6 +1069,16 @@ bool MovementAction::RideUpdate(PlayerbotAI* ai)
     uint32 now = WorldTimer::getMSTime();
 
     TransportTrace::instance().Sample(bot, transport, ride.boardStop, ride.exitDock);
+
+    if (ride.stray && WorldTimer::getMSTimeDiff(ride.startMs, now) <= ride.budgetMs)
+    {
+        if (const WorldPosition landing = LandingHere(transport))
+        {
+            MoveOffTransport(ai, landing, true, TransportPosition(transport));
+            RideLeave(ai, "stray_landed");
+        }
+        return false;
+    }
 
     if (ride.budgetMs && WorldTimer::getMSTimeDiff(ride.startMs, now) > ride.budgetMs)
     {

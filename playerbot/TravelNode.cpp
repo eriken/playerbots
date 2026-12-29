@@ -1218,6 +1218,15 @@ bool TravelPath::UpcommingSpecialMovement(WorldPosition startPos, float maxDist,
         return true;
     }
 
+    // Where no landing is known, as at the bottom of the Undercity's lifts, the way on foot ends at the stop itself. There it is time
+    // to board: the last step on foot stayed the nearest point of the path, and bots stood below the lift for good.
+    if (TransportMode(ai) < 2 && !onTransport && startP != nextP && startP->isWalkable() && nextP->type == PathNodeType::NODE_TRANSPORT
+        && nextP->entry && startPos.getMapId() == nextP->point.getMapId() && startPos.distance(nextP->point) < INTERACTION_DISTANCE)
+    {
+        prevP = startP;
+        startP = nextP;
+    }
+
     //Walk on / teleport to transport.
     if (TransportMode(ai) < 2 && startP->type == PathNodeType::NODE_TRANSPORT)
     {
@@ -1575,6 +1584,12 @@ TravelPath TravelNodeRoute::buildPath(std::vector<WorldPosition> pathToStart, st
                         std::reverse(ridePath.begin(), ridePath.end());
                     }
                 }
+
+                // A lift's or tram's stored points are in no order: the Undercity's north lift went up from halfway, so bots waited
+                // there in the shaft (2026-12-29). Its nodes are where the car stops.
+                GameObjectInfo const* car = nodePath->getPathObject() ? sGOStorage.LookupEntry<GameObjectInfo>(nodePath->getPathObject()) : nullptr;
+                if (car && car->type == GAMEOBJECT_TYPE_TRANSPORT)
+                    ridePath = { *prevNode->getPosition(), *node->getPosition() };
 
                 travelPath.addPath(ridePath, PathNodeType::NODE_TRANSPORT, nodePath->getPathObject());
                 //travelPath.addPoint(*prevNode->getPosition(), PathNodeType::NODE_TRANSPORT, nodePath->getPathObject()); //Departure point

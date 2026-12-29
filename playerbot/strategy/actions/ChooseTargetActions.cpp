@@ -35,6 +35,10 @@ bool AttackAnythingAction::isUseful()
     if (!AI_VALUE(bool, "can move around"))
         return false;
 
+    // Not over the rail of a ship, or off a lift
+    if (IsRiding(ai))
+        return false;
+
     Unit* target = GetTarget();
 
     if (!target || !ai->IsSafe(target))

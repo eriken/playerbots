@@ -24,6 +24,7 @@ namespace ai
         WorldPosition exitDock;
         uint32 nextWanderMs = 0;
         uint32 routeLostMs = 0;
+        bool stray = false; // Aboard without knowing where to: off at the first stop with a landing
 
         bool active() const { return state == TransportRideState::RIDE; }
 
@@ -41,6 +42,7 @@ namespace ai
             exitDock = WorldPosition();
             nextWanderMs = 0;
             routeLostMs = 0;
+            stray = false;
         }
     };
 

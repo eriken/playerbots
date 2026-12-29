@@ -49,6 +49,29 @@ void TestRegistry::RegisterMoveTests()
         "cleanup set transport mode default"
     });
 
+    // As the world bots do it: by the server's own setting, with all their other wishes. Until 2026-12-29 that was a teleport
+    // from dock to dock, and nobody ever saw a bot on a zeppelin.
+    auto registerRide = [&](const std::string& name, const std::string& faction, const std::string& from, const std::string& to)
+    {
+        RegisterTest(name, {
+            gmInvisible,
+            needAlive,
+            timeout20Min,
+            "monitor arrived " + to + " < 100 rode >= 45 => pass \"Bot rode after <time elapsed>\"",
+            "monitor arrived " + to + " < 100 rode < 45 => fail \"Arrived without the ride after <time elapsed>\"",
+            "monitor left transport away from dock => fail \"Left it away from a stop after <time elapsed>\"",
+            "require bot is faction=" + faction,
+            "teleport " + from,
+            "set destination " + to,
+            "observe",
+            gmVisible
+        });
+    };
+    registerRide("rides_zeppelin_to_undercity", "horde", "durotarzeppelin_dock", "tirisfalgladeszeppelin_dock_2");
+    registerRide("rides_zeppelin_to_stranglethorn", "horde", "durotarzeppelin_dock", "grom_golbasecamp_dock");
+    registerRide("rides_ship_to_theramore", "alliance", "menethilharbor", "theramore");
+    registerRide("rides_ship_to_auberdine", "alliance", "menethilharbor_dock_2", "serenity_s_shore_176310_dock");
+
     RegisterTest("movement_walk_short_inside_ironforge", {gmInvisible, needAlive, timeout2Min, "monitor distance to ironforge < 50 => pass \"Bot reached Ironforge gate\"", "teleport ironforge_outside", "set destination ironforge", "observe", gmVisible});
     RegisterTest("movement_walk_long_coldridge_ironforge", {gmInvisible, needAlive, timeout10Min, "monitor distance to ironforge < 100 => pass \"Bot arrived at Ironforge\"", "teleport coldridge", "set destination ironforge", "observe", gmVisible});
     RegisterTest("movement_fly_short_ironforge_to_stormwind", {gmInvisible, needAlive, timeout10Min, "monitor distance to stormwind < 100 => pass \"Bot arrived at Stormwind\"", "money 200000", "teleport ironforge", "set destination stormwind", "observe", gmVisible});
@@ -4772,6 +4795,19 @@ void TestRegistry::RegisterMoveTests()
         "nc -rpg,-grind,-wander",
         "teleport 1;-1070;-20;141;0",
         "set destination 1;-1587.8;-481.5;-38;0",
+        "observe"
+    });
+
+    // Aboard without a plan, as after a restart of the server: off at the next stop. Bots went up and down (2026-12-29).
+    RegisterTest("strays_off_lift_after_login", {
+        needAlive,
+        "monitor distance to 0;1596.2;197.1;55.5;0 < 3 => pass \"The bot got off at the top after <time elapsed>\"",
+        "monitor distance to 0;1595.2;178.7;-40.5;0 < 3 => pass \"The bot got off at the bottom after <time elapsed>\"",
+        "monitor time > 90 => fail \"The bot is still on the lift, at <current position>\"",
+        "require bot is level=16 class=warrior race=undead",
+        "nc -rpg,-grind,-wander,-travel",
+        "teleport 0;1595.2;178.7;-40.5;0",
+        "board transport 20652",
         "observe"
     });
 

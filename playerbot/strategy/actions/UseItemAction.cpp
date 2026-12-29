@@ -1432,6 +1432,10 @@ bool UseHearthStoneAction::isUseful()
     if (HelpParty::HasMet(bot->GetObjectGuid()))
         return false;
 
+    // Aboard a ship it sails on to where it was going.
+    if (MovementAction::IsRiding(ai))
+        return false;
+
     uint32 spellId = 8690;
     if (!bot->HasItemCount(6948, 1)) //Hearthstone
     {
