@@ -278,6 +278,39 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A paladin replaced a third of its Seals of Righteousness by Seal of the Crusader before it had judged them.
+    RegisterTest("paladin_judges_seal_it_has", {
+        needAlive,
+        "monitor casts judgement => pass \"The paladin judged the seal it had, after <time elapsed>\"",
+        "monitor casts seal of the crusader => fail \"The paladin replaced its seal, after <time elapsed>\"",
+        "monitor time > 60 => fail \"The paladin judged nothing\"",
+        "require bot is level=20 class=paladin race=human",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,+retribution",
+        "co +retribution",
+        "teleport 0;-9240;-2150;64;0",
+        "wait 3",
+        "aura 20287",
+        "spawn mob 97 dist=6 level=18 hp=4 aggro",
+        "observe"
+    });
+
+    // Nor does it open the fight with another seal than the one it has.
+    RegisterTest("paladin_pulls_with_seal_it_has", {
+        needAlive,
+        "monitor casts judgement => pass \"The paladin judged the seal it had, after <time elapsed>\"",
+        "monitor casts seal of righteousness => fail \"The paladin replaced its seal, after <time elapsed>\"",
+        "monitor time > 60 => fail \"The paladin judged nothing\"",
+        "require bot is level=20 class=paladin race=human",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,+retribution",
+        "co +retribution",
+        "teleport 0;-9240;-2150;64;0",
+        "wait 3",
+        "aura 20162",
+        "spawn mob 97 dist=20 level=18 hp=4 still",
+        "nc +grind",
+        "observe"
+    });
+
     // Alone against three, a bot kills one after the other. For a tank there is nobody whose creatures it must take.
     for (auto const& [name, who, strategy, place] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
         { "retribution", "class=paladin race=human", "+retribution", "0;-9240;-2150;64" },

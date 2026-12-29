@@ -26,6 +26,7 @@ namespace ai
 	{
 	public:
 		SealTrigger(PlayerbotAI* ai) : BuffTrigger(ai, "seal") {}
+		static bool HasSeal(PlayerbotAI* ai, Unit* unit);
 		bool IsActive() override;
 	};
 
@@ -193,20 +194,7 @@ namespace ai
     {
     public:
         TargetNoJudgementTrigger(PlayerbotAI* ai) : DebuffOnAttackerTrigger(ai, "judgement of the crusader") {}
-        bool IsActive() override 
-        {
-            Unit* target = bot->GetTarget();
-            if (target)
-            {
-                return !target->HasAura(21183) && !target->HasAura(20188) &&
-                    !target->HasAura(20300) && !target->HasAura(20301) &&
-                    !target->HasAura(20302) && !target->HasAura(20303) &&
-                    !target->HasAura(27159);
-            }
-
-            return false;
-
-        }
+        bool IsActive() override;
     };
 
     class BlessingTrigger : public BuffTrigger

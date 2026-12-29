@@ -5,18 +5,34 @@
 
 using namespace ai;
 
+bool SealTrigger::HasSeal(PlayerbotAI* ai, Unit* unit)
+{
+    return ai->HasAnyAuraOf(unit, "seal of justice", "seal of command", "seal of vengeance", "seal of righteousness", "seal of the crusader",
+        "seal of light", "seal of blood", "seal of wisdom", NULL);
+}
+
 bool SealTrigger::IsActive()
 {
-	Unit* target = GetTarget();
-	return !ai->HasAura("seal of justice", target) &&
-        !ai->HasAura("seal of command", target) &&
-        !ai->HasAura("seal of vengeance", target) &&
-		!ai->HasAura("seal of righteousness", target) &&
-        !ai->HasAura("seal of the crusader", target) &&
-		!ai->HasAura("seal of light", target) &&
-        !ai->HasAura("seal of blood", target) &&
-        !ai->HasAura("seal of wisdom", target) &&
-        AI_VALUE2(bool, "combat", "self target");
+    return !HasSeal(ai, GetTarget()) && AI_VALUE2(bool, "combat", "self target");
+}
+
+bool TargetNoJudgementTrigger::IsActive()
+{
+    Unit* target = bot->GetTarget();
+    if (!target || target->HasAura(21183) || target->HasAura(20188) || target->HasAura(20300) || target->HasAura(20301) ||
+        target->HasAura(20302) || target->HasAura(20303) || target->HasAura(27159))
+        return false;
+
+    // Right after a buff it has itself as its target.
+    if (sServerFacade.IsFriendlyTo(bot, target))
+        return false;
+
+    // Against most creatures the fight is over before a second Judgement: a seal the bot has is judged first, and the Crusader's
+    // waits until it can be judged. It replaced a third of the Seals of Righteousness unused (2026-12-29).
+    if (target->IsCreature() && !static_cast<Creature*>(target)->IsElite())
+        return !SealTrigger::HasSeal(ai, bot) && sServerFacade.IsSpellReady(bot, 20271);
+
+    return true;
 }
 
 bool BlessingTrigger::IsActive()

@@ -2,6 +2,7 @@
 #include "playerbot/playerbot.h"
 #include "playerbot/strategy/PassiveMultiplier.h"
 #include "PullStrategy.h"
+#include "playerbot/strategy/paladin/PaladinTriggers.h"
 
 using namespace ai;
 
@@ -124,6 +125,10 @@ float PullStrategy::GetRange() const
 std::string PullStrategy::GetPreActionName() const
 {
     std::string modPullActionName = preActionName;
+
+    // The seal a paladin has does as well: it pulls with Judgement.
+    if (ai->GetBot()->getClass() == CLASS_PALADIN && SealTrigger::HasSeal(ai, ai->GetBot()))
+        return "";
 
     // Select the faerie fire based on druid strategy
     if (ai->GetBot()->getClass() == CLASS_DRUID)
