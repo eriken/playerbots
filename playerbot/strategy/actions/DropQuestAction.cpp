@@ -120,8 +120,9 @@ bool CleanQuestLogAction::Execute(Event& event)
     {
         DropQuestType(requester, totalQuests, MAX_QUEST_LOG_SIZE - 6); //Drop gray/red quests.
         DropQuestType(requester, totalQuests, MAX_QUEST_LOG_SIZE - 6, false, true); //Drop gray/red quests with progress.
-        DropQuestType(requester, totalQuests, MAX_QUEST_LOG_SIZE - 6, false, true, true); //Drop gray/red completed quests.
     }
+
+    //Completed ones only have to be handed in: "Melor Sends Word" was dropped 502 times in two days (2026-12-29).
 
     if (MAX_QUEST_LOG_SIZE - totalQuests > 4)
         return true;

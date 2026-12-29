@@ -2786,6 +2786,51 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A log of 14 quests is as full as a bot keeps it. What it would drop again it does not take then: a quest far above its level, or
+    // one it dropped before. With room it does, and a new quest it always takes. Krusk gives "The Rescue" (22) and nothing else.
+    {
+        std::vector<std::string> const log = { "480", "496", "501", "516", "527", "528", "546", "843", "878", "879", "893", "1066", "1068", "6301" };
+        auto quests = [&log](size_t count)
+        {
+            std::vector<std::string> lines;
+            for (size_t i = 0; i < count; ++i)
+                lines.push_back("accept quest " + log[i]);
+            return lines;
+        };
+        auto test = [&](std::string const& name, uint32 level, size_t held, bool dropped, bool taken)
+        {
+            std::vector<std::string> lines = {
+                needAlive,
+                std::string("monitor quest active 498 => ") + (taken ? "pass \"Taken after <time elapsed>\"" : "fail \"The bot took a quest it would drop again\""),
+                std::string("monitor time > 30 => ") + (taken ? "fail \"The bot did not take the quest\"" : "pass \"The bot left the quest\""),
+                "require bot is level=" + std::to_string(level) + " class=warrior race=orc",
+                "nc -bg,-travel,-rpg,-rpg quest,-grind,-wander,-loot,-gather" };
+            if (dropped)
+                lines.insert(lines.end(), { "accept quest 498", "drop quest 498" });
+            for (std::string const& line : quests(held))
+                lines.push_back(line);
+            lines.insert(lines.end(), { "teleport 0;-41.5;-957;56.3;0", "wait 5", taken ? "do action accept all quests" : "do refused action accept all quests", "observe" });
+            RegisterTest("quest_giver_" + name, lines);
+        };
+        test("full_log_dropped_before", 22, 14, true, false);
+        test("full_log_far_above_level", 17, 14, false, false);
+        test("full_log_new_quest", 22, 14, false, true);
+        test("room_dropped_before", 22, 5, true, true);
+
+        std::vector<std::string> lines = {
+            needAlive,
+            "monitor time > 30 => pass \"The bot kept the quest it only has to hand in\"",
+            "require bot is level=25 class=warrior race=orc",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "teleport 1;172;-4700;19;0",
+            "nc +rpg quest", // What cleaning the log belongs to
+            "accept quest 1130" };
+        for (std::string const& line : quests(log.size()))
+            lines.push_back(line);
+        lines.insert(lines.end(), { "wait 3", "do action clean quest log", "wait 3", "require quest 1130", "observe" });
+        RegisterTest("quest_to_hand_in_is_kept", lines);
+    }
+
     // Items of quests that are not in the log go, whatever the quest; those a quest in the log asks for stay, and those that an earlier
     // quest gave for one still to come, which cannot be had again (2026-12-29).
     for (auto const& [name, setup, item, thrown] : std::vector<std::tuple<std::string, std::string, std::string, bool>>{

@@ -768,7 +768,7 @@ std::list<GuidPosition> ActiveQuestGiversValue::Calculate()
 			continue;
 		}
 
-		if (!bot->CanTakeQuest(quest, false))
+		if (!bot->CanTakeQuest(quest, false) || !CanAcceptQuestValue::IsWorthTaking(bot, quest))
 			continue;
 
 		QuestStatus status = bot->GetQuestStatus(questId);
@@ -1880,7 +1880,7 @@ uint32 DialogStatusValue::getDialogStatus(Player* bot, int32 questgiver, uint32 
 
 		if (status == QUEST_STATUS_NONE)                    // For all other cases the mark is handled either at some place else, or with involved-relations already
 		{
-			if (bot->CanSeeStartQuest(pQuest))
+			if (bot->CanSeeStartQuest(pQuest) && CanAcceptQuestValue::IsWorthTaking(bot, pQuest))
 			{
 				if (bot->SatisfyQuestLevel(pQuest, false))
 				{
@@ -1916,6 +1916,35 @@ uint32 DialogStatusValue::getDialogStatus(Player* bot, int32 questgiver, uint32 
 	}
 
 	return dialogStatus;
+}
+
+bool CanAcceptQuestValue::IsWorthTaking(Player* bot, Quest const* quest)
+{
+	PlayerbotAI* ai = bot->GetPlayerbotAI();
+	if (!ai || !sRandomPlayerbotMgr.IsRandomBot(bot) || ai->HasActivePlayerMaster() || quest->GetRequiredClasses() || quest->IsAutoComplete())
+		return true;
+
+	uint8 held = 0;
+	for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+		held += bot->GetQuestSlotQuestId(slot) != 0;
+
+	// Above this the log is cleaned (CleanQuestLogAction), of quests that are too hard or too easy first.
+	if (held < MAX_QUEST_LOG_SIZE - 6)
+		return true;
+
+	// One it has dropped before waits until there is room again. The record of it stays, also over a restart. In two days the bots
+	// had dropped 8320 quests and finished 4689; four in ten were the same bot's fourth time or more (2026-12-29).
+	auto const known = bot->getQuestStatusMap().find(quest->GetQuestId());
+	if (known != bot->getQuestStatusMap().end() && known->second.m_status == QUEST_STATUS_NONE && !known->second.m_rewarded)
+		return false;
+
+	AiObjectContext* context = ai->GetAiObjectContext();
+	const int32 level = bot->GetLevel();
+	const int32 questLevel = bot->GetQuestLevelForPlayer(quest);
+	const int32 lowLevelDiff = sWorld.getConfig(CONFIG_INT32_QUEST_LOW_LEVEL_HIDE_DIFF);
+	const bool isGray = lowLevelDiff >= 0 && level > questLevel + lowLevelDiff;
+	const bool isRed = level + 5 <= questLevel;
+	return !(isGray || isRed) || !AI_VALUE(bool, "can fight equal");
 }
 
 bool CanAcceptQuestValue::CanAcceptAutoCompleteQuest(Player* bot, int32 questgiver)

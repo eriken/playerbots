@@ -1,11 +1,15 @@
 
 #include "playerbot/playerbot.h"
 #include "AcceptQuestAction.h"
+#include "playerbot/strategy/values/QuestValues.h"
 
 using namespace ai;
 
 bool AcceptAllQuestsAction::ProcessQuest(Player* requester, Quest const* quest, WorldObject* questGiver)
 {
+    if (!CanAcceptQuestValue::IsWorthTaking(bot, quest))
+        return false;
+
     if (AcceptQuest(requester, quest, questGiver->GetObjectGuid()))
     {
         if (sPlayerbotAIConfig.globalSoundEffects)

@@ -133,6 +133,8 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandRead>());
     commands.push_back(std::make_unique<CommandSetupAcceptQuest>());
     commands.push_back(std::make_unique<CommandSetupForceCompleteQuest>());
+    commands.push_back(std::make_unique<CommandSetupDropQuest>());
+    commands.push_back(std::make_unique<CommandRequireQuest>());
     commands.push_back(std::make_unique<CommandSetupRewardQuest>());
     commands.push_back(std::make_unique<CommandSetupForceObjectives>());
     commands.push_back(std::make_unique<CommandSetupDo>());

@@ -28,6 +28,26 @@ namespace ai
         std::string GetName() const override { return "complete quest"; }
     };
 
+    // "drop quest <id>" - As when the bot drops it itself
+    class CommandSetupDropQuest : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "drop quest"; }
+    };
+
+    // "require quest <id>" - Fails unless the quest is in the log
+    class CommandRequireQuest : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "require quest"; }
+    };
+
     // "reward quest <id>" - Force-reward a quest (complete + reward, skipping turn-in)
     class CommandSetupRewardQuest : public TestCommand
     {

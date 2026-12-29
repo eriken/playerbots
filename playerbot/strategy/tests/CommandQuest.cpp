@@ -65,6 +65,39 @@ TestResult CommandSetupAcceptQuest::Execute(const std::string& params, Player* b
 }
 
 // =====================================================
+// CommandSetupDropQuest
+// Format: "drop quest <questId>"
+// =====================================================
+TestResult CommandSetupDropQuest::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    const uint32 questId = static_cast<uint32>(std::strtoul(params.c_str() + (params.find("quest ") == 0 ? 6 : 0), nullptr, 10));
+    if (!questId || bot->GetQuestStatus(questId) == QUEST_STATUS_NONE)
+    {
+        message = "Bot does not have quest " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
+    ai->DropQuest(questId);
+    return TestResult::PASS;
+}
+
+// =====================================================
+// CommandRequireQuest
+// Format: "require quest <questId>"
+// =====================================================
+TestResult CommandRequireQuest::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    const uint32 questId = static_cast<uint32>(std::strtoul(params.c_str() + (params.find("quest ") == 0 ? 6 : 0), nullptr, 10));
+    if (questId && bot->GetQuestStatus(questId) != QUEST_STATUS_NONE)
+        return TestResult::PASS;
+
+    message = "Bot does not have quest " + params;
+    return TestResult::FAIL;
+}
+
+// =====================================================
 // CommandSetupForceCompleteQuest
 // Format: "complete quest <questId>"
 // Force-completes all objectives (items + creature/GO counts)
