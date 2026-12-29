@@ -168,6 +168,10 @@ namespace ai
 
         // What Vanish uses up. Rogues who know it stock some, from the ammo budget.
         static constexpr int32 FLASH_POWDER = 5140;
+        // What Blind uses up, and the herb and the recipe rogues make it with, three at a time. Nobody sells the herb (2026-12-29).
+        static constexpr int32 BLINDING_POWDER = 5530;
+        static constexpr int32 FADELEAF = 3818;
+        static constexpr uint32 BLINDING_POWDER_RECIPE = 6510;
         // What a shaman's Water Breathing uses up. Nobody sells them: murlocs, naga, frenzies and the like drop them.
         static constexpr int32 FISH_SCALES = 17057;
         // And its Water Walking, and a priest's Levitate. These too are only looted.

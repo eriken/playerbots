@@ -1496,6 +1496,47 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Blind takes a Blinding Powder (free until 2026-12-29). It counts as ranged for its chance to hit, and so took an arrow as well.
+    RegisterTest("rogue_blind_takes_powder", {
+        needAlive,
+        "monitor has item 2515 < 200 => fail \"Blind took an arrow\"",
+        "monitor has item 5530 < 5 => pass \"The rogue cast Blind with a powder, after <time elapsed>\"",
+        "monitor time > 45 => fail \"The rogue still has all its powder\"",
+        "require bot is level=40 class=rogue race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "co -solo pull",
+        "take ranged", "take ammo", "take item 5530",
+        "learn 264", "learn 2094",
+        "equip 2507",
+        "do action equip upgrades",
+        "give 2515 200",
+        "teleport 1;172;-4700;19;0",
+        "wait 5",
+        "require equip ranged=2507",
+        "spawn mob 95 dist=3 level=40 aggro",
+        "wait 2",
+        "do refused action blind",
+        "give 5530 5",
+        "do soon action blind",
+        "observe"
+    });
+
+    // Three powders from a Fadeleaf, and no more than it needs: the second leaf brings it to six, the third stays a leaf.
+    RegisterTest("rogue_makes_blinding_powder", {
+        needAlive,
+        "monitor has item 5530 > 6 => fail \"The rogue made more powder than it needs\"",
+        "monitor has item 3818 < 1 => fail \"The rogue used up all its Fadeleaf\"",
+        "monitor time > 60 => fail \"The rogue has not made its powder\"",
+        "require bot is level=35 class=rogue race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "learn 2842", "learn 2094", "learn 6510",
+        "take item 5530", "take item 6947", "take item 6949", "give 3818 3",
+        "teleport 1;172;-4700;19;0",
+        "wait 40",
+        "monitor has item 5530 > 5 => pass \"The rogue made its powder after <time elapsed>\"",
+        "observe"
+    });
+
     // Out of poison and in a town whose vendor sells what it takes: it buys that, brews, and has the poison.
     RegisterTest("rogue_shops_for_poison", {
         needAlive,

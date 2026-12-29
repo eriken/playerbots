@@ -398,6 +398,19 @@ ItemUsage ItemUsageValue::Calculate()
     // What the rogue's poison is brewed from, and the poison itself. The sum of both is its stock.
     if (bot->getClass() == CLASS_ROGUE)
     {
+        if (proto->ItemId == BLINDING_POWDER && bot->GetItemCount(BLINDING_POWDER) <= 20)
+            return ItemUsage::ITEM_USAGE_KEEP;
+
+        // Kept a while before they learn the recipe, at 34. One without powder buys the herb as well, at the auction house.
+        if (proto->ItemId == FADELEAF && bot->GetLevel() >= 25 && bot->GetSkillValue(SKILL_POISONS))
+        {
+            const uint32 leaves = bot->GetItemCount(FADELEAF);
+            if (!leaves && bot->HasSpell(BLINDING_POWDER_RECIPE) && bot->GetItemCount(BLINDING_POWDER) < 3)
+                return ItemUsage::ITEM_USAGE_AMMO;
+            if (leaves <= 20)
+                return ItemUsage::ITEM_USAGE_KEEP;
+        }
+
         if (SpellEntry const* recipe = BestPoisonRecipe(bot))
         {
             const uint32 poisons = bot->GetItemCount(recipe->EffectItemType[0]);
@@ -1956,6 +1969,9 @@ SpellEntry const* ItemUsageValue::BestPoisonRecipe(Player* bot)
 
 uint32 ItemUsageValue::PoisonToBrew(Player* bot)
 {
+    if (bot->HasSpell(BLINDING_POWDER_RECIPE) && bot->GetItemCount(BLINDING_POWDER) < 6 && bot->HasItemCount(FADELEAF, 1))
+        return BLINDING_POWDER_RECIPE;
+
     SpellEntry const* recipe = BestPoisonRecipe(bot);
     if (!recipe)
         return 0;
