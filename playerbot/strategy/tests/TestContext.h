@@ -48,6 +48,9 @@ namespace ai
         uint32 cannotReachCount;
         bool combatSeen;
         bool tankTargetLoose = false;
+        ObjectGuid lastVictim; // "let go": whom the bot attacked at the last look
+        bool wasInCombat = false;
+        uint32 letGo = 0;
         bool tankTargetLogged = false;
         uint32 focusMobEntry;                   
         ObjectGuid focusMobGuid;                

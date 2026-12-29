@@ -726,6 +726,26 @@ bool MonitorCombatTargetSwitches::IsConditionMet(const std::string& monitorStr, 
     return bot->GetPlayerbotAI() && sscanf(monitorStr.c_str(), " > %u", &count) == 1 && bot->GetPlayerbotAI()->GetTargetSwitches() > count;
 }
 
+bool MonitorCombatLetGo::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    const ObjectGuid victim = bot->GetVictim() ? bot->GetVictim()->GetObjectGuid() : ObjectGuid();
+    // When the combat of the fight before runs out, the server ends any attack, a player's too.
+    const bool leftCombat = ctx.wasInCombat && !bot->IsInCombat();
+    ctx.wasInCombat = bot->IsInCombat();
+    if (ctx.lastVictim && ctx.lastVictim != victim && !leftCombat)
+        if (Creature* before = bot->GetMap()->GetCreature(ctx.lastVictim))
+            if (before->IsAlive() && std::find(ctx.spawnedMobs.begin(), ctx.spawnedMobs.end(), ctx.lastVictim) != ctx.spawnedMobs.end())
+            {
+                ++ctx.letGo;
+                sLog.outString("[TestAction] Bot %s let go of %s (%u%% health, stunned %d) for %s", bot->GetName(), before->GetName(),
+                    uint32(before->GetHealthPercent()), before->IsStunned(), bot->GetVictim() ? bot->GetVictim()->GetGuidStr().c_str() : "nothing");
+            }
+    ctx.lastVictim = victim;
+
+    uint32 count = 0;
+    return sscanf(monitorStr.c_str(), " > %u", &count) == 1 && ctx.letGo > count;
+}
+
 bool MonitorCombatTankTargetLoose::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     if (ctx.tankTargetLoose)

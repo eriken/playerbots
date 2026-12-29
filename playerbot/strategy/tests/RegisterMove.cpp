@@ -239,6 +239,45 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // The lists of enemies are kept for a second and did not know the creature the bot had just chosen: four in ten were dropped
+    // at once, and taken again a second later (2026-12-29). They stand still, and it goes from one to the next.
+    RegisterTest("bot_keeps_chosen_target", {
+        needAlive,
+        "monitor let go > 0 => fail \"The bot let go of a living creature after <time elapsed>\"",
+        "monitor all spawned dead => pass \"All were killed one by one, after <time elapsed>\"",
+        "monitor time > 300 => fail \"They were not killed in time\"",
+        "require bot is level=20 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,+arms",
+        "co +arms",
+        "teleport 1;-6360;-3960;-58.5;0",
+        "wait 3",
+        "spawn mob 3099 dist=20 level=9 hp=1 still",
+        "spawn mob 3099 dist=26 level=9 hp=1 still",
+        "spawn mob 3099 dist=32 level=9 hp=1 still",
+        "spawn mob 3099 dist=38 level=9 hp=1 still",
+        "spawn mob 3099 dist=44 level=9 hp=1 still",
+        "spawn mob 3099 dist=50 level=9 hp=1 still",
+        "nc +grind",
+        "observe"
+    });
+
+    // Charge stuns the creature before it has fought back: the warrior stopped attacking until that was over.
+    RegisterTest("warrior_hits_what_it_charged", {
+        needAlive,
+        "monitor let go > 0 => fail \"The warrior let go of the creature after <time elapsed>\"",
+        "monitor all spawned dead => pass \"The warrior killed it, after <time elapsed>\"",
+        "monitor time > 90 => fail \"It was not killed in time\"",
+        "require bot is level=20 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,+arms",
+        "co +arms",
+        "learn 100",
+        "teleport 1;-6360;-3960;-58.5;0",
+        "wait 3",
+        "spawn mob 3099 dist=20 level=14 hp=2 still",
+        "nc +grind",
+        "observe"
+    });
+
     // Alone against three, a bot kills one after the other. For a tank there is nobody whose creatures it must take.
     for (auto const& [name, who, strategy, place] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
         { "retribution", "class=paladin race=human", "+retribution", "0;-9240;-2150;64" },
