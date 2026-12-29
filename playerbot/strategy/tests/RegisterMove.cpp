@@ -3804,6 +3804,22 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Fifty mana on the chest of a warrior, who never gets any back: it waited for them for days (2026-12-29).
+    RegisterTest("warrior_with_mana_enchant_moves_on", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=26 class=warrior gear=empty",
+        "monitor value bool can move around == false => fail \"The bot waits for mana it never gets\"",
+        "monitor time > 30 => pass \"The bot can move on\"",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "give 9783 enchant=857", // Raider's Chestpiece, Greater Mana
+        "do equip upgrades",
+        "wait 3",
+        "require equip chest=9783",
+        "observe",
+        gmVisible
+    });
+
     // A green sword of 2.7 seconds against the common Longsword of 2.3: only its suffix counted (2026-12-28).
     RegisterTest("gear_protection_warrior_takes_slower_weapon", {
         gmInvisible,

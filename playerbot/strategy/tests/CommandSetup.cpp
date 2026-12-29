@@ -369,6 +369,11 @@ TestResult CommandSetupGiveItem::Execute(const std::string& params, Player* bot,
             return TestResult::IMPOSSIBLE;
         }
 
+        // "give <item> enchant=<id>": with this enchantment on it
+        const size_t enchant = param.find(" enchant=");
+        if (enchant != std::string::npos)
+            pItem->SetEnchantment(PERM_ENCHANTMENT_SLOT, atoi(param.c_str() + enchant + 9), 0, 0);
+
         bot->SendNewItem(pItem, 1, true, false, false);
 
         if (isBank)
