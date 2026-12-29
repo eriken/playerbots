@@ -91,6 +91,8 @@ namespace ai
         static Item* CurrentItemInSlot(ItemPrototype const* proto, Player* bot);
         static uint32 ItemCreatedFrom(uint32 wantItemId);
         static bool IsNeededForQuest(Player* player, uint32 itemId, bool ignoreInventory = false);
+        // A quest item that is of no more use to the player and that no vendor pays for.
+        static bool IsQuestLeftover(Player* player, ItemPrototype const* proto);
     private:        
         bool IsItemNeededForSkill(ItemPrototype const* proto);
         bool IsItemUsefulForSkill(ItemPrototype const* proto);

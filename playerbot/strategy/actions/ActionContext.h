@@ -231,6 +231,7 @@ namespace ai
             creators["use random quest item"] = [](PlayerbotAI* ai) { return new UseRandomQuestItemAction(ai); };
             creators["craft random item"] = [](PlayerbotAI* ai) { return new CraftRandomItemAction(ai); };
             creators["smart destroy item"] = [](PlayerbotAI* ai) { return new SmartDestroyItemAction(ai); };
+            creators["destroy quest leftovers"] = [](PlayerbotAI* ai) { return new DestroyQuestLeftoversAction(ai); };
             creators["disenchant random item"] = [](PlayerbotAI* ai) { return new DisenchantRandomItemAction(ai); };
             creators["enchant random item"] = [](PlayerbotAI* ai) { return new EnchantRandomItemAction(ai); };
             creators["reset instances"] = [](PlayerbotAI* ai) { return new ResetInstancesAction(ai); };

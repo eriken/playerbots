@@ -43,6 +43,10 @@ void MaintenanceStrategy::InitNonCombatTriggers(std::list<TriggerNode*> &trigger
         NextAction::array(0, new NextAction("smart destroy item", 1.0f), NULL)));
 
     triggers.push_back(new TriggerNode(
+        "random",
+        NextAction::array(0, new NextAction("destroy quest leftovers", 1.0f), NULL)));
+
+    triggers.push_back(new TriggerNode(
         "move stuck",
         NextAction::array(0, new NextAction("unstuck", 0.7f), NULL)));
 

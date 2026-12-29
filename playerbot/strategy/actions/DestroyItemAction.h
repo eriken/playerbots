@@ -45,6 +45,25 @@ namespace ai
 #endif
     };
 
+    // What is left of quests that are done or dropped. No vendor takes it: from level 35 on it filled 15 slots of a bot's bags (2026-12-29).
+    class DestroyQuestLeftoversAction : public DestroyItemAction
+    {
+    public:
+        DestroyQuestLeftoversAction(PlayerbotAI* ai) : DestroyItemAction(ai, "destroy quest leftovers") {}
+        virtual bool Execute(Event& event) override;
+        virtual bool isUseful() override { return sRandomPlayerbotMgr.IsRandomBot(bot) && !ai->HasActivePlayerMaster(); }
+
+#ifdef GenerateBotHelp
+        virtual std::string GetHelpName() { return "destroy quest leftovers"; } //Must equal iternal name
+        virtual std::string GetHelpDescription()
+        {
+            return "This action will make the bot destroy the items of quests it has done or dropped.\n";
+        }
+        virtual std::vector<std::string> GetUsedActions() { return {}; }
+        virtual std::vector<std::string> GetUsedValues() { return { "force item usage", "item drop list" }; }
+#endif
+    };
+
     class DestroyAllGrayItemsAction : public DestroyItemAction
     {
     public:

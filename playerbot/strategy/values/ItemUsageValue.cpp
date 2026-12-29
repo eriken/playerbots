@@ -9,6 +9,7 @@
 #include "BudgetValues.h"
 #include "GuildValues.h"
 #include "QuestValues.h"
+#include "SharedValueContext.h"
 
 #include "playerbot/RandomItemMgr.h"
 #include "playerbot/ServerFacade.h"
@@ -1228,6 +1229,69 @@ bool ItemUsageValue::IsNeededForQuest(Player* player, uint32 itemId, bool ignore
     }
 
     return false;
+}
+
+bool ItemUsageValue::IsQuestLeftover(Player* player, ItemPrototype const* proto)
+{
+    if (!proto || proto->SellPrice || proto->StartQuest || proto->Class == ITEM_CLASS_KEY ||
+        (proto->Class != ITEM_CLASS_QUEST && proto->Bonding != BIND_QUEST_ITEM))
+        return false;
+
+    // Which quests ask for it, are done with its help or hand it out. One that no quest names may have some other use.
+    static std::unordered_map<uint32, std::set<uint32>> const questsOf = []()
+    {
+        std::unordered_map<uint32, std::set<uint32>> quests;
+        for (auto const& [questId, quest] : sObjectMgr.GetQuestTemplates())
+        {
+            for (uint32 itemId : quest->ReqItemId)
+                quests[itemId].insert(questId);
+            for (uint32 itemId : quest->ReqSourceId)
+                quests[itemId].insert(questId);
+            quests[quest->GetSrcItemId()].insert(questId);
+        }
+        quests.erase(0);
+
+        // What is put together into such an item, as the claws and the heart into the Silver Totem of Aquementas.
+        for (uint32 spellId = 1; spellId < sSpellTemplate.GetMaxEntry(); ++spellId)
+        {
+            SpellEntry const* spell = sSpellTemplate.LookupEntry<SpellEntry>(spellId);
+            if (!spell || spell->Effect[0] != SPELL_EFFECT_CREATE_ITEM)
+                continue;
+            auto const made = quests.find(spell->EffectItemType[0]);
+            if (made == quests.end())
+                continue;
+            std::set<uint32> const madeFor = made->second;
+            for (int32 reagent : spell->Reagent)
+                if (reagent > 0)
+                    quests[reagent].insert(madeFor.begin(), madeFor.end());
+        }
+        return quests;
+    }();
+
+    auto const found = questsOf.find(proto->ItemId);
+    if (found == questsOf.end() || IsNeededForQuest(player, proto->ItemId, true))
+        return false;
+
+    const bool canBeFound = !GAI_VALUE2(std::list<int32>, "item drop list", proto->ItemId).empty();
+    for (uint32 questId : found->second)
+    {
+        if (player->IsCurrentQuest(questId, 0) || player->IsCurrentQuest(questId, 1) || player->GetQuestStatus(questId) == QUEST_STATUS_FAILED)
+            return false;
+
+        // For a quest still to come it is kept if it cannot be had again: something an earlier quest gave.
+        Quest const* quest = sObjectMgr.GetQuestTemplate(questId);
+        if (canBeFound || quest->GetSrcItemId() == proto->ItemId || player->GetQuestRewardStatus(questId) ||
+            !player->SatisfyQuestClass(quest, false) || !player->SatisfyQuestRace(quest, false))
+            continue;
+
+        // One that can only be taken along with another: without that one its items are of no use, and with it they come again.
+        if (quest->GetPrevQuestId() < 0 && !player->IsCurrentQuest(uint32(-quest->GetPrevQuestId())))
+            continue;
+
+        return false;
+    }
+
+    return true;
 }
 
 bool ItemUsageValue::IsItemNeededForSkill(ItemPrototype const* proto)

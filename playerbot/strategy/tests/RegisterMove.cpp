@@ -2786,6 +2786,27 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Items of quests that are not in the log go, whatever the quest; those a quest in the log asks for stay, and those that an earlier
+    // quest gave for one still to come, which cannot be had again (2026-12-29).
+    for (auto const& [name, setup, item, thrown] : std::vector<std::tuple<std::string, std::string, std::string, bool>>{
+        { "of_dropped_quest", "", "5058", true },
+        { "given_by_dropped_quest", "", "5088", true },
+        { "unless_in_log", "accept quest 868", "5058", false },
+        { "unless_from_earlier_quest", "", "4904", false } })
+    {
+        std::vector<std::string> lines = {
+            needAlive,
+            "monitor has item " + item + " < 1 => " + (thrown ? "pass \"The bot threw it out after <time elapsed>\"" : "fail \"The bot threw out what it needs\""),
+            std::string("monitor time > 40 => ") + (thrown ? "fail \"The bot kept it\"" : "pass \"The bot kept it\""),
+            "require bot is level=20 class=warrior race=orc",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "teleport 1;172;-4700;19;0" };
+        if (!setup.empty())
+            lines.push_back(setup);
+        lines.insert(lines.end(), { "give " + item, "wait 3", thrown ? "do action destroy quest leftovers" : "do refused action destroy quest leftovers", "observe" });
+        RegisterTest("quest_leftover_goes_" + name, lines);
+    }
+
     // Bags full of junk: a few of the cheapest stacks go, the dear pieces and the rest of the cheap ones stay for the vendor.
     RegisterTest("scenario_throws_out_cheapest_first", {
         needAlive,

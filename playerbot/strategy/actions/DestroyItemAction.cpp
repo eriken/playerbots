@@ -134,6 +134,27 @@ bool SmartDestroyItemAction::Execute(Event& event)
     return false;
 }
 
+bool DestroyQuestLeftoversAction::Execute(Event& event)
+{
+    std::ostringstream gone;
+    for (Item* item : ai->InventoryParseItems("all", IterateItemsMask::ITERATE_ITEMS_IN_BAGS))
+    {
+        ItemPrototype const* proto = item->GetProto();
+        if (item->IsEquipped() || HAS_AI_VALUE2("force item usage", proto->ItemId) || !ItemUsageValue::IsQuestLeftover(bot, proto))
+            continue;
+
+        gone << (gone.tellp() ? ", " : "") << item->GetCount() << " " << proto->Name1;
+        bot->DestroyItem(item->GetBagSlot(), item->GetSlot(), true);
+    }
+
+    if (!gone.tellp())
+        return false;
+
+    RESET_AI_VALUE(uint8, "bag space");
+    sLog.outString("%s threw out what was left of its quests: %s", bot->GetName(), gone.str().c_str());
+    return true;
+}
+
 bool DestroyAllGrayItemsAction::Execute(Event& event)
 {
     Player* requester = event.getOwner() ? event.getOwner() : GetMaster();
