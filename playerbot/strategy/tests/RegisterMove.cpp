@@ -2861,6 +2861,32 @@ void TestRegistry::RegisterMoveTests()
         test("full_log_new_quest", 22, 14, false, true);
         test("room_dropped_before", 22, 5, true, true);
 
+        // Nobody can go anywhere for the reports of "The Warsong Reports": three npcs give them for quests they have themselves.
+        RegisterTest("quest_giver_no_way_to_do_it", {
+            needAlive,
+            "monitor quest active 6543 => fail \"The bot took a quest it has no way to do\"",
+            "monitor time > 30 => pass \"The bot left the quest\"",
+            "require bot is level=22 class=warrior race=orc",
+            "nc -bg,-travel,-rpg,-rpg quest,-grind,-wander,-loot,-gather",
+            "teleport 1;1246.3;-2253.3;108.4;0",
+            "wait 5",
+            "do refused action accept all quests",
+            "observe"
+        });
+        RegisterTest("quest_no_way_to_do_it_is_dropped", {
+            needAlive,
+            "monitor has item 16783 < 1 => pass \"The bot dropped the quest, and gave back its bundle\"",
+            "monitor time > 30 => fail \"The bot kept a quest it has no way to do\"",
+            "require bot is level=22 class=warrior race=orc",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "teleport 1;172;-4700;19;0",
+            "nc +rpg quest",
+            "accept quest 6543",
+            "wait 3",
+            "do action clean quest log",
+            "observe"
+        });
+
         std::vector<std::string> lines = {
             needAlive,
             "monitor time > 30 => pass \"The bot kept the quest it only has to hand in\"",

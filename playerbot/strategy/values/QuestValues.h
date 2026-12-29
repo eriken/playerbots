@@ -179,6 +179,8 @@ namespace ai
         static bool CanAcceptAutoCompleteQuest(Player* bot, int32 questgiver);
         // Whether a bot on its own would keep the quest: "clean quest log" soon drops some, and then it would take them again.
         static bool IsWorthTaking(Player* bot, Quest const* quest);
+        // Quests with a goal no bot can reach: nowhere to go for it, and nothing to buy. Mostly escorts.
+        static const std::set<uint32>& QuestsWithoutWay();
         virtual bool Calculate() override  { return AI_VALUE2(uint32, "dialog status", getQualifier()) == DIALOG_STATUS_AVAILABLE || CanAcceptAutoCompleteQuest(bot, stoi(getQualifier()));};
     };
 

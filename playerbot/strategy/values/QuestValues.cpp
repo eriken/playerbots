@@ -1948,11 +1948,90 @@ uint32 DialogStatusValue::getDialogStatus(Player* bot, int32 questgiver, uint32 
 	return dialogStatus;
 }
 
+const std::set<uint32>& CanAcceptQuestValue::QuestsWithoutWay()
+{
+	static const std::set<uint32> without = []()
+	{
+		// What some bot has finished can be done after all, if by chance, such as an escort whose npc walked where the bot fought.
+		std::set<uint32> done;
+		std::ostringstream accounts;
+		for (uint32 account : sPlayerbotAIConfig.randomBotAccounts)
+			accounts << (accounts.tellp() > 0 ? "," : "") << account;
+		if (accounts.tellp() > 0)
+			if (auto result = CharacterDatabase.Query(("SELECT DISTINCT q.quest FROM character_queststatus q JOIN characters c ON c.guid = q.guid "
+				"WHERE q.rewarded = 1 AND c.account IN (" + accounts.str() + ")").c_str()))
+				do done.insert(result->Fetch()[0].GetUInt32()); while (result->NextRow());
+
+		EntryGuidps const places = GAI_VALUE(EntryGuidps, "entry guidps");
+		auto hasPlace = [&places](int32 entry)
+		{
+			auto const at = places.find(entry);
+			return at != places.end() && !at->second.empty();
+		};
+
+		std::unordered_map<uint32, uint32> known;
+		for (auto& [entry, relation] : GAI_VALUE(EntryQuestRelationMap, "entry quest relation"))
+			if (hasPlace(entry))
+				for (auto& [questId, flag] : relation)
+					known[questId] |= flag;
+
+		constexpr uint32 QUEST_GOALS = (uint32)TravelDestinationPurpose::QuestObjective1 | (uint32)TravelDestinationPurpose::QuestObjective2 |
+			(uint32)TravelDestinationPurpose::QuestObjective3 | (uint32)TravelDestinationPurpose::QuestObjective4;
+		std::set<uint32> found;
+		for (auto& [questId, questPtr] : sObjectMgr.GetQuestTemplates())
+		{
+			Quest const* quest = questPtr.get();
+			if (!quest->IsActive() || quest->IsAutoComplete() || quest->GetRequiredClasses() || done.count(questId))
+				continue;
+
+			bool hasGoal = false, missing = false;
+			for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT && !missing; objective++)
+			{
+				const uint32 itemId = quest->ReqItemId[objective] != quest->GetSrcItemId() ? quest->ReqItemId[objective] : 0;
+				if (!itemId && !quest->ReqCreatureOrGOId[objective])
+					continue;
+
+				hasGoal = true;
+				if (known[questId] & (1 << (objective + 1)))
+					continue;
+
+				if (itemId)
+				{
+					// Trade goods can be made or bought, and what drops now and then comes along with the fights.
+					ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId);
+					if (proto && proto->Class != ITEM_CLASS_QUEST && proto->Bonding != BIND_QUEST_ITEM && proto->Bonding != BIND_WHEN_PICKED_UP)
+						continue;
+
+					std::list<int32> const sources = GAI_VALUE2(std::list<int32>, "item drop list", itemId);
+					if (std::any_of(sources.begin(), sources.end(), hasPlace))
+						continue;
+				}
+				missing = true;
+			}
+
+			if (missing || (!hasGoal && quest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) && !(known[questId] & QUEST_GOALS) &&
+				!NeedQuestObjectiveValue::IsSpotToVisit(questId)))
+				found.insert(questId);
+		}
+
+		std::ostringstream out;
+		for (uint32 questId : found)
+			out << " " << questId;
+		sLog.outString("%u quests bots leave alone, with no way to do them:%s", (uint32)found.size(), out.str().c_str());
+		return found;
+	}();
+
+	return without;
+}
+
 bool CanAcceptQuestValue::IsWorthTaking(Player* bot, Quest const* quest)
 {
 	PlayerbotAI* ai = bot->GetPlayerbotAI();
 	if (!ai || !sRandomPlayerbotMgr.IsRandomBot(bot) || ai->HasActivePlayerMaster() || quest->GetRequiredClasses() || quest->IsAutoComplete())
 		return true;
+
+	if (QuestsWithoutWay().count(quest->GetQuestId()))
+		return false;
 
 	uint8 held = 0;
 	for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)

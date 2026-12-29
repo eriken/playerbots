@@ -1626,6 +1626,8 @@ void TravelMgr::LoadQuestTravelTable()
         }
     }
 
+    CanAcceptQuestValue::QuestsWithoutWay(); // Now, not in the middle of a bot's turn
+
     sLog.outString("Loading all travel locations.");
 
     for (auto& [entry, purpose] : GAI_VALUE(EntryTravelPurposeMap, "entry travel purpose"))

@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "DropQuestAction.h"
+#include "playerbot/strategy/values/QuestValues.h"
 
 using namespace ai;
 
@@ -112,6 +113,22 @@ bool CleanQuestLogAction::Execute(Event& event)
         bot->getQuestStatusMap()[questId].m_rewarded = false;
         sLog.outString("%s dropped quest %u: its %s is used up", bot->GetName(), questId, proto->Name1);
     }
+
+    // Those it took before it knew that there is no way to do them. They only fill the log.
+    if (sRandomPlayerbotMgr.IsRandomBot(bot))
+        for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+        {
+            const uint32 questId = bot->GetQuestSlotQuestId(slot);
+            if (!questId || bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE || !CanAcceptQuestValue::QuestsWithoutWay().count(questId))
+                continue;
+
+            bot->SetQuestSlot(slot, 0);
+            bot->TakeQuestSourceItem(questId, false);
+            bot->SetQuestStatus(questId, QUEST_STATUS_NONE);
+            bot->getQuestStatusMap()[questId].m_rewarded = false;
+            sLog.outString("%s dropped quest %u: there is no way to do it", bot->GetName(), questId);
+            totalQuests--;
+        }
 
     if (MAX_QUEST_LOG_SIZE - totalQuests > 6)
         return true;
