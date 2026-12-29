@@ -800,7 +800,9 @@ bool Engine::ListenAndExecute(Action* action, Event& event)
         actionExecuted = actionExecutionListeners.AllowExecution(action, event) ? action->Execute(event) : true;
         if (actionExecuted)
         {
-            ai->SetActionDuration(action);
+            // Looking at a bot doesn't end what it waits for: one that was watched got up from its meal.
+            if (action->getName() != "debug")
+                ai->SetActionDuration(action);
             lastExecutedAction = action;
         }
     }
