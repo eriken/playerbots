@@ -3804,6 +3804,7 @@ bool RandomPlayerbotMgr::HandlePlayerbotConsoleCommand(ChatHandler* handler, cha
     handlers["sample"] = &RandomPlayerbotMgr::HandleConsoleSample;
     handlers["find"] = &RandomPlayerbotMgr::HandleConsoleFind;
     handlers["history"] = &RandomPlayerbotMgr::HandleConsoleHistory;
+    handlers["recent"] = &RandomPlayerbotMgr::HandleConsoleRecent;
     handlers["clean map"] = &RandomPlayerbotMgr::HandleConsoleCleanMap;
     handlers["login debug"] = &RandomPlayerbotMgr::HandleConsoleLoginDebug;
     handlers["taxtest"] = &RandomPlayerbotMgr::HandleConsoleTaxTest;
@@ -3827,7 +3828,8 @@ bool RandomPlayerbotMgr::HandlePlayerbotConsoleCommand(ChatHandler* handler, cha
         std::list<std::string> messages = (sRandomPlayerbotMgr.*consoleHandler)(param);
         for (auto& msg : messages)
         {
-            sLog.outString("%s", msg.c_str());
+            if (!isRA || prefix != "recent") // The panel asks for it every few seconds
+                sLog.outString("%s", msg.c_str());
             if(isRA)
                 handler->SendSysMessage(msg.c_str());      
         }
@@ -5220,6 +5222,7 @@ std::unordered_map<std::string, std::string> RandomPlayerbotMgr::GetCommandTexts
         {"sample", "Show a compact row for the first N bots.\nUsage: sample [N] [filter]"},
         {"find", "Show a compact row for every bot matching a filter.\nUsage: find [filter] [N]"},
         {"history", "Set per-bot action history size (0 = off).\nUsage: history <off|on|N> | history <botname> <off|on|N>"},
+        {"recent", "What a bot did lately, oldest first: first time, last time, how often, what, about what, more; with tabs between.\nUsage: recent <botname>"},
         {"update", "Trigger immediate bot AI update.\nUsage: update"},
         {"pid", "Adjust PID controller values.\nUsage: pid p i d"},
         {"clean map", "Unload and reload map files.\nUsage: clean map"},
@@ -5476,6 +5479,35 @@ std::list<std::string> RandomPlayerbotMgr::HandleConsoleHistory(std::string para
     });
 
     messages.push_back("Action history = " + std::to_string(size) + " for " + std::to_string(applied) + " bot(s).");
+    return messages;
+}
+
+std::list<std::string> RandomPlayerbotMgr::HandleConsoleRecent(std::string param)
+{
+    std::list<std::string> messages;
+    const auto plain = [](std::string text)
+    {
+        std::replace_if(text.begin(), text.end(), [](char c) { return c == '\t' || c == '\n' || c == '\r'; }, ' ');
+        return text;
+    };
+
+    ForEachPlayerbot([&](Player* bot)
+    {
+        if (!bot->GetPlayerbotAI() || param != bot->GetName())
+            return;
+
+        for (RecentAct const& act : bot->GetPlayerbotAI()->GetRecentActs())
+        {
+            std::ostringstream out;
+            out << act.first << "\t" << act.last << "\t" << act.times << "\t" << plain(act.what) << "\t" << plain(act.about) << "\t" << plain(act.more);
+            messages.push_back(out.str());
+        }
+        if (messages.empty())
+            messages.push_back("Nothing yet.");
+    });
+
+    if (messages.empty())
+        messages.push_back("No such bot online: " + param);
     return messages;
 }
 

@@ -931,9 +931,68 @@ void PlayerbotAI::SetActionHistorySize(uint32 size)
             actionHistory.pop_front();
 }
 
+namespace
+{
+    constexpr size_t RECENT_ACTS = 120; // The panel shows fifty, and leaves some out
+
+    // Done all the time, and nothing to see
+    const std::set<std::string> UNTOLD_ACTS = { "check values", "dps assist", "tank assist", "set avoid area", "reach spell", "reach melee",
+        "select new target", "check mount state", "initialize pet", "choose rpg target", "rpg cancel", "request quest travel target",
+        "set combat state", "set non combat state", "set dead state", "debug", "xp gain", "store loot", "add all loot", "add loot" };
+}
+
+void PlayerbotAI::NoteRecentAct(const std::string& what, const std::string& about, const std::string& more)
+{
+    const time_t now = time(nullptr);
+    if (!recentActs.empty())
+    {
+        RecentAct& latest = recentActs.back();
+        if (latest.what == what && latest.about == about && latest.more == more)
+        {
+            latest.last = now;
+            latest.times++;
+            return;
+        }
+    }
+
+    RecentAct act;
+    act.first = act.last = now;
+    act.what = what;
+    act.about = about;
+    act.more = more;
+    recentActs.push_back(act);
+    if (recentActs.size() > RECENT_ACTS)
+        recentActs.pop_front();
+}
+
 void PlayerbotAI::RecordActionHistory(Action* action, bool executed, bool reaction, uint32 elapsedMs)
 {
-    if (!actionHistorySize || !action)
+    if (!action)
+        return;
+
+    if (executed)
+    {
+        const std::string name = action->getName();
+        // A change of strategy ("+close") is no act either
+        if (!name.empty() && name[0] != '+' && name[0] != '-' && !UNTOLD_ACTS.count(name))
+        {
+            std::string about;
+            if (action->GetTargetName() == "current target")
+            {
+                if (Unit* target = GetUnit(aiObjectContext->GetValue<ObjectGuid>("current target")->Get()))
+                    about = target->GetName();
+            }
+            else if (name.find("travel target") != std::string::npos)
+            {
+                TravelTarget* travelTarget = aiObjectContext->GetValue<TravelTarget*>("travel target")->Get();
+                if (travelTarget && travelTarget->GetDestination())
+                    about = travelTarget->GetDestination()->GetTitle();
+            }
+            NoteRecentAct(name, about);
+        }
+    }
+
+    if (!actionHistorySize)
         return;
 
     ActionHistoryEntry entry;
@@ -1295,6 +1354,9 @@ void PlayerbotAI::OnDeath()
                 if (goal && deadlyGoals.Avoids(goal, bot->GetLevel()))
                     sLog.outString("[DeadlyGoals] %s (%u) leaves it for later: %s", bot->GetName(), bot->GetLevel(), goal->GetTitle().c_str());
             }
+
+            if (bot->GetLastDeath().recorded)
+                NoteRecentAct("Died", bot->GetLastDeath().killer);
 
             // Only a death seen this session: a bot dead when it logged in was counted when it died.
             if (sPlayerbotAIConfig.hasLog("deaths.csv") && bot->GetLastDeath().recorded)

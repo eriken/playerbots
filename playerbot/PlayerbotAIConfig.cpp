@@ -1327,6 +1327,9 @@ std::string PlayerbotAIConfig::LocationColumns(Player* bot, bool withWmo)
 
 void PlayerbotAIConfig::logEvent(PlayerbotAI* ai, std::string eventName, std::string info1, std::string info2)
 {
+    if (eventName != "do" && eventName != "try") // Those are the actions themselves
+        ai->NoteRecentAct(eventName, info1, info2);
+
     if (hasLog("bot_events.csv"))
     {
         Player* bot = ai->GetBot();

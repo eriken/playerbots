@@ -44,6 +44,18 @@ struct ActionHistoryEntry
     std::string action;
 };
 
+// What a bot did, for people to read: the panel's character page. Always kept, unlike the history above, and without the
+// actions that say nothing about it. The same thing done again is one entry, counted.
+struct RecentAct
+{
+    time_t first = 0;
+    time_t last = 0;
+    uint32 times = 1;
+    std::string what;           // the action, or the event as logEvent names it
+    std::string about;          // whom or what it did it to
+    std::string more;
+};
+
 class PlayerbotAI;
 
 // Records every action the engines actually attempt into the owning bot's history.
@@ -511,6 +523,8 @@ public:
     const std::deque<ActionHistoryEntry>& GetActionHistory() const { return actionHistory; }
     void ClearActionHistory() { actionHistory.clear(); }
     void RecordActionHistory(Action* action, bool executed, bool reaction, uint32 elapsedMs);
+    void NoteRecentAct(const std::string& what, const std::string& about = "", const std::string& more = "");
+    const std::deque<RecentAct>& GetRecentActs() const { return recentActs; }
     uint32 GetAITick() const { return aiTick; }
     void ResetStrategies(bool autoLoad = true);
     void ReInitCurrentEngine();
@@ -875,6 +889,7 @@ protected:
     BotState currentState;
 
     std::deque<ActionHistoryEntry> actionHistory;
+    std::deque<RecentAct> recentActs;
     std::vector<std::string> savedCombatOrders;
     uint8 savedCombatOrderDelay = 0;
     std::string savedCombatOrderTarget;
