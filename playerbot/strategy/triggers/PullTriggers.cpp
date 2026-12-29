@@ -21,6 +21,10 @@ bool PullEndTrigger::IsActive()
         Unit* target = strategy->GetTarget();
         if (target)
         {
+            // Off to the surface: it fights up there, and has nothing to walk back to.
+            if (ai->GetBreath().phase != Breath::Phase::none || ai->GetBreath().shore)
+                return true;
+
             // Check if the pull is taking too long
             const time_t secondsSincePullStarted = time(0) - strategy->GetPullStartTime();
             if (secondsSincePullStarted >= strategy->GetMaxPullTime())

@@ -255,7 +255,10 @@ float PullMultiplier::GetValue(Action* action)
             (action->getName() == "pull start") ||
             (action->getName() == "pull action") ||
             (action->getName() == "return to pull position") ||
-            (action->getName() == "pull end"))
+            (action->getName() == "pull end") ||
+            // Without these a tank stood by its target under water until it drowned (2026-12-29).
+            (action->getName() == "surface") ||
+            (action->getName() == "leave deep sea"))
         {
             return 1.0f;
         }

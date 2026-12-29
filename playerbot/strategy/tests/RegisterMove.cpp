@@ -2668,6 +2668,26 @@ void TestRegistry::RegisterMoveTests()
         });
     }
 
+    // A tank that pulled a murloc under water stood by it until it drowned: most of 100 drownings in three days (2026-12-29).
+    // Where Medone did, twice in five minutes, and Thelaeth and Chathannius off Darkshore.
+    for (auto const& [name, who, where, how] : std::vector<std::array<std::string, 4>>{
+        { "breath_tank_warrior_among_murlocs", "level=30 class=warrior race=dwarf role=tank", "0;-4034.5;-779.4;-11;1.5", "co +protection,+tank assist,+pull,+pull back,+close,-fury,-arms,-dps assist" },
+        { "breath_tank_warrior_off_darkshore", "level=20 class=warrior race=night_elf role=tank", "1;7030;425;-14;1.5", "co +protection,+tank assist,+pull,+pull back,+close,-fury,-arms,-dps assist" },
+        { "breath_tank_bear_off_darkshore", "level=20 class=druid race=night_elf", "1;7135;350;-20;1.5", "co +tank feral,+tank assist,+pull,+pull back,+close,-dps feral,-dps assist,-behind,-stealth,-ranged,-balance,-restoration" } })
+        RegisterTest(name, {
+            "monitor bot dead => fail \"The bot died after <time elapsed>, at <current position>\"",
+            "monitor time > 180 => pass \"The bot lives, it is at <current position>\"",
+            "require bot is " + who,
+            how,
+            "take ranged",
+            "take ammo",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "teleport " + where,
+            "wait 2",
+            "nc +grind",
+            "observe"
+        });
+
     // To Mist Veil's Lockbox, in a sunken ship full of murlocs off Darkshore, 42 yards down. Tetklack, a gnome, drowned there
     // four times in an hour (2026-12-23): the decks bar the way up.
     for (auto const& [name, who] : std::vector<std::pair<std::string, std::string>>{

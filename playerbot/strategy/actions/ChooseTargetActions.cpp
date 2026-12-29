@@ -129,7 +129,8 @@ bool ai::AttackAnythingAction::Execute(Event& event)
             {
                 sPlayerbotAIConfig.logEvent(ai, "AttackAnythingAction", grindName, std::to_string(grindTarget->GetEntry()));
 
-                if (ai->HasStrategy("pull", BotState::BOT_STATE_COMBAT))
+                // Not in the water, where there is no spot to walk back to and little time.
+                if (ai->HasStrategy("pull", BotState::BOT_STATE_COMBAT) && !bot->IsInWater() && !grindTarget->IsInWater())
                 {
                     if (PullStrategy* strategy = PullStrategy::Get(ai))
                     {
