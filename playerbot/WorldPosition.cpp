@@ -1042,6 +1042,43 @@ std::vector<G3D::Vector3> WorldPosition::toPointsArray(const std::vector<WorldPo
 }
 
 //A single pathfinding attempt from one position to another. Returns pathfinding status and path.
+bool WorldPosition::isDivableTo(const WorldPosition& end, const Unit* bot) const
+{
+    if (!isOverworld() || getMapId() != end.getMapId() || !end.isUnderWater() || sqDistance2d(end) > 30.0f * 30.0f || distance(end) > 160.0f)
+        return false;
+
+    if (getZ() - end.getZ() < 20.0f && !(isUnderWater() && end.isDeepSea()))
+        return false;
+
+    WorldPosition below(*this);
+    below.setZ(getZ() - 3.0f);
+    return (isUnderWater() || below.isUnderWater() || below.isInWater()) && IsInLineOfSight(end, 0.5f, UnitPhaseMask(bot));
+}
+
+// In deep sea a swimmer tires within a minute. The two deep boxes lie 10 and 25 yards inside it: down beside it, and in at the bottom.
+WorldPosition WorldPosition::getDiveAim(const WorldPosition& end, const Unit* bot) const
+{
+    if (getZ() - end.getZ() < 20.0f || !end.isDeepSea())
+        return end;
+
+    for (float aside = 5.0f; aside <= 40.0f; aside += 5.0f)
+        for (int i = 0; i < 16; ++i)
+        {
+            WorldPosition edge(end.getMapId(), end.getX() + aside * std::cos(i * M_PI_F / 8), end.getY() + aside * std::sin(i * M_PI_F / 8), end.getZ() + 8.0f);
+            WorldPosition above(edge);
+            above.setZ(getZ() - 1.0f);
+            if (edge.isDeepSea() || above.isDeepSea())
+                continue;
+
+            const float ground = edge.getTerrain()->GetHeightStatic(edge.getX(), edge.getY(), end.getZ() + 60.0f);
+            edge.setZ(std::max(edge.getZ(), ground + 3.0f));
+            if (edge.isUnderWater() && getZ() > edge.getZ() + 3.0f && IsInLineOfSight(edge, 0.5f, UnitPhaseMask(bot)) && edge.IsInLineOfSight(end, 0.5f, UnitPhaseMask(bot)))
+                return edge;
+        }
+
+    return end;
+}
+
 std::vector<WorldPosition> WorldPosition::getPathStepFrom(const WorldPosition& startPos, std::unique_ptr<PathFinder>& pathfinder, const Unit* bot, bool forceNormalPath) const
 {
     std::hash<std::thread::id> hasher;
@@ -1065,6 +1102,14 @@ std::vector<WorldPosition> WorldPosition::getPathStepFrom(const WorldPosition& s
     {
         start.CalculatePassengerOffset(bot->GetTransport());
         end.CalculatePassengerOffset(bot->GetTransport());
+    }
+
+    // Far down in the sea, as to the deep boxes of the Trial of the Sea Lion: straight there. Halfway down the way led back to the coast.
+    if (start.isDivableTo(end, bot))
+    {
+        const WorldPosition aim = start.getDiveAim(end, bot);
+        const float dist = start.distance(aim);
+        return { start, dist < 5.0f ? aim : start + ((aim - start) / dist * 5.0f) };
     }
 
     pathfinder->calculate(start.getVector3(), end.getVector3(), false);
@@ -1092,7 +1137,8 @@ std::vector<WorldPosition> WorldPosition::getPathStepFrom(const WorldPosition& s
         WorldPosition below(lastPoint);
         below.setZ(lastPoint.getZ() - 3.0f);
 
-        if (lastPoint.distance(end) < 50.0f && (lastPoint.isUnderWater() || below.isInWater() || below.isUnderWater()) && end.isUnderWater() && lastPoint.IsInLineOfSight(end, 0.5f, UnitPhaseMask(bot)))
+        // Two boxes of the Trial of the Sea Lion lie 139 yards down.
+        if ((dist < 50.0f || (dist < 160.0f && lastPoint.sqDistance2d(end) < 30.0f * 30.0f)) && (lastPoint.isUnderWater() || below.isInWater() || below.isUnderWater()) && end.isUnderWater() && lastPoint.IsInLineOfSight(end, 0.5f, UnitPhaseMask(bot)))
         {
             if (dist < 5.0f)
                 retvec.push_back(end);
@@ -1239,6 +1285,20 @@ std::vector<WorldPosition> WorldPosition::getPathFromPath(const std::vector<Worl
         return { };
 
     std::vector<WorldPosition> subPath, fullPath = startPath;
+
+    // To the bottom of the sea no way is found from the beach: first to the surface where the dive begins.
+    WorldPosition top(*this);
+    if (maxAttempt > 1 && isUnderWater() && !currentPos.isDivableTo(*this, bot) && top.setAtWaterSurface(bot) && top.getZ() - getZ() > 50.0f)
+    {
+        const WorldPosition aim = top.getDiveAim(*this, bot);
+        const WorldPosition start(getMapId(), aim.getX(), aim.getY(), top.getZ());
+        std::vector<WorldPosition> toDive = start.getPathFromPath(startPath, bot, maxAttempt);
+        if (!toDive.empty() && toDive.back().isDivableTo(*this, bot))
+        {
+            fullPath = toDive;
+            currentPos = toDive.back();
+        }
+    }
 
     std::hash<std::thread::id> hasher;
     uint32 instanceId;

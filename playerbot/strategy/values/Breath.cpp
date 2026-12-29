@@ -39,16 +39,52 @@ void Breath::Track(Player* bot)
         trail.push_back(here);
 }
 
+bool Breath::NearestBubbles(Player* bot, WorldPosition& spot)
+{
+    // Fissures in the ground with bubbles to breathe from, as by the deep boxes of the Trial of the Sea Lion
+    static const std::vector<WorldPosition> fissures = []()
+    {
+        std::vector<WorldPosition> found;
+        auto worker = [&found](GameObjectDataPair const& pair)
+        {
+            if (pair.second.id == 177524)
+                found.push_back(WorldPosition(pair.second.mapid, pair.second.posX, pair.second.posY, pair.second.posZ + 2.0f));
+            return false;
+        };
+        sObjectMgr.DoGOData(worker);
+        return found;
+    }();
+
+    const WorldPosition here(bot);
+    float nearest = 150.0f;
+    for (WorldPosition const& fissure : fissures)
+        if (fissure.getMapId() == here.getMapId() && fissure.distance(here) < nearest)
+        {
+            nearest = fissure.distance(here);
+            spot = fissure;
+        }
+    return nearest < 150.0f;
+}
+
 bool Breath::FindAir(Player* bot, WorldPosition& next, float& distance) const
 {
     const WorldPosition here(bot);
     const auto open = [&](WorldPosition const& there) { return here.IsInLineOfSight(there, 0.5f, UnitPhaseMask(bot)); };
+
+    WorldPosition bubbles;
+    const bool hasBubbles = NearestBubbles(bot, bubbles) && open(bubbles);
 
     WorldPosition top = here;
     if (top.setAtWaterSurface(bot))
     {
         next = top;
         distance = here.distance(top);
+        if (hasBubbles && here.distance(bubbles) < distance)
+        {
+            next = bubbles;
+            distance = here.distance(bubbles);
+            return true;
+        }
         if (open(top))
             return true;
 
@@ -156,7 +192,10 @@ void Breath::GoTo(WorldPosition const& next)
 
 bool Breath::FindShore(Player* bot, WorldPosition& shore)
 {
-    const WorldPosition here(bot);
+    // Seen from the surface: from the bottom of the sea, what lies around may be under the ground.
+    WorldPosition here(bot);
+    if (WorldPosition top = here; top.setAtWaterSurface(bot))
+        here = top;
     const auto at = [&](float distance, float angle)
     {
         return WorldPosition(here.getMapId(), here.getX() + distance * std::cos(angle), here.getY() + distance * std::sin(angle), here.getZ());
@@ -218,5 +257,5 @@ void Breath::Begin(Phase what)
 {
     phase = what;
     since = WorldTimer::getMSTime();
-    movedAt = surfacedAt = 0;
+    movedAt = surfacedAt = bubblesAt = 0;
 }

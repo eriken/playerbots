@@ -2830,6 +2830,77 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The halves of the druids' pendant. Two of the boxes lie 139 yards down, half a minute of swimming each way, beside bubbles to
+    // breathe from; the others are in Darkshore's sea and in a lake of the Sludge Fen.
+    for (auto const& [name, race, quest, item, from, box] : std::vector<std::tuple<std::string, std::string, std::string, std::string, std::string, std::string>>{
+        { "loot_pendant_dive_westfall", "night_elf", "272", "15882", "0;-10190;2345;-0.9;0", "0;-10172.3;2389.1;-138;0" },
+        { "loot_pendant_dive_silverpine", "tauren", "30", "15882", "0;848;2185;-0.9;0", "0;846.2;2207.7;-136;0" },
+        { "loot_pendant_dive_darkshore", "night_elf", "272", "15883", "1;7820;-259;-0.9;0", "1;7839;-259.2;-26;0" },
+        { "loot_pendant_dive_sludge_fen", "tauren", "30", "15883", "1;1051;-3125;82;0", "1;1050.6;-3119.5;72;0" } })
+    {
+        RegisterTest(name, {
+            "monitor bot dead => fail \"The bot died, at <current position>\"",
+            "monitor has item " + item + " > 0 => pass \"The druid has its half after <time elapsed>\"",
+            "monitor time > 200 => fail \"The druid has no pendant half, it is at <current position>\"",
+            "require bot is level=20 class=druid race=" + race,
+            "money 0",
+            "accept quest " + quest,
+            "nc -bg,-rpg,-grind,-wander,-travel,-gather",
+            "teleport " + from,
+            "wait 3",
+            "set destination " + box,
+            "observe"
+        });
+    }
+
+    // The whole of it from the water off Westfall, away from the murlocs on the beach, with the other half in the bags: down, up again alive, and to the shrine in Moonglade
+    for (auto const& [name, race, quest, from] : std::vector<std::array<std::string, 4>>{
+        { "quest_sea_lion_from_westfall", "night_elf", "272", "0;-10200;2150;-0.9;1.5" } })
+    {
+        RegisterTest(name, {
+            "monitor bot dead => fail \"The bot died, at <current position>\"",
+            "monitor quest complete " + quest + " => pass \"The druid has its pendant after <time elapsed>\"",
+            "monitor time > 540 => fail \"The druid has no pendant, it is at <current position>\"",
+            "require bot is level=20 class=druid race=" + race,
+            "nc -bg,-travel",
+            "money 0",
+            "accept quest " + quest,
+            "give 15883",
+            "learn 18960",
+            "teleport " + from,
+            "wait 3",
+            "nc +travel",
+            "observe"
+        });
+    }
+
+    // Both halves in the bags: to Moonglade's shrine, and there they become the pendant
+    RegisterTest("quest_pendant_at_shrine", {
+        needAlive,
+        "monitor quest complete 30 => pass \"The druid joined the halves after <time elapsed>\"",
+        "monitor time > 200 => fail \"The druid did not join the halves, it is at <current position>\"",
+        "require bot is level=18 class=druid race=tauren",
+        "nc -bg",
+        "money 0",
+        "accept quest 30",
+        "give 15882",
+        "give 15883",
+        "teleport 1;8018;-2676;524.6;0",
+        "observe"
+    });
+
+    // Whether the bubbles in the sea give air at all: beside them, with nothing that makes the bot come up
+    RegisterTest("breath_at_bubbles", {
+        "monitor bot dead => fail \"The bot drowned, at <current position>\"",
+        "monitor value uint8 health::self target < 60 => fail \"The bot is drowning after <time elapsed>, at <current position>\"",
+        "monitor time > 100 => pass \"The bot can breathe, it is at <current position>\"",
+        "require bot is level=20 class=druid race=tauren",
+        "nc -bg,-rpg,-grind,-wander,-travel,-gather,-breath",
+        "co -breath",
+        "teleport 1;7677;-2659;408.5;0", // In Lake Elune'ara, for out in the sea it tires
+        "observe"
+    });
+
     // The blossoms share their places in the world with nothing the bots knew of: no destination, and 29 bots dropped the quest while
     // none finished it (2026-12-29). Starts beside the gnolls' field, so that it is found by the trip and not by chance.
     RegisterTest("quest_elixir_of_agony_509", {

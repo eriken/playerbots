@@ -3,8 +3,11 @@
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/actions/AttackAction.h"
 #include "playerbot/strategy/values/LastMovementValue.h"
+#include "playerbot/TravelMgr.h"
 
 using namespace ai;
+
+constexpr uint32 SPELL_AIR_BUBBLES = 17775;
 
 void BreathStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 {
@@ -55,6 +58,15 @@ bool SurfaceTrigger::IsActive()
 {
     Breath& breath = ai->GetBreath();
     breath.Track(bot);
+
+    // At the bubbles of a fissure: until its breath is back, for the way up is long.
+    if (breath.phase == Breath::Phase::air && bot->IsAlive() && bot->IsUnderwater() && bot->HasAura(SPELL_AIR_BUBBLES))
+    {
+        if (!breath.bubblesAt)
+            breath.bubblesAt = WorldTimer::getMSTime();
+        if (WorldTimer::getMSTimeDiff(breath.bubblesAt, WorldTimer::getMSTime()) < 7 * IN_MILLISECONDS)
+            return true;
+    }
 
     if (!bot->IsAlive() || bot->IsTaxiFlying() || bot->GetTransport() || !bot->GetBreath())
     {
@@ -147,12 +159,21 @@ bool LeaveDeepSeaTrigger::IsActive()
         if (there && bot->IsInWater() && !breath.ashore && Breath::FindShore(bot, breath.shore))
         {
             breath.ashore = true;
+            breath.shoreWay = WorldPosition();
             breath.shoreSince = WorldTimer::getMSTime();
             breath.movedAt = 0;
             return true;
         }
 
-        if (!there && here.getMapId() == breath.shore.getMapId() && WorldTimer::getMSTimeDiff(breath.shoreSince, WorldTimer::getMSTime()) < 180 * IN_MILLISECONDS)
+        // Safe, and no nearer to land for ten seconds: there is no way to that spot. It stood in the shallows for three minutes.
+        if (!breath.shoreWay || breath.shoreWay.getMapId() != here.getMapId() || breath.shoreWay.distance(here) > 4.0f)
+        {
+            breath.shoreWay = here;
+            breath.shoreWayAt = WorldTimer::getMSTime();
+        }
+        const bool stuck = breath.ashore && WorldTimer::getMSTimeDiff(breath.shoreWayAt, WorldTimer::getMSTime()) > 10 * IN_MILLISECONDS;
+
+        if (!there && !stuck && here.getMapId() == breath.shore.getMapId() && WorldTimer::getMSTimeDiff(breath.shoreSince, WorldTimer::getMSTime()) < 180 * IN_MILLISECONDS)
             return true;
 
         breath.shore = WorldPosition();
@@ -164,10 +185,25 @@ bool LeaveDeepSeaTrigger::IsActive()
     if (left > 56.0f || !here.isDeepSea())
         return false;
 
-    // Nearly through on its way: go on.
+    // What it came for lies here, just inside: it is out again in time.
+    TravelTarget* goal = AI_VALUE(TravelTarget*, "travel target");
+    const bool hasGoal = goal && (goal->GetStatus() == TravelStatus::TRAVEL_STATUS_READY || goal->GetStatus() == TravelStatus::TRAVEL_STATUS_TRAVEL ||
+        goal->GetStatus() == TravelStatus::TRAVEL_STATUS_WORK);
+    if (left > 25.0f && bot->IsUnderwater() && hasGoal && goal->GetPosition() && goal->GetPosition()->getMapId() == here.getMapId() &&
+        goal->GetPosition()->isDeepSea() && goal->GetPosition()->distance(here) < 60.0f)
+        return false;
+    if (left > 25.0f && bot->IsUnderwater())
+        for (ObjectGuid const& guid : AI_VALUE(std::list<ObjectGuid>, "nearest game objects no los"))
+            if (GameObject* object = ai->GetGameObject(guid))
+                if (object->GetGoType() == GAMEOBJECT_TYPE_CHEST && object->GetDistance(bot) < 30.0f && object->ActivateToQuest(bot))
+                    return false;
+
+    // Nearly through on its way: go on. Not one that lies still: a druid did on the bottom, with its way there in mind, until it died.
     std::vector<WorldPosition> way = { here };
     for (PathNodePoint const& node : AI_VALUE(LastMovement&, "last movement").lastPath.getPath())
     {
+        if (!sServerFacade.isMoving(bot))
+            break;
         if (node.point.getMapId() != here.getMapId() || !node.isWalkable())
             break;
         if (!node.point.isDeepSea() && WorldPosition::getDeepSeaDistance(way) / bot->GetSpeed(MOVE_SWIM) < left - 15.0f)

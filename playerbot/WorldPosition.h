@@ -139,6 +139,9 @@ namespace ai
         bool isInWater() const { return getTerrain() ? getTerrain()->IsInWater(coord_x, coord_y, coord_z) : false; };
         // In or on the deep part of the sea, where a swimmer dies of exhaustion after a minute.
         bool isDeepSea() const;
+        // Whether a swimmer here can go straight down to a spot far below, and what it heads for on the way.
+        bool isDivableTo(const WorldPosition& end, const Unit* bot) const;
+        WorldPosition getDiveAim(const WorldPosition& end, const Unit* bot) const;
         // The longest stretch of deep sea along a path.
         static float getDeepSeaDistance(const std::vector<WorldPosition>& path);
         bool isUnderWater() const { return getTerrain() ? getTerrain()->IsUnderWater(coord_x, coord_y, coord_z) : false; };
