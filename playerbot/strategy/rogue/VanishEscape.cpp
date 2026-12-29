@@ -212,12 +212,13 @@ bool VanishEscapeTrigger::IsActive()
     return escape.active;
 }
 
-// Plays dead until nothing is near that would attack again, for two minutes at most.
+// Plays dead until nothing is near that would attack again, or until it is well: health comes back while it lies there. Ohjosh
+// lay on at full health, beside a camp whose trolls had nowhere else to go (2026-12-29). Two minutes at most.
 bool VanishEscapeAction::StayDown(VanishEscape& escape)
 {
     const uint32 lain = WorldTimer::getMSTimeDiff(escape.started, WorldTimer::getMSTime());
     const bool fooled = bot->IsFeigningDeathSuccessfully();
-    if (lain < 500 || (fooled && bot->getAttackers().empty() && (lain < 3 * IN_MILLISECONDS || (lain < 120 * IN_MILLISECONDS && EnemyStillNear(bot)))))
+    if (lain < 500 || (fooled && bot->getAttackers().empty() && (lain < 3 * IN_MILLISECONDS || (lain < 120 * IN_MILLISECONDS && bot->GetHealthPercent() < 90.0f && EnemyStillNear(bot)))))
     {
         SetDuration(300);
         return true;

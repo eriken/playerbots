@@ -43,6 +43,8 @@ namespace ai
         VanishEscapeAction(PlayerbotAI* ai) : MovementAction(ai, "vanish escape") {}
         bool Execute(Event& event) override;
         bool isUseful() override { return true; }
+        // One that plays dead can't move, and so it never got up: it lay there for all six minutes of Feign Death (Ohjosh, 2026-12-29).
+        bool isPossible() override { return ai->GetVanishEscape().down || MovementAction::isPossible(); }
 
     private:
         bool StayDown(VanishEscape& escape);

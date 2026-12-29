@@ -3566,6 +3566,27 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Beside an enemy that belongs there, and so never goes away. It gets well while it lies there, and then it must get up.
+    RegisterTest("hunter_gets_up_when_well", {
+        needAlive,
+        "monitor mob any 480 is dead => fail \"The hunter fought on and won\"",
+        "monitor time > 140 => fail \"The hunter did not get well\"",
+        "require bot is level=32 class=hunter race=orc",
+        "learn 5384",
+        "unlearn 13795", "unlearn 14302", "unlearn 1499", "unlearn 13809", "unlearn 13813", // Traps, which would use it up
+        "take potions", "release pet",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;-6360;-3960;-58.5;0",
+        "wait 3",
+        "spawn mob 480 dist=8 level=32 aggro",
+        "wait 4",
+        "wound 18",
+        "wait 6",
+        "monitor lacks aura 5384 => pass \"The hunter got up after <time elapsed>\"",
+        "monitor value uint8 health::self target > 97 => fail \"The hunter is well and still plays dead after <time elapsed>\"",
+        "observe"
+    });
+
     // Feign Death makes room for a trap in the middle of a fight, but not against two: then it may need it to get away.
     for (bool two : { false, true })
     {
