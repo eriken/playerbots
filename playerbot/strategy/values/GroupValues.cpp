@@ -177,6 +177,24 @@ bool ai::IsDrinking(Player* player)
     return player->HasAuraType(SPELL_AURA_OBS_MOD_MANA) || (!player->IsStandState() && player->HasAuraType(SPELL_AURA_MOD_POWER_REGEN));
 }
 
+bool ai::IsAtMeal(PlayerbotAI* ai, bool drink)
+{
+    Player* bot = ai->GetBot();
+    if (bot->IsStandState() || sServerFacade.IsInCombat(bot))
+        return false;
+
+    AiObjectContext* context = ai->GetAiObjectContext();
+    for (Aura const* aura : bot->GetAurasByType(drink ? SPELL_AURA_MOD_POWER_REGEN : SPELL_AURA_MOD_REGEN))
+        if ((aura->GetSpellProto()->AuraInterruptFlags & AURA_INTERRUPT_FLAG_STANDING_CANCELS) && aura->GetModifier()->m_amount > 0)
+            return AI_VALUE(bool, drink ? "should drink" : "should eat");
+
+    // Without any it sat down in a bad way, and stays until it has half (MealAction). Shamans got up at a quarter, and Ghost
+    // Wolf cost them so much that they sat down again (2026-12-29).
+    if (ai->HasActivePlayerMaster())
+        return false;
+    return drink ? bot->GetPower(POWER_MANA) * 2 < bot->GetMaxPower(POWER_MANA) : bot->GetHealthPercent() < 50.0f;
+}
+
 bool PartyRecoveringManaValue::Calculate()
 {
     const float healerMana = 85.0f;

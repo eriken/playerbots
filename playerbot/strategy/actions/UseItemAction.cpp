@@ -1684,7 +1684,10 @@ bool MealAction::Execute(Event& event)
     const bool hasMeal = TimeLeft(drink) || ItemUsageValue::FindMeal(bot, drink);
     if (!hasMeal)
     {
-        const bool badWay = drink ? bot->GetPower(POWER_MANA) * 4 < bot->GetMaxPower(POWER_MANA) : bot->GetHealthPercent() < sPlayerbotAIConfig.lowHealth;
+        // Once it sits, it stays until it has half (IsAtMeal).
+        const bool sits = !bot->IsStandState();
+        const bool badWay = drink ? bot->GetPower(POWER_MANA) * (sits ? 2 : 4) < bot->GetMaxPower(POWER_MANA) :
+            bot->GetHealthPercent() < (sits ? 50.0f : float(sPlayerbotAIConfig.lowHealth));
         if (!badWay || bot->IsInWater() || ai->HasActivePlayerMaster())
             return false;
     }

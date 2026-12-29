@@ -3013,7 +3013,7 @@ void PlayerbotAI::DoNextAction(bool min)
             if (!sServerFacade.isMoving(bot) && sServerFacade.GetDistance2d(bot, master) < 10.0f)
                 bot->SetStandState(UNIT_STAND_STATE_SIT);
         }
-        else if (aiInternalUpdateDelay < 1000)
+        else if (aiInternalUpdateDelay < 1000 && !IsAtMeal(this, true) && !IsAtMeal(this, false))
             bot->SetStandState(UNIT_STAND_STATE_STAND);
 
         if (!group && sRandomPlayerbotMgr.IsFreeBot(bot) && !IsRealPlayer())
@@ -3022,7 +3022,9 @@ void PlayerbotAI::DoNextAction(bool min)
         }
 	}
 	else if (bot->m_movementInfo.HasMovementFlag(MOVEFLAG_WALK_MODE)) bot->m_movementInfo.RemoveMovementFlag(MOVEFLAG_WALK_MODE);
-    else if ((aiInternalUpdateDelay < 1000) && bot->IsSitState()) bot->SetStandState(UNIT_STAND_STATE_STAND);
+    // Any brief action in between made it get up, which ends the meal.
+    else if ((aiInternalUpdateDelay < 1000) && bot->IsSitState() && !IsAtMeal(this, true) && !IsAtMeal(this, false))
+        bot->SetStandState(UNIT_STAND_STATE_STAND);
 
 #ifndef MANGOSBOT_ZERO
     if (bot->IsFlying() && !bot->IsFreeFlying())

@@ -1473,6 +1473,45 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // With an errand to run, and woken from its rest by whatever it is, a bot finishes its drink: Bribalneth drank, turned into
+    // a wolf, drank and turned into a wolf again on the same spot (2026-12-29).
+    RegisterTest("rest_shaman_finishes_drink", {
+        needAlive,
+        "monitor time > 90 => fail \"The shaman did not drink\"",
+        "require bot is level=35 class=shaman race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;172;-4700;19;0",
+        "take food",
+        "give 1708 20",
+        "wait 25", // For its buffs
+        "set destination 1;-600;-4200;41;0",
+        "set mana 50",
+        "wake after 5", // At about 70%
+        "monitor value uint8 mana::self target > 84 => pass \"The shaman drank enough after <time elapsed>\"",
+        "monitor has aura 2645 => fail \"The shaman got up as a wolf after <time elapsed>\"",
+        "wait 1", // It thinks about drinking once a second
+        "nc +travel",
+        "observe"
+    });
+
+    // The same without anything to drink: it sat down below a quarter of its mana, got up at a quarter, and the wolf cost it more (Uhgo).
+    RegisterTest("rest_shaman_without_water", {
+        needAlive,
+        "monitor time > 120 => fail \"The shaman did not recover\"",
+        "require bot is level=20 class=shaman race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;172;-4700;19;0",
+        "wait 25", // For its buffs
+        "take item 159", "take item 1179", "take item 1205",
+        "set destination 1;-600;-4200;41;0",
+        "monitor value uint8 mana::self target > 45 => pass \"The shaman recovered after <time elapsed>\"",
+        "set mana 15",
+        "wait 3", // It thinks about drinking every two seconds
+        "monitor has aura 2645 => fail \"The shaman got up as a wolf after <time elapsed>\"",
+        "nc +travel",
+        "observe"
+    });
+
     // One in good health loots at once.
     RegisterTest("loot_at_once_when_healthy", {
         needAlive,

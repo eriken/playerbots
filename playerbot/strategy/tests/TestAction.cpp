@@ -89,6 +89,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandReleasePet>());
     commands.push_back(std::make_unique<CommandSummonPet>());
     commands.push_back(std::make_unique<CommandSetMana>());
+    commands.push_back(std::make_unique<CommandWakeAfter>());
     commands.push_back(std::make_unique<CommandTakeItem>());
     commands.push_back(std::make_unique<CommandLearn>());
     commands.push_back(std::make_unique<CommandTalents>());

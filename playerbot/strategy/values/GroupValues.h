@@ -63,6 +63,8 @@ namespace ai
 
     // Sitting down with a drink, the bots' free one or a real one.
     bool IsDrinking(Player* player);
+    // Sits with food or drink that still works and has not had enough of it, or rests without any
+    bool IsAtMeal(PlayerbotAI* ai, bool drink);
 
     // Whether the group is resting until its mana is back. It starts when a healer is below 85%, when the
     // other mana users together are below 75%, or when one of them is below 40%. It ends when everybody is

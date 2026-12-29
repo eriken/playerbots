@@ -1262,6 +1262,17 @@ TestResult CommandSetMana::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
+TestResult CommandWakeAfter::Execute(const std::string& params, Player* bot,
+                    PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    bot->m_events.AddEvent(new UnitLambdaEvent(*bot, [](Unit& unit)
+    {
+        if (PlayerbotAI* ai = static_cast<Player&>(unit).GetPlayerbotAI())
+            ai->SetActionDuration(uint32(0));
+    }), bot->m_events.CalculateTime(std::atoi(params.c_str()) * IN_MILLISECONDS));
+    return TestResult::PASS;
+}
+
 TestResult CommandLearn::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

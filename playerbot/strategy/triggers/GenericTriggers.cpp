@@ -34,6 +34,11 @@ bool MediumManaTrigger::IsActive()
 
 bool NeedsMealTrigger::IsActive()
 {
+    // What it has begun it finishes, whatever ended its wait: Bribalneth got up at 65% to travel on as a wolf, which cost it
+    // mana, and drank again, time after time (2026-12-29).
+    if (IsAtMeal(ai, drink))
+        return true;
+
     if (!drink)
         return AI_VALUE2(uint8, "health", "self target") < EAT_BELOW_HEALTH;
 

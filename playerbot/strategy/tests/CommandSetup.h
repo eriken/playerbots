@@ -214,6 +214,15 @@ namespace ai
         std::string GetName() const override { return "set mana"; }
     };
 
+    // wake after <seconds>: ends what the bot waits for then, as some brief action in between does. The test itself waits with it.
+    class CommandWakeAfter : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai,
+            TestContext& ctx, std::string& message) override;
+        std::string GetName() const override { return "wake after"; }
+    };
+
     // release pet: a hunter as a world bot is before the taming quests: no pet, saved or out, and
     // none of the pet spells those quests teach.
     class CommandReleasePet : public TestCommand
