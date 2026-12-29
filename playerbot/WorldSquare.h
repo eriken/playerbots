@@ -184,6 +184,17 @@ namespace ai
             return closestPartition;
         }
 
+        // One of the points themselves. The distances above are to the square around them, as long as the point asked about is outside it.
+        bool HasPointWithin(const WorldPosition& point, float radius) const
+        {
+            for (auto& p : points)
+                if (p->getMapId() == point.getMapId() && p->sqDistance2d(point) <= radius * radius &&
+                    (std::abs(p->getZ() - point.getZ()) <= radius || !p->isUnderWater()))
+                    return true;
+
+            return false;
+        }
+
         virtual WorldPosition* GetClosestPoint(const WorldPosition& point) const
         {
             float minDist = FLT_MAX;
@@ -299,6 +310,15 @@ namespace ai
             }
 
             return closestPartition;
+        }
+
+        bool HasPointWithin(const WorldPosition& point, float radius) const
+        {
+            for (auto& [id, sq] : subSquares)
+                if (sq.WorldPointSquare::sqOutDistance(point) <= radius * radius && sq.HasPointWithin(point, radius))
+                    return true;
+
+            return false;
         }
 
         virtual const T* GetClosestSquare(const WorldPosition& point) const

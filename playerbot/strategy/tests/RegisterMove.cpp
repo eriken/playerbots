@@ -2807,7 +2807,7 @@ void TestRegistry::RegisterMoveTests()
         RegisterTest("quest_trial_of_the_lake_" + quest, {
             needAlive,
             "monitor quest complete " + quest + " => pass \"The druid passed the trial after <time elapsed>\"",
-            "monitor time > 340 => fail \"The druid did not pass the trial, it is at <current position>\"",
+            "monitor time > 540 => fail \"The druid did not pass the trial, it is at <current position>\"",
             "require bot is level=18 class=druid race=" + race,
             "nc -bg",
             "money 0", // No shopping trip for water
@@ -2816,6 +2816,20 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // The second half of it, without the others who look for baubles in the same six places
+    RegisterTest("quest_bauble_to_shrine", {
+        needAlive,
+        "monitor quest complete 28 => pass \"The druid used the bauble at the shrine after <time elapsed>\"",
+        "monitor time > 200 => fail \"The druid did not use the bauble, it is at <current position>\"",
+        "require bot is level=18 class=druid race=tauren",
+        "nc -bg",
+        "money 0",
+        "accept quest 28",
+        "give 15877",
+        "teleport 1;8018;-2676;524.6;0",
+        "observe"
+    });
+
     // The blossoms share their places in the world with nothing the bots knew of: no destination, and 29 bots dropped the quest while
     // none finished it (2026-12-29). Starts beside the gnolls' field, so that it is found by the trip and not by chance.
     RegisterTest("quest_elixir_of_agony_509", {
@@ -2823,10 +2837,12 @@ void TestRegistry::RegisterMoveTests()
         "monitor has item 3502 => pass \"The bot has a Mudsnout Blossom after <time elapsed>\"",
         "monitor time > 240 => fail \"The bot got no blossom, it is at <current position>\"",
         "require bot is level=34 class=warrior race=orc",
-        "nc -bg",
+        "nc -bg,-travel",
         "money 0", // Or it goes to a trainer or for water first
         "accept quest 509",
         "teleport 0;-781.5;-891.4;27.6;0",
+        "wait 3",
+        "nc +travel",
         "observe"
     });
 

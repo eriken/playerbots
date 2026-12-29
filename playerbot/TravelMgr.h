@@ -126,7 +126,9 @@ namespace ai
 		uint32 GetExpireDelay() { return expireDelay; }
 		uint32 GetCooldownDelay() { return cooldownDelay; }
 
-		virtual bool IsIn(const WorldPosition& pos, float radius = 0) const { return OnMap(pos) && DistanceTo(pos) <= (radius ? radius : radiusMin); }
+		// At one of its places. By DistanceTo a bot was there as soon as it came to the edge of the square around all of them: druids
+		// began to look for baubles in the village beside the lake, found none and turned back (2026-12-29).
+		virtual bool IsIn(const WorldPosition& pos, float radius = 0) const { return OnMap(pos) && HasPointWithin(pos, radius ? radius : radiusMin); }
 		float DistanceTo(const WorldPosition& pos) const { return sqrt(sqDistance(pos)); }
 
 		float GetRadiusMin() { return radiusMin; }
