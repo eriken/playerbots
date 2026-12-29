@@ -60,6 +60,11 @@ void HunterStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 {
     ClassStrategy::InitCombatTriggers(triggers);
 
+    // Before it flees
+    triggers.push_back(new TriggerNode(
+        "critical health",
+        NextAction::array(0, new NextAction("feign escape", ACTION_EMERGENCY + 9.5f), NULL)));
+
     // Creatures that run for help at low health
     triggers.push_back(new TriggerNode(
         "wing clip on snare target",

@@ -319,7 +319,7 @@ void AiFactory::AddDefaultCombatStrategies(Player* player, PlayerbotAI* const fa
     combatEngine->addStrategy("avoid mobs");
     combatEngine->addStrategy("solo pull");
     combatEngine->addStrategy("breath");
-    if (player->getClass() == CLASS_ROGUE)
+    if (player->getClass() == CLASS_ROGUE || player->getClass() == CLASS_HUNTER)
         combatEngine->addStrategy("vanish escape");
     combatEngine->addStrategy("dungeon");
     combatEngine->addStrategy("avoid specific creatures");
@@ -943,7 +943,7 @@ void AiFactory::AddDefaultNonCombatStrategies(Player* player, PlayerbotAI* const
     nonCombatEngine->addStrategy("avoid mobs");
     nonCombatEngine->addStrategy("solo pull");
     nonCombatEngine->addStrategy("breath");
-    if (player->getClass() == CLASS_ROGUE)
+    if (player->getClass() == CLASS_ROGUE || player->getClass() == CLASS_HUNTER)
         nonCombatEngine->addStrategy("vanish escape");
     nonCombatEngine->addStrategy("dungeon");
 
@@ -1511,6 +1511,7 @@ void AiFactory::AddDefaultReactionStrategies(Player* player, PlayerbotAI* const 
 
         case CLASS_HUNTER:
         {
+            reactionEngine->addStrategy("vanish escape");
             if (tab == 0)
             {
                 reactionEngine->addStrategy("beast mastery");

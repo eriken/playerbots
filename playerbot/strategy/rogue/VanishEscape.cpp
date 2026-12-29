@@ -30,7 +30,28 @@ namespace
         return danger;
     }
 
-    WorldPosition QuietSpot(Player* bot)
+    // Near enough to a hunter that plays dead to attack it when it gets up. One that fights its pet stays for that.
+    bool EnemyStillNear(Player* bot)
+    {
+        Pet* pet = bot->GetPet();
+        if (pet && pet->IsAlive() && pet->IsInCombat())
+            return true;
+
+        for (Creature* creature : PullRisk::Around(bot, 45.0f))
+            if (creature->IsAlive() && !creature->IsCritter() && !creature->IsTotem() && sServerFacade.IsHostileTo(creature, bot) &&
+                creature->GetDistance(bot) < creature->GetAttackDistance(bot) + 3.0f && std::abs(creature->GetPositionZ() - bot->GetPositionZ()) < 20.0f)
+                return true;
+        return false;
+    }
+
+    void OrderPet(Player* bot, Pet* pet, uint8 flag, uint32 order)
+    {
+        WorldPacket data(CMSG_PET_ACTION);
+        data << pet->GetObjectGuid() << uint32((uint32(flag) << 24) | order) << ObjectGuid();
+        bot->GetSession()->HandlePetAction(data);
+    }
+
+    WorldPosition QuietSpot(Player* bot, bool stealth)
     {
         const WorldPosition here(bot);
         std::vector<std::pair<WorldPosition, float>> hostiles;
@@ -47,6 +68,10 @@ namespace
             hostiles.emplace_back(WorldPosition(bot->GetMapId(), x, y, z), reach + (creature->GetDefaultMovementType() == RANDOM_MOTION_TYPE ? wander : 0.0f));
         }
 
+        // Without stealth it stays if it can, and the way matters as much as the spot.
+        if (!stealth && Danger(hostiles, here) <= 0.0f)
+            return here;
+
         std::vector<std::pair<float, WorldPosition>> choices;
         for (float distance : { 25.0f, 35.0f, 45.0f })
             for (uint32 step = 0; step < 12; ++step)
@@ -55,7 +80,7 @@ namespace
                 const WorldPosition spot(here.getMapId(), here.getX() + distance * std::cos(angle), here.getY() + distance * std::sin(angle), here.getZ());
                 const WorldPosition half(here.getMapId(), here.getX() + distance * 0.5f * std::cos(angle), here.getY() + distance * 0.5f * std::sin(angle), here.getZ());
                 // The way there matters less, in stealth, and the nearer of two good spots is better.
-                choices.emplace_back(Danger(hostiles, spot) + Danger(hostiles, half) * 0.2f + distance * 0.05f, spot);
+                choices.emplace_back(Danger(hostiles, spot) + Danger(hostiles, half) * (stealth ? 0.2f : 1.0f) + distance * 0.05f, spot);
             }
         std::stable_sort(choices.begin(), choices.end(), [](auto& a, auto& b) { return a.first < b.first; });
 
@@ -84,40 +109,77 @@ namespace
     }
 }
 
-bool VanishEscape::Allowed(PlayerbotAI* ai)
+bool VanishEscape::Alone(PlayerbotAI* ai)
 {
     Player* bot = ai->GetBot();
-    return !bot->GetGroup() && !ai->HasActivePlayerMaster() && !bot->InBattleGround() && !bot->GetMap()->IsDungeon() &&
-        bot->GetHealthPercent() < sPlayerbotAIConfig.lowHealth;
+    return !bot->GetGroup() && !ai->HasActivePlayerMaster() && !bot->InBattleGround() && !bot->GetMap()->IsDungeon();
 }
 
-void VanishEscape::Begin(PlayerbotAI* ai)
+bool VanishEscape::Allowed(PlayerbotAI* ai)
+{
+    return Alone(ai) && ai->GetBot()->GetHealthPercent() < sPlayerbotAIConfig.lowHealth;
+}
+
+bool VanishEscape::MayNeedFeign(PlayerbotAI* ai)
+{
+    if (!Alone(ai))
+        return false;
+
+    Player* bot = ai->GetBot();
+    AiObjectContext* context = ai->GetAiObjectContext();
+    if (bot->GetHealthPercent() < 60.0f || AI_VALUE(std::list<ObjectGuid>, "attackers").size() > 1)
+        return true;
+
+    Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
+    return target && (target->GetLevel() >= bot->GetLevel() + 2 || (target->IsCreature() && static_cast<Creature*>(target)->IsElite()));
+}
+
+void VanishEscape::Begin(PlayerbotAI* ai, bool feign)
 {
     Player* bot = ai->GetBot();
     AiObjectContext* context = ai->GetAiObjectContext();
 
     active = true;
     there = false;
+    down = feign;
     tries = 0;
     started = since = WorldTimer::getMSTime();
-    spot = QuietSpot(bot);
+    // A hunter looks for one when it gets up.
+    spot = feign ? WorldPosition() : QuietSpot(bot, true);
 
-    // A blow or a new chase would give it away.
-    bot->AttackStop();
-    bot->InterruptNonMeleeSpells(false);
-    ai->StopMoving();
+    // A blow or a new chase would give it away. One that feigned has stopped already.
+    if (!feign)
+    {
+        bot->AttackStop();
+        bot->InterruptNonMeleeSpells(false);
+        ai->StopMoving();
+    }
     SET_AI_VALUE(ObjectGuid, "current target", ObjectGuid());
     SET_AI_VALUE(ObjectGuid, "attack target", ObjectGuid());
     bot->SetSelectionGuid(ObjectGuid());
     if (ai->GetSoloPull().IsActive())
         ai->GetSoloPull().End(ai, "vanished", false);
 
-    sPlayerbotAIConfig.logEvent(ai, "VanishEscape", "begin", std::to_string((uint32)bot->GetHealthPercent()));
+    // The pet would fight on and keep the enemies there.
+    petState = -1;
+    Pet* pet = bot->GetPet();
+    if (feign && pet && pet->IsAlive() && pet->AI())
+    {
+        petState = pet->AI()->GetReactState() == REACT_PASSIVE ? REACT_DEFENSIVE : pet->AI()->GetReactState();
+        OrderPet(bot, pet, ACT_REACTION, REACT_PASSIVE);
+        OrderPet(bot, pet, ACT_COMMAND, COMMAND_FOLLOW);
+    }
+
+    sPlayerbotAIConfig.logEvent(ai, "VanishEscape", feign ? "feign" : "begin", std::to_string((uint32)bot->GetHealthPercent()));
 }
 
 void VanishEscape::End(PlayerbotAI* ai, std::string const& why)
 {
-    active = false;
+    active = down = false;
+    Pet* pet = ai->GetBot()->GetPet();
+    if (petState >= 0 && pet && pet->AI())
+        pet->AI()->SetReactState(ReactStates(petState));
+    petState = -1;
     sPlayerbotAIConfig.logEvent(ai, "VanishEscape", why, std::to_string((uint32)ai->GetBot()->GetHealthPercent()));
 }
 
@@ -150,11 +212,42 @@ bool VanishEscapeTrigger::IsActive()
     return escape.active;
 }
 
+// Plays dead until nothing is near that would attack again, for two minutes at most.
+bool VanishEscapeAction::StayDown(VanishEscape& escape)
+{
+    const uint32 lain = WorldTimer::getMSTimeDiff(escape.started, WorldTimer::getMSTime());
+    const bool fooled = bot->IsFeigningDeathSuccessfully();
+    if (lain < 500 || (fooled && bot->getAttackers().empty() && (lain < 3 * IN_MILLISECONDS || (lain < 120 * IN_MILLISECONDS && EnemyStillNear(bot)))))
+    {
+        SetDuration(300);
+        return true;
+    }
+
+    ai->RemoveAura("feign death");
+    if (!bot->IsStandState())
+        bot->SetStandState(UNIT_STAND_STATE_STAND);
+
+    if (!fooled || !bot->getAttackers().empty())
+    {
+        escape.End(ai, fooled ? "found" : "resisted");
+        return true;
+    }
+
+    escape.down = false;
+    escape.started = escape.since = WorldTimer::getMSTime();
+    escape.spot = QuietSpot(bot, false);
+    SetDuration(300);
+    return true;
+}
+
 bool VanishEscapeAction::Execute(Event& event)
 {
     VanishEscape& escape = ai->GetVanishEscape();
     if (!escape.active)
         return false;
+
+    if (escape.down)
+        return StayDown(escape);
 
     auto end = [&](char const* why)
     {

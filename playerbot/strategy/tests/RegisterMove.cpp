@@ -3316,6 +3316,69 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The same for a hunter with Feign Death: it stays down until they have gone home, 30 yards off, gets up and eats. Without a pet,
+    // which could win the fight.
+    RegisterTest("hunter_feigns_and_recovers", {
+        needAlive,
+        "monitor mob any 480 is dead => fail \"The hunter fought on and won\"",
+        "monitor time > 150 => fail \"The hunter did not recover, it is at <current position>\"",
+        "require bot is level=32 class=hunter race=orc",
+        "learn 5384",
+        "unlearn 13795", "unlearn 14302", "unlearn 1499", "unlearn 13809", "unlearn 13813", // Traps, which would use it up
+        "take potions",
+        "release pet",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;-6360;-3960;-58.5;0",
+        "wait 3",
+        "spawn mob 480 dist=30 level=30 aggro",
+        "spawn mob 480 dist=32 level=30 aggro",
+        "wait 8",
+        "wound 18",
+        "monitor value uint8 health::self target > 85 => pass \"The hunter got away and recovered after <time elapsed>, at <current position>\"",
+        "observe"
+    });
+
+    // And with its pet, which it calls back.
+    RegisterTest("hunter_feigns_with_pet", {
+        needAlive,
+        "monitor mob any 480 is dead => fail \"The hunter fought on and won\"",
+        "monitor time > 200 => fail \"The hunter did not recover, it is at <current position>\"",
+        "require bot is level=32 class=hunter race=orc",
+        "learn 5384",
+        "unlearn 13795", "unlearn 14302", "unlearn 1499", "unlearn 13809", "unlearn 13813", // Traps, which would use it up
+        "take potions",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 1;-6360;-3960;-58.5;0",
+        "wait 3",
+        "spawn mob 480 dist=30 level=30 aggro",
+        "spawn mob 480 dist=32 level=30 aggro",
+        "wait 8",
+        "wound 18",
+        "monitor value uint8 health::self target > 85 => pass \"The hunter got away and recovered after <time elapsed>, at <current position>\"",
+        "observe"
+    });
+
+    // Feign Death makes room for a trap in the middle of a fight, but not against two: then it may need it to get away.
+    for (bool two : { false, true })
+    {
+        std::vector<std::string> steps = { needAlive,
+            std::string("monitor casts immolation trap => ") + (two ? "fail \"The hunter spent Feign Death on a trap after <time elapsed>\"" : "pass \"The hunter laid its trap after <time elapsed>\""),
+            std::string("monitor mob any 480 is dead => ") + (two ? "pass \"The hunter kept Feign Death until it had only one left, after <time elapsed>\"" : "fail \"The hunter won without a trap after <time elapsed>\""),
+            std::string("monitor time > ") + (two ? "30" : "50") + " => " + (two ? "pass \"The hunter kept Feign Death\"" : "fail \"The hunter laid no trap\""),
+            "require bot is level=32 class=hunter race=orc",
+            "learn 5384", "learn 14302", "release pet",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "teleport 1;-6360;-3960;-58.5;0",
+            "wait 3",
+            two ? "spawn mob 480 dist=12 level=28 aggro" : "spawn mob 480 dist=12 level=32 aggro" };
+        if (!two)
+            steps.insert(steps.begin() + 1, "monitor value uint8 health::self target < 60 => fail \"The hunter was hurt too much for a trap\"");
+        if (two)
+            steps.push_back("spawn mob 480 dist=13 level=28 aggro");
+        steps.push_back("observe");
+        RegisterTest(two ? "hunter_keeps_feign_against_two" : "hunter_feigns_for_trap", steps);
+    }
+
     // Between Mind Blasts, before Mind Flay at level 20, a shadow priest stood there and waited. Shadow Word: Pain once is
     // enough: its 18 seconds are longer than the test.
     RegisterTest("shadow_priest_uses_wand", {

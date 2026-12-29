@@ -6,6 +6,7 @@
 #include "BeastMasteryHunterStrategy.h"
 #include "MarksmanshipHunterStrategy.h"
 #include "SurvivalHunterStrategy.h"
+#include "playerbot/strategy/rogue/VanishEscape.h"
 #include "playerbot/strategy/NamedObjectContext.h"
 
 namespace ai
@@ -29,6 +30,7 @@ namespace ai
                 creators["cc"] = [](PlayerbotAI* ai) { return new CcPlaceholderStrategy(ai); };
                 creators["boost"] = [](PlayerbotAI* ai) { return new BoostPlaceholderStrategy(ai); };
                 creators["pet"] = [](PlayerbotAI* ai) { return new HunterPetStrategy(ai); };
+                creators["vanish escape"] = [](PlayerbotAI* ai) { return new VanishEscapeStrategy(ai); };
             }
         };
 
@@ -228,6 +230,7 @@ namespace ai
                 creators["switch to melee"] = [](PlayerbotAI* ai) { return new SwitchToMeleeTrigger(ai); };
                 creators["switch to ranged"] = [](PlayerbotAI* ai) { return new SwitchToRangedTrigger(ai); };
                 creators["feign death"] = [](PlayerbotAI* ai) { return new FeignDeathTrigger(ai); };
+                creators["vanish escape"] = [](PlayerbotAI* ai) { return new VanishEscapeTrigger(ai); };
                 creators["scatter shot on snare target"] = [](PlayerbotAI* ai) { return new ScatterShotSnareTrigger(ai); };
                 creators["chimera shot"] = [](PlayerbotAI* ai) { return new ChimeraShotCanCastTrigger(ai); };
                 creators["explosive shot"] = [](PlayerbotAI* ai) { return new ExplosiveShotCanCastTrigger(ai); };
@@ -292,6 +295,8 @@ namespace ai
                 creators["remove aspect of the cheetah"] = [](PlayerbotAI* ai) { return new RemoveBuffAction(ai, "aspect of the cheetah"); };
                 creators["trueshot aura"] = [](PlayerbotAI* ai) { return new CastTrueshotAuraAction(ai); };
                 creators["feign death"] = [](PlayerbotAI* ai) { return new CastFeignDeathAction(ai); };
+                creators["feign escape"] = [](PlayerbotAI* ai) { return new FeignEscapeAction(ai); };
+                creators["vanish escape"] = [](PlayerbotAI* ai) { return new VanishEscapeAction(ai); };
                 creators["wing clip"] = [](PlayerbotAI* ai) { return new CastWingClipAction(ai); };
                 creators["raptor strike"] = [](PlayerbotAI* ai) { return new CastRaptorStrikeAction(ai); };
                 creators["feed pet"] = [](PlayerbotAI* ai) { return new FeedPetAction(ai); };

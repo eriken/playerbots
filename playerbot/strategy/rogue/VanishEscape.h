@@ -8,6 +8,7 @@ namespace ai
 {
     // A rogue on its own that vanished because it was losing: it slips away to a quiet spot and eats there, and fights again
     // when it is well. Vanish itself starts it (CastVanishAction). How far it got is in ai->GetVanishEscape().
+    // A hunter does the same by Feign Death (FeignEscapeAction): it first stays down until its enemies have gone (2026-12-29).
     class VanishEscapeStrategy : public Strategy
     {
     public:
@@ -42,5 +43,8 @@ namespace ai
         VanishEscapeAction(PlayerbotAI* ai) : MovementAction(ai, "vanish escape") {}
         bool Execute(Event& event) override;
         bool isUseful() override { return true; }
+
+    private:
+        bool StayDown(VanishEscape& escape);
     };
 }

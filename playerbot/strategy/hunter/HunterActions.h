@@ -171,6 +171,26 @@ namespace ai
 
     REMOVE_BUFF_ACTION(RemoveFeignDeathAction, "feign death");
 
+    // On its own and nearly dead: it plays dead, and eats once its enemies have gone (VanishEscapeStrategy).
+    class FeignEscapeAction : public CastBuffSpellAction
+    {
+    public:
+        FeignEscapeAction(PlayerbotAI* ai) : CastBuffSpellAction(ai, "feign death") {}
+
+        bool isUseful() override { return bot->HasSpell(5384) && VanishEscape::Allowed(ai) && !bot->getAttackers().empty(); }
+
+        bool Execute(Event& event) override
+        {
+            bot->InterruptNonMeleeSpells(false);
+            ai->StopMoving();
+            if (!ai->CastSpell("feign death", bot))
+                return false;
+
+            ai->GetVanishEscape().Begin(ai, true);
+            return true;
+        }
+    };
+
     class CastRapidFireAction : public CastBuffSpellAction
     {
     public:
@@ -370,8 +390,8 @@ namespace ai
 #ifdef MANGOSBOT_ZERO
         bool isPossible() override
         {
-            // If the trap spell and feign death are not on cooldown
-            return sServerFacade.IsSpellReady(bot, trapSpellID) && sServerFacade.IsSpellReady(bot, 5384);
+            // If the trap spell and feign death are not on cooldown, and feign death is not better kept
+            return !VanishEscape::MayNeedFeign(ai) && sServerFacade.IsSpellReady(bot, trapSpellID) && sServerFacade.IsSpellReady(bot, 5384);
         }
 
         NextAction** getContinuers() override
