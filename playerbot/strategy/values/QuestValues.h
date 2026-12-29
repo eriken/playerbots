@@ -263,9 +263,19 @@ namespace ai
             uint32 itemId = 0;
             std::set<int32> sources; // What drops it. Travelled to as the fourth objective, which these quests leave free.
         };
-        // Quest -> objective -> the item to fetch for it.
-        static const std::map<uint32, std::map<uint32, FetchedItem>>& FetchQuests();
-        // The item this objective still waits for, or nullptr.
+        // Quest -> objective -> the items to fetch for it.
+        static const std::map<uint32, std::map<uint32, std::vector<FetchedItem>>>& FetchQuests();
+        // An item to make out of others at an object, such as the druids' Pendant of the Sea Lion out of its halves at the shrine.
+        struct CombinedItem
+        {
+            uint32 usedItemId = 0;     // The one that is used, with the others in the bags.
+            std::set<uint32> objects;  // Where that works (spell focus).
+        };
+        // Quest -> objective -> how its item is made.
+        static const std::map<uint32, std::map<uint32, CombinedItem>>& CombineQuests();
+        // Whether this drops an item the quest still waits for.
+        static bool IsSourceToFetch(Player* bot, uint32 questId, int32 entry);
+        // An item this objective still waits for, or nullptr.
         static FetchedItem const* ItemToFetch(Player* bot, uint32 questId, uint32 objective);
         // Whether the item is one of those, for this quest.
         static bool IsFetchedItem(uint32 questId, uint32 itemId);

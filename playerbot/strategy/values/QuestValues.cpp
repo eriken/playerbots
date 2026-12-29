@@ -428,11 +428,56 @@ const std::map<uint32, std::map<uint32, std::set<uint32>>>& NeedQuestObjectiveVa
 	return quests;
 }
 
-const std::map<uint32, std::map<uint32, NeedQuestObjectiveValue::FetchedItem>>& NeedQuestObjectiveValue::FetchQuests()
+const std::map<uint32, std::map<uint32, NeedQuestObjectiveValue::CombinedItem>>& NeedQuestObjectiveValue::CombineQuests()
 {
-	static const std::map<uint32, std::map<uint32, FetchedItem>> quests = []()
+	static const std::map<uint32, std::map<uint32, CombinedItem>> quests = []()
 	{
-		std::map<uint32, std::map<uint32, FetchedItem>> found;
+		std::map<uint32, std::set<uint32>> focusObjects;
+		for (uint32 entry = 0; entry < sGOStorage.GetMaxEntry(); ++entry)
+		{
+			GameObjectInfo const* info = sGOStorage.LookupEntry<GameObjectInfo>(entry);
+			if (info && info->type == GAMEOBJECT_TYPE_SPELL_FOCUS)
+				focusObjects[info->spellFocus.focusId].insert(entry);
+		}
+
+		std::map<uint32, std::map<uint32, CombinedItem>> found;
+		for (auto& [questId, questPtr] : sObjectMgr.GetQuestTemplates())
+		{
+			Quest const* quest = questPtr.get();
+			if (quest->ReqCreatureOrGOId[3] || quest->ReqItemId[3]) // That one stands for the items to fetch.
+				continue;
+
+			for (uint32 objective = 0; objective < 3; objective++)
+			{
+				if (!quest->ReqItemId[objective] || !GAI_VALUE2(std::list<int32>, "item drop list", quest->ReqItemId[objective]).empty())
+					continue;
+
+				for (uint32 itemId : quest->ReqSourceId)
+				{
+					ItemPrototype const* proto = itemId ? sObjectMgr.GetItemPrototype(itemId) : nullptr;
+					SpellEntry const* spellInfo = proto && proto->Spells[0].SpellId ? sServerFacade.LookupSpellInfo(proto->Spells[0].SpellId) : nullptr;
+					auto objects = spellInfo && spellInfo->RequiresSpellFocus ? focusObjects.find(spellInfo->RequiresSpellFocus) : focusObjects.end();
+					if (objects == focusObjects.end())
+						continue;
+
+					for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+						if (spellInfo->Effect[i] == SPELL_EFFECT_CREATE_ITEM && spellInfo->EffectItemType[i] == quest->ReqItemId[objective])
+							found[questId][objective] = { itemId, objects->second };
+				}
+			}
+		}
+
+		return found;
+	}();
+
+	return quests;
+}
+
+const std::map<uint32, std::map<uint32, std::vector<NeedQuestObjectiveValue::FetchedItem>>>& NeedQuestObjectiveValue::FetchQuests()
+{
+	static const std::map<uint32, std::map<uint32, std::vector<FetchedItem>>> quests = []()
+	{
+		std::map<uint32, std::map<uint32, std::vector<FetchedItem>>> found;
 		for (auto& [questId, questPtr] : sObjectMgr.GetQuestTemplates())
 		{
 			Quest const* quest = questPtr.get();
@@ -445,7 +490,29 @@ const std::map<uint32, std::map<uint32, NeedQuestObjectiveValue::FetchedItem>>& 
 			{
 				std::list<int32> sources = GAI_VALUE2(std::list<int32>, "item drop list", itemId);
 				if (!sources.empty())
-					found[questId][2] = { itemId, std::set<int32>(sources.begin(), sources.end()) };
+					found[questId][2].push_back({ itemId, std::set<int32>(sources.begin(), sources.end()) });
+				continue;
+			}
+
+			// The druids' Trial of the Sea Lion: the halves of a pendant lie in two seas, and are joined at the shrine.
+			auto const combined = CombineQuests().find(questId);
+			if (combined != CombineQuests().end())
+			{
+				for (auto& [objective, item] : combined->second)
+				{
+					std::set<uint32> parts = { item.usedItemId };
+					SpellEntry const* spellInfo = sServerFacade.LookupSpellInfo(sObjectMgr.GetItemPrototype(item.usedItemId)->Spells[0].SpellId);
+					for (int32 reagent : spellInfo->Reagent)
+						if (reagent > 0)
+							parts.insert(reagent);
+
+					for (uint32 itemId : parts)
+					{
+						std::list<int32> sources = GAI_VALUE2(std::list<int32>, "item drop list", itemId);
+						if (!sources.empty())
+							found[questId][objective].push_back({ itemId, std::set<int32>(sources.begin(), sources.end()) });
+					}
+				}
 				continue;
 			}
 
@@ -457,7 +524,7 @@ const std::map<uint32, std::map<uint32, NeedQuestObjectiveValue::FetchedItem>>& 
 
 				std::list<int32> sources = GAI_VALUE2(std::list<int32>, "item drop list", itemId);
 				if (!sources.empty())
-					found[questId][objective] = { itemId, std::set<int32>(sources.begin(), sources.end()) };
+					found[questId][objective].push_back({ itemId, std::set<int32>(sources.begin(), sources.end()) });
 			}
 		}
 
@@ -473,8 +540,8 @@ NeedQuestObjectiveValue::FetchedItem const* NeedQuestObjectiveValue::ItemToFetch
 	if (quest == FetchQuests().end())
 		return nullptr;
 
-	auto item = quest->second.find(objective);
-	if (item == quest->second.end() || bot->HasItemCount(item->second.itemId, 1))
+	auto items = quest->second.find(objective);
+	if (items == quest->second.end())
 		return nullptr;
 
 	Quest const* questTemplate = sObjectMgr.GetQuestTemplate(questId);
@@ -482,20 +549,43 @@ NeedQuestObjectiveValue::FetchedItem const* NeedQuestObjectiveValue::ItemToFetch
 	if (status == bot->getQuestStatusMap().end() || status->second.m_status != QUEST_STATUS_INCOMPLETE)
 		return nullptr;
 
-	if (questTemplate->ReqCreatureOrGOCount[objective] ? status->second.m_creatureOrGOcount[objective] >= questTemplate->ReqCreatureOrGOCount[objective] :
+	if (questTemplate->ReqItemCount[objective])
+	{
+		if (bot->HasItemCount(questTemplate->ReqItemId[objective], questTemplate->ReqItemCount[objective]))
+			return nullptr;
+	}
+	else if (questTemplate->ReqCreatureOrGOCount[objective] ? status->second.m_creatureOrGOcount[objective] >= questTemplate->ReqCreatureOrGOCount[objective] :
 		status->second.m_explored)
 		return nullptr;
 
-	return &item->second;
+	for (FetchedItem const& item : items->second)
+		if (!bot->HasItemCount(item.itemId, 1))
+			return &item;
+
+	return nullptr;
+}
+
+bool NeedQuestObjectiveValue::IsSourceToFetch(Player* bot, uint32 questId, int32 entry)
+{
+	auto quest = FetchQuests().find(questId);
+	if (quest != FetchQuests().end())
+		for (auto& [objective, items] : quest->second)
+			if (ItemToFetch(bot, questId, objective))
+				for (FetchedItem const& item : items)
+					if (item.sources.count(entry) && !bot->HasItemCount(item.itemId, 1))
+						return true;
+
+	return false;
 }
 
 bool NeedQuestObjectiveValue::IsFetchedItem(uint32 questId, uint32 itemId)
 {
 	auto quest = FetchQuests().find(questId);
 	if (quest != FetchQuests().end())
-		for (auto& [objective, item] : quest->second)
-			if (item.itemId == itemId)
-				return true;
+		for (auto& [objective, items] : quest->second)
+			for (FetchedItem const& item : items)
+				if (item.itemId == itemId)
+					return true;
 
 	return false;
 }
@@ -663,9 +753,16 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 
 	//Items to fetch before they can be used at another objective: what drops them is the fourth objective.
 	for (auto& [questId, objectives] : NeedQuestObjectiveValue::FetchQuests())
+		for (auto& [objective, items] : objectives)
+			for (auto& item : items)
+				for (int32 entry : item.sources)
+					rMap[entry][questId] |= (uint8)TravelDestinationPurpose::QuestObjective4;
+
+	//An item to make out of those: where that is done.
+	for (auto& [questId, objectives] : NeedQuestObjectiveValue::CombineQuests())
 		for (auto& [objective, item] : objectives)
-			for (int32 entry : item.sources)
-				rMap[entry][questId] |= (uint8)TravelDestinationPurpose::QuestObjective4;
+			for (uint32 entry : item.objects)
+				rMap[-(int32)entry][questId] |= (uint8)(1 << (objective + 1));
 
 	//The box that brings out Polly, who has what Plundering the Plunderers wants (2381). All nine rogues of the Horde were stuck there.
 	rMap[-123462][2381] |= (uint8)TravelDestinationPurpose::QuestObjective1;
@@ -974,11 +1071,8 @@ bool NeedQuestObjectiveValue::IsNeeded(PlayerbotAI* ai, uint32 questId, uint32 o
 		return false;
 
 	// What drops an item to fetch, until the bot has it. The place to use it only after that.
-	if (objective == 3)
-		for (uint32 other = 0; other < 3; other++)
-			if (FetchedItem const* item = ItemToFetch(ai->GetBot(), questId, other))
-				if (item->sources.count(entry))
-					return true;
+	if (objective == 3 && IsSourceToFetch(ai->GetBot(), questId, entry))
+		return true;
 
 	if (ItemToFetch(ai->GetBot(), questId, objective))
 		return false;
@@ -996,6 +1090,10 @@ bool NeedQuestObjectiveValue::IsNeeded(PlayerbotAI* ai, uint32 questId, uint32 o
 	{
 		std::list<int32> drops = GAI_VALUE2(std::list<int32>, "item drop list", quest->ReqItemId[objective]);
 		if (std::find(drops.begin(), drops.end(), entry) != drops.end())
+			return true;
+
+		auto combined = CombineQuests().find(questId);
+		if (combined != CombineQuests().end() && combined->second.count(objective) && entry < 0 && combined->second.at(objective).objects.count(-entry))
 			return true;
 	}
 
@@ -1042,8 +1140,9 @@ std::list<Item*> CanUseItemOn::GetQuestSourceItems(PlayerbotAI* ai)
 		std::vector<uint32> questItems = { quest->GetSrcItemId() };
 		auto fetched = NeedQuestObjectiveValue::FetchQuests().find(questId);
 		if (fetched != NeedQuestObjectiveValue::FetchQuests().end())
-			for (auto& [objective, fetchedItem] : fetched->second)
-				questItems.push_back(fetchedItem.itemId);
+			for (auto& [objective, items] : fetched->second)
+				for (auto& fetchedItem : items)
+					questItems.push_back(fetchedItem.itemId);
 
 		for (uint32 itemId : questItems)
 		{
@@ -1149,6 +1248,14 @@ namespace
 			if (focusQuest != NeedQuestObjectiveValue::FocusEventQuests().end() && !questStatusData.m_explored)
 				for (uint32 entry : focusQuest->second)
 					entries.push_back(-(int32)entry);
+
+			// An item to make out of others at an object (the Pendant of the Sea Lion), once the bot has them all: that object.
+			auto combined = NeedQuestObjectiveValue::CombineQuests().find(questId);
+			if (combined != NeedQuestObjectiveValue::CombineQuests().end())
+				for (auto& [objective, item] : combined->second)
+					if (item.usedItemId == itemId && !NeedQuestObjectiveValue::ItemToFetch(ai->GetBot(), questId, objective))
+						for (uint32 entry : item.objects)
+							entries.push_back(-(int32)entry);
 		}
 
 		return entries;
@@ -2166,7 +2273,7 @@ bool NeedQuestObjectiveValue::Calculate()
 	{
 		uint32 itemId = pQuest->ReqItemId[objective];
 
-        if (CanGetItemSomewhere(itemId, reqCount, bot))
+        if (CanGetItemSomewhere(itemId, reqCount, bot) && !ItemToFetch(bot, questId, objective))
             needItems = true;
 	}
 
