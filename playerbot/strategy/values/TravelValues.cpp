@@ -1,6 +1,7 @@
 #include "playerbot/playerbot.h"
 #include "TravelValues.h"
 #include "QuestValues.h"
+#include "playerbot/TripDanger.h"
 #include "SharedValueContext.h"
 #include "BudgetValues.h"
 #include "GuildValues.h"
@@ -20,7 +21,16 @@ EntryGuidps EntryGuidpsValue::Calculate()
         if (aGuidP.isValid() && !aGuidP.IsEventUnspawned())
         {
             aGuidP.FetchArea();
-            guidps[aGuidP.GetEntry()].push_back(aGuidP);
+            // Every kind that can come here. A place with several has none of its own, and what only comes at such places was nowhere to
+            // the bots: Mudsnout Blossoms, the miners with the union cards, Foreman Thistlenettle (2026-12-29).
+            std::set<uint32> kinds;
+            for (CreatureInfo const* info : TripDanger::SpawnsOf(*creatureDataPair))
+                if (kinds.insert(info->Entry).second)
+                {
+                    AsyncGuidPosition kind(GuidPosition(ObjectGuid(HIGHGUID_UNIT, info->Entry, creatureDataPair->first), aGuidP));
+                    kind.setAreaFlag(aGuidP.getAreaFlag());
+                    guidps[info->Entry].push_back(kind);
+                }
         }
     }
 
@@ -30,7 +40,12 @@ EntryGuidps EntryGuidpsValue::Calculate()
         if (aGuidP.isValid() && !aGuidP.IsEventUnspawned())
         {
             aGuidP.FetchArea();
-            guidps[-((int32)aGuidP.GetEntry())].push_back(aGuidP);
+            for (uint32 entry : TripDanger::SpawnsOf(*goDataPair))
+            {
+                AsyncGuidPosition kind(GuidPosition(ObjectGuid(HIGHGUID_GAMEOBJECT, entry, goDataPair->first), aGuidP));
+                kind.setAreaFlag(aGuidP.getAreaFlag());
+                guidps[-((int32)entry)].push_back(kind);
+            }
         }
     }
 

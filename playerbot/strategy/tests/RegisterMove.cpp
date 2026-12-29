@@ -2182,6 +2182,7 @@ void TestRegistry::RegisterMoveTests()
         "monitor quest complete 5930 => pass \"The druid went to Moonglade and talked to the spirit after <time elapsed>\"",
         "monitor time > 300 => fail \"The druid did not do Great Bear Spirit, it is at <current position>\"",
         "require bot is level=12 class=druid race=tauren",
+        "money 0", // No shopping trip for water
         "accept quest 844",
         "accept quest 5922",
         "reward quest 5922",
@@ -2257,7 +2258,7 @@ void TestRegistry::RegisterMoveTests()
         "require bot is level=11 class=druid race=tauren",
         "nc -bg",
         "accept quest 6002",
-        "give 4541 20", "give 1179 20", // No shopping trip for a meal
+        "money 0", // No shopping trip for a meal
         "teleport 1;-2508;-1616;99;0",
         "observe"
     });
@@ -2783,6 +2784,20 @@ void TestRegistry::RegisterMoveTests()
         "teleport 1;172;-4700;19;0",
         "wait 5",
         "do action smart destroy item",
+        "observe"
+    });
+
+    // The blossoms share their places in the world with nothing the bots knew of: no destination, and 29 bots dropped the quest while
+    // none finished it (2026-12-29). Starts beside the gnolls' field, so that it is found by the trip and not by chance.
+    RegisterTest("quest_elixir_of_agony_509", {
+        needAlive,
+        "monitor has item 3502 => pass \"The bot has a Mudsnout Blossom after <time elapsed>\"",
+        "monitor time > 240 => fail \"The bot got no blossom, it is at <current position>\"",
+        "require bot is level=34 class=warrior race=orc",
+        "nc -bg",
+        "money 0", // Or it goes to a trainer or for water first
+        "accept quest 509",
+        "teleport 0;-781.5;-891.4;27.6;0",
         "observe"
     });
 

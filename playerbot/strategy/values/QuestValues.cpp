@@ -5,6 +5,7 @@
 #include "ItemUsageValue.h"
 #include "NearestGameObjects.h"
 #include "playerbot/TravelMgr.h"
+#include "playerbot/TripDanger.h"
 #include "playerbot/strategy/deathknight/DKActions.h"
 #include "playerbot/ServerFacade.h"
 #include "Server/SQLStorages.h"
@@ -685,12 +686,9 @@ void FindQuestObjectData::GetObjectiveEntries()
 //Data worker. Checks for a specific creature what quest they are needed for and puts them in the proper place in the quest map.
 bool FindQuestObjectData::operator()(CreatureDataPair const& dataPair)
 {
-	uint32 entry = dataPair.second.id;
-
-	for (auto& [questId, flag] : relationMap[entry])
-	{
-		data[questId][flag][entry].push_back(GuidPosition(&dataPair));
-	}
+	for (CreatureInfo const* info : TripDanger::SpawnsOf(dataPair))
+		for (auto& [questId, flag] : relationMap[info->Entry])
+			data[questId][flag][info->Entry].push_back(GuidPosition(ObjectGuid(HIGHGUID_UNIT, info->Entry, dataPair.first), WorldPosition(&dataPair)));
 
 	return false;
 }
@@ -698,12 +696,9 @@ bool FindQuestObjectData::operator()(CreatureDataPair const& dataPair)
 //GameObject data worker. Checks for a specific gameObject what quest they are needed for and puts them in the proper place in the quest map.
 bool FindQuestObjectData::operator()(GameObjectDataPair const& dataPair)
 {
-	int32 entry = dataPair.second.id * -1;
-
-	for (auto& [questId,flag] : relationMap[entry])
-	{
-		data[questId][flag][entry].push_back(GuidPosition(&dataPair));
-	}
+	for (uint32 object : TripDanger::SpawnsOf(dataPair))
+		for (auto& [questId, flag] : relationMap[-(int32)object])
+			data[questId][flag][-(int32)object].push_back(GuidPosition(ObjectGuid(HIGHGUID_GAMEOBJECT, object, dataPair.first), WorldPosition(&dataPair)));
 
 	return false;
 }

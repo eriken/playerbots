@@ -217,6 +217,29 @@ std::vector<CreatureInfo const*> TripDanger::SpawnsOf(CreatureDataPair const& sp
     return creatures;
 }
 
+std::vector<uint32> TripDanger::SpawnsOf(GameObjectDataPair const& spawn)
+{
+    if (spawn.second.id)
+        return { spawn.second.id };
+
+    std::vector<uint32> objects;
+    if (std::vector<uint32> const* entries = sObjectMgr.GetAllRandomGameObjectEntries(spawn.first))
+        objects = *entries;
+    else
+    {
+        auto const groups = sObjectMgr.GetSpawnGroupContainer();
+        auto const group = groups->spawnGroupByGuidMap.find({ spawn.first, uint32(TYPEID_GAMEOBJECT) });
+        if (group != groups->spawnGroupByGuidMap.end())
+            for (SpawnGroupRandomEntry const& random : group->second->RandomEntries)
+                objects.push_back(random.Entry);
+    }
+
+    std::sort(objects.begin(), objects.end());
+    objects.erase(std::unique(objects.begin(), objects.end()), objects.end());
+    objects.erase(std::remove_if(objects.begin(), objects.end(), [](uint32 entry) { return !sObjectMgr.GetGameObjectInfo(entry); }), objects.end());
+    return objects;
+}
+
 // Made on first use, also when several searches start at once.
 static HostileLevels const& Levels()
 {

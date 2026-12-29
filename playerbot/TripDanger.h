@@ -16,6 +16,8 @@ namespace ai
         // The creatures a spawn point can bring. One in eight on the two continents has several to choose from, and no entry of its
         // own: most camps, whose creatures no reader of the spawns saw before 2026-12-25.
         std::vector<CreatureInfo const*> SpawnsOf(CreatureDataPair const& spawn);
+        // The same for the objects, by entry: ore, herbs and what quests want picked up often share their places.
+        std::vector<uint32> SpawnsOf(GameObjectDataPair const& spawn);
 
         // The mean level of those creatures in the square of 100 yards around a place, 0 where there are none. A camp counts as
         // two levels higher, a big one as four. Elites near by and at that height count as ten more, one by itself as five.
