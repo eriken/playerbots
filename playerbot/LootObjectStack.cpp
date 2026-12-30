@@ -351,8 +351,15 @@ bool LootObjectStack::Add(ObjectGuid guid)
         outOfReach.erase(given);
     }
 
-    if (!availableLoot.insert(guid).second)
+    // Known already: remembered from now on again. The first time is when the fight begins.
+    if (auto const known = availableLoot.find(guid); known != availableLoot.end())
+    {
+        availableLoot.erase(known);
+        availableLoot.insert(guid);
         return false;
+    }
+
+    availableLoot.insert(guid);
 
     if (availableLoot.size() < MAX_LOOT_OBJECT_COUNT)
         return true;
@@ -400,7 +407,8 @@ LootObject LootObjectStack::GetLoot(float maxDistance)
 
 std::vector<LootObject> LootObjectStack::OrderByDistance(float maxDistance)
 {
-    availableLoot.shrink(time(0) - 30);
+    // Longer than a meal: after half a minute bots had forgotten what they killed before they sat down (2026-12-30).
+    availableLoot.shrink(time(0) - 2 * MINUTE);
 
     std::map<float, LootObject> sortedMap;
     LootTargetList safeCopy(availableLoot);

@@ -1556,7 +1556,7 @@ void TestRegistry::RegisterMoveTests()
             "require bot is level=20 class=" + kind + (kind == "mage" ? " race=troll" : " race=orc"),
             "nc -bg,-travel,-rpg,-grind,-wander",
             "give 4541 20", "give 1179 20", "give 2136 20", "give 1114 20", // The last two are a mage's own
-            "teleport 1;172;-4700;19;0",
+            kind == "mage" ? "teleport 1;-600;-2550;92;0" : "teleport 1;172;-4700;19;0", // Apart: they took each other's kills
             "wait 3",
             "spawn mob 97 dist=5 level=13 hp=" + std::string(kind == "mage" ? "2" : "4"),
             "nc +grind",
@@ -1626,7 +1626,7 @@ void TestRegistry::RegisterMoveTests()
         "require bot is level=20 race=troll class=warrior",
         "nc -bg,-travel,-rpg,-grind,-wander",
         "give 4541 20", "give 1179 20",
-        "teleport 1;172;-4700;19;0",
+        "teleport 1;-6360;-3960;-58.5;0",
         "wait 3",
         "spawn mob 97 dist=5 level=13 hp=2",
         "nc +grind",

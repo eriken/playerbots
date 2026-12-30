@@ -10,6 +10,7 @@
 #include "Grids/GridNotifiersImpl.h"
 #include "Grids/CellImpl.h"
 #include "playerbot/LootObjectStack.h"
+#include "Loot/LootMgr.h"
 
 using namespace ai;
 
@@ -538,7 +539,8 @@ bool MonitorSpawnedMobLooted::IsConditionMet(const std::string& monitorStr, Play
     return std::any_of(ctx.spawnedMobs.begin(), ctx.spawnedMobs.end(), [bot](ObjectGuid guid)
     {
         Creature* creature = bot->GetMap()->GetAnyTypeCreature(guid);
-        return creature && !creature->IsAlive() && creature->IsTappedBy(bot) && !creature->HasFlag(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_LOOTABLE);
+        return creature && !creature->IsAlive() && creature->IsTappedBy(bot) && (!creature->HasFlag(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_LOOTABLE) ||
+            (creature->m_loot && !creature->m_loot->GetGoldAmount() && creature->GetCreatureInfo()->MinLootGold > 0));
     });
 }
 

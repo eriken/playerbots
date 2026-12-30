@@ -159,7 +159,7 @@ namespace ai
         std::string GetName() const override { return "loot given up"; }
     };
 
-    // "spawned mob looted": nothing is left on a creature the test spawned.
+    // "spawned mob looted": nothing is left on a creature the test spawned, or only things the bot did not want: the coins are gone.
     class MonitorSpawnedMobLooted : public TestMonitor
     {
     private:
