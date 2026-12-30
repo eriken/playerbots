@@ -64,7 +64,7 @@ namespace ai
         };
 
         TravelNodePath(TravelNodePath* basePath) {
-            complete = basePath->complete; path = basePath->path; extraCost = basePath->extraCost; calculated = basePath->calculated; distance = basePath->distance; maxLevelCreature = basePath->maxLevelCreature; swimDistance = basePath->swimDistance; pathType = basePath->pathType; pathObject = basePath->pathObject; roadShare = basePath->roadShare; hostileYards = basePath->hostileYards;
+            complete = basePath->complete; path = basePath->path; extraCost = basePath->extraCost; calculated = basePath->calculated; distance = basePath->distance; maxLevelCreature = basePath->maxLevelCreature; swimDistance = basePath->swimDistance; pathType = basePath->pathType; pathObject = basePath->pathObject; roadShare = basePath->roadShare; hostileYards = basePath->hostileYards; lockedDoors = basePath->lockedDoors;
         };
 
         //Getters
@@ -112,6 +112,9 @@ namespace ai
 
         //The yards of the path among creatures of each level that attack the Horde [0] or the Alliance [1] on sight.
         std::array<std::vector<std::pair<uint8, float>>, 2> hostileYards;
+
+        //The doors on the path that need a key (LockedDoors).
+        std::vector<uint32> lockedDoors;
 
         //Does the path have all the points to get to the destination?
         bool complete = false;

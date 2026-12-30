@@ -142,7 +142,7 @@ void TestRegistry::RegisterMoveTests()
     // And without the one there, a bot at Orgrimmar's flight master walks to the Crossroads.
     RegisterTest("flight_not_to_unknown_point", {
         needAlive,
-        "monitor in flight => fail \"The bot flew to a place it does not know\"",
+        "monitor straight distance to 1;-437;-2596;95.9;0 < 300 => fail \"The bot flew to a place it does not know\"", // The checks wait while it flies
         "monitor straight distance to 1;1676;-4313;61.7;0 > 150 => pass \"The bot went on foot, after <time elapsed>\"",
         "monitor time > 120 => fail \"The bot did not set out, it is at <current position>\"",
         "require bot is level=12 class=warrior race=orc",
@@ -153,6 +153,62 @@ void TestRegistry::RegisterMoveTests()
         "set destination 1;-437;-2596;95.9;0",
         "observe"
     });
+
+    // The flight master at Kargath takes the bot to Grom'gol, which it knows, though it has never been to Kargath.
+    RegisterTest("flight_from_kargath_on_the_way", {
+        gmInvisible,
+        needAlive,
+        "monitor straight distance to 0;-12414;146;3.3;0 < 60 => pass \"The bot flew to Grom'gol, there after <time elapsed>\"",
+        "monitor straight distance to 0;-6800;-1750;250;0 < 300 => fail \"The bot walks into the Searing Gorge\"",
+        "monitor time > 500 => fail \"The bot did not take a flight, it is at <current position>\"",
+        "require bot is level=38 class=warrior race=orc",
+        "money 900000",
+        "nc -bg,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 0;-6634;-2416;243;0",
+        "forget flights 17 20",
+        "take hearthstone",
+        "wait 3",
+        "set destination 0;-11578.9;-920.5;68.9;0",
+        "observe",
+        gmVisible    });
+
+    // The way there from Loch Modan is through the Badlands. The Stonewrought Pass is shorter, but its gates are locked: a level 38
+    // went through, and died in the Searing Gorge three times (2026-12-30).
+    RegisterTest("movement_not_through_locked_pass", {
+        gmInvisible,
+        needAlive,
+        "monitor straight distance to 0;-6203;-3393;240;0 < 60 => pass \"The bot came to the Badlands after <time elapsed>\"",
+        "monitor straight distance to 0;-6035;-2489;311;0 < 60 => fail \"The bot went for the locked gate\"",
+        "monitor time > 400 => fail \"The bot did not get to the Badlands, it is at <current position>\"",
+        "require bot is level=38 class=warrior race=orc",
+        "money 900000",
+        "nc -bg,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 0;-5200.9;-2856.7;336.4;0",
+        "forget flights 17 20",
+        "take hearthstone",
+        "wait 3",
+        "set destination 0;-11578.9;-920.5;68.9;0",
+        "observe",
+        gmVisible    });
+
+    // With the key it may take the short way.
+    RegisterTest("movement_through_locked_pass_with_key", {
+        gmInvisible,
+        needAlive,
+        "monitor straight distance to 0;-6355;-2080;244;0 < 40 => pass \"The bot came through the pass after <time elapsed>\"",
+        "monitor straight distance to 0;-6203;-3393;240;0 < 60 => fail \"The bot went round through the Badlands\"",
+        "monitor time > 400 => fail \"The bot did not get through the pass, it is at <current position>\"",
+        "require bot is level=38 class=warrior race=orc",
+        "money 900000",
+        "nc -bg,-rpg,-grind,-wander,-loot,-gather",
+        "give 5396",
+        "teleport 0;-5200.9;-2856.7;336.4;0",
+        "forget flights 17 20",
+        "take hearthstone",
+        "wait 3",
+        "set destination 0;-6577.7;-1881.2;245.1;0",
+        "observe",
+        gmVisible    });
 
     // The last trial of a shaman's Call of Fire. The manifestation is invisible to who has not drunk the Fire Sapta.
     RegisterTest("quest_shaman_call_of_fire_1526", {

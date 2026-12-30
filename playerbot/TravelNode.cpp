@@ -21,6 +21,7 @@
 #include "strategy/values/HazardsValue.h"
 #include "playerbot/RandomPlayerbotMgr.h"
 #include "playerbot/FlightPoints.h"
+#include "playerbot/LockedDoors.h"
 #include "playerbot/TripDanger.h"
 #include "playerbot/HelpParty.h"
 
@@ -129,6 +130,7 @@ void TravelNodePath::calculateCost(bool distanceOnly)
 
 void TravelNodePath::calculateHostileYards()
 {
+    lockedDoors = pathType == TravelNodePathType::walk ? LockedDoors::On(path) : std::vector<uint32>();
     for (bool alliance : { false, true })
     {
         std::map<uint8, float> yards;
@@ -157,6 +159,9 @@ float TravelNodePath::getCost(Unit* unit, uint32 cGold)
     float modifier = 1.0f; //Global modifier
     float timeCost = 0.1f;
     float runDistance = distance - swimDistance;
+    if (!lockedDoors.empty() && !LockedDoors::CanPass(unit, lockedDoors))
+        return -1;
+
     float speed = 8.0f; //default run speed
     float swimSpeed = 4.0f; //default swim speed.
 
@@ -2168,7 +2173,7 @@ TravelNodeRoute TravelNodeMap::getRoute(WorldPosition startPos, WorldPosition en
                         }
                     }
 
-                    if (!hasPath || CrossesDeepSea(endPath, unit))
+                    if (!hasPath || CrossesDeepSea(endPath, unit) || !LockedDoors::CanPass(unit, endPath))
                     {
                         endPath.clear();
                         badEndNodes.push_back(endNode);
@@ -2201,7 +2206,7 @@ TravelNodeRoute TravelNodeMap::getRoute(WorldPosition startPos, WorldPosition en
                 }
             }
 
-            if (hasPath && !CrossesDeepSea(newStartPath, unit))
+            if (hasPath && !CrossesDeepSea(newStartPath, unit) && LockedDoors::CanPass(unit, newStartPath))
             {
                 startPath = newStartPath;
 
@@ -2277,7 +2282,7 @@ TravelPath TravelNodeMap::getFullPath(WorldPosition startPos, WorldPosition endP
 
     // Unless that walk is a long way round to somewhere near: out of the Undercity bots walked 1,900 yards through the
     // sewers to a place right above them, past three lifts. Then the rides are looked at first.
-    const bool arrives = endPos.isPathTo(beginPath, sPlayerbotAIConfig.spellDistance) && !CrossesDeepSea(beginPath, unit);
+    const bool arrives = endPos.isPathTo(beginPath, sPlayerbotAIConfig.spellDistance) && !CrossesDeepSea(beginPath, unit) && LockedDoors::CanPass(unit, beginPath);
     bool longWayRound = false;
     if (arrives && !(unit && unit->GetTransport()))
     {
@@ -2309,7 +2314,7 @@ TravelPath TravelNodeMap::getFullPath(WorldPosition startPos, WorldPosition endP
     if (!(unit && unit->GetTransport()))
         sTravelNodeMap.preferRoads(route, unit);
 
-    if (startPos.getMapId() == endPos.getMapId() && walkPath.size() > 1 && !(unit && unit->GetTransport()) && endPos.isPathTo(walkPath, 40.0f))
+    if (startPos.getMapId() == endPos.getMapId() && walkPath.size() > 1 && !(unit && unit->GetTransport()) && endPos.isPathTo(walkPath, 40.0f) && LockedDoors::CanPass(unit, walkPath))
     {
         std::vector<TravelNode*> routeNodes = route.getNodes();
         bool hasRide = false, dangerousWalk = false;

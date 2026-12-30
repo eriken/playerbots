@@ -1444,11 +1444,14 @@ TestResult CommandFall::Execute(const std::string& params, Player* bot,
     return TestResult::PASS;
 }
 
-// forget flights: only the flight points of a new character are left.
+// forget flights [<node> ...]: only the flight points of a new character are left, and those named.
 TestResult CommandForgetFlights::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
     bot->InitTaxiNodes();
+    std::istringstream nodes(params);
+    for (uint32 node; nodes >> node;)
+        bot->m_taxi.SetTaximaskNode(node);
     // Otherwise the answer from before a teleport stands for half a minute, and the bot sets out on something else.
     ai->GetAiObjectContext()->GetValue<std::vector<int32>>("new flight masters")->Reset();
     return TestResult::PASS;
