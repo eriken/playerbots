@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "DropQuestAction.h"
+#include "playerbot/strategy/values/ItemUsageValue.h"
 #include "playerbot/strategy/values/QuestValues.h"
 
 using namespace ai;
@@ -160,6 +161,28 @@ bool CleanQuestLogAction::Execute(Event& event)
         return true;
 
     return false;
+}
+
+// After a restart a bot went back to where it had such a quest from first, and none of 14 warriors had their essence (2026-12-30).
+void CleanQuestLogAction::TakeHelperQuests(Player* bot)
+{
+    uint8 totalQuests = 0;
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+        totalQuests += bot->GetQuestSlotQuestId(slot) != 0;
+
+    for (Quest const* helper : ItemUsageValue::HelperQuests(bot))
+    {
+        // Those that are for no class are dropped again when the log fills up.
+        const uint32 helperId = helper->GetQuestId();
+        if (bot->GetQuestStatus(helperId) != QUEST_STATUS_NONE || totalQuests >= MAX_QUEST_LOG_SIZE - (helper->GetRequiredClasses() ? 0 : 6) ||
+            !bot->CanTakeQuest(helper, false) || !bot->CanAddQuest(helper, false))
+            continue;
+
+        bot->AddQuest(helper, nullptr);
+        if (bot->CanCompleteQuest(helperId))
+            bot->CompleteQuest(helperId);
+        totalQuests++;
+    }
 }
 
 void CleanQuestLogAction::DropQuestType(Player* requester, uint8 &numQuest, uint8 wantNum, bool isGreen, bool hasProgress, bool isComplete)

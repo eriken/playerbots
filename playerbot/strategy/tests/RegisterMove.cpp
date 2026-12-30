@@ -210,6 +210,42 @@ void TestRegistry::RegisterMoveTests()
         "observe",
         gmVisible    });
 
+    // The cauldron in Alterac trades 24 charms for what Cyclonian asks for. The hunt needs no visit there first, and a restart, after
+    // which that quest is gone from the log, changes nothing (2026-12-30).
+    for (auto const& [name, item, place, charms] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
+        { "quest_warrior_hunts_charms", "", "0;-790;-1800;47;0", "0" }, { "quest_warrior_trades_charms", "6851", "0;215;-1420;50;0", "8" } })
+    {
+        std::vector<std::string> lines = {
+            needAlive,
+            item.empty() ? "monitor quest active 1714 => pass \"The warrior looks for charms after <time elapsed>\""
+                         : "monitor has item " + item + " => pass \"The warrior has the essence after <time elapsed>\"",
+            "monitor time > 300 => fail \"The warrior did not get on with it, it is at <current position>\"",
+            "require bot is level=40 class=warrior race=orc",
+            "nc -bg,-travel", // No errand to town first
+            "reward quest 1791", "accept quest 1712",
+            "give 3357 8", "give 3901 30" };
+        if (charms != "0")
+            lines.insert(lines.end(), { "give 4479 " + charms, "give 4480 " + charms, "give 4481 " + charms });
+        lines.insert(lines.end(), { "give 4599 20", "give 1645 20", "teleport " + place, "wait 3", "do action request quest travel target", "nc +travel", "observe" });
+        RegisterTest(name, lines);
+    }
+
+    // It keeps them, too, though they are common goods and that quest is not in its log.
+    RegisterTest("quest_warrior_keeps_charms", {
+        needAlive,
+        "monitor has item 4479 < 5 => fail \"The warrior sold its charms\"",
+        "monitor has item 4558 < 1 => pass \"The warrior sold the barrel and kept its charms after <time elapsed>\"",
+        "monitor time > 180 => fail \"The warrior sold nothing\"",
+        "require bot is level=38 class=warrior race=orc",
+        "nc -bg,-travel,-grind,-loot,-gather",
+        "teleport 1;308;-4672;17;0",
+        "reward quest 1791", "accept quest 1712",
+        "give 4479 5", "give 4558",
+        "wait 3",
+        "set rpg target npc 3881",
+        "observe"
+    });
+
     // The last trial of a shaman's Call of Fire. The manifestation is invisible to who has not drunk the Fire Sapta.
     RegisterTest("quest_shaman_call_of_fire_1526", {
         needAlive,

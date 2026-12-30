@@ -91,6 +91,9 @@ namespace ai
         static Item* CurrentItemInSlot(ItemPrototype const* proto, Player* bot);
         static uint32 ItemCreatedFrom(uint32 wantItemId);
         static bool IsNeededForQuest(Player* player, uint32 itemId, bool ignoreInventory = false);
+        // The quests that trade other things for what one in the player's log still wants: a cauldron in Alterac gives a warrior the
+        // Essence of the Exile for 24 charms. A player never has one in the log, and the server does not save them.
+        static std::vector<Quest const*> HelperQuests(Player* player);
         // A quest item that is of no more use to the player and that no vendor pays for.
         static bool IsQuestLeftover(Player* player, ItemPrototype const* proto);
     private:        

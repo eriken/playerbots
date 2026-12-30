@@ -2,6 +2,7 @@
 #include "playerbot/playerbot.h"
 #include "playerbot/LootObjectStack.h"
 #include "ChooseTravelTargetAction.h"
+#include "DropQuestAction.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/strategy/values/TravelValues.h"
 #include "playerbot/strategy/values/SharedValueContext.h"
@@ -1690,6 +1691,9 @@ bool RequestQuestTravelTargetAction::Execute(Event& event)
     WorldPosition center = event.getOwner() ? event.getOwner() : (GetMaster() ? GetMaster() : bot);
 
     ai->TellDebug(ai->GetMaster(), "Getting new destination ranges for travel quest", "debug travel");
+
+    if (sRandomPlayerbotMgr.IsRandomBot(bot) && !ai->HasActivePlayerMaster())
+        CleanQuestLogAction::TakeHelperQuests(bot);
 
     QuestFetches destinationFetches = { {(uint32)TravelDestinationPurpose::QuestGiver, 0, 400 + bot->GetLevel() * 10} };
 

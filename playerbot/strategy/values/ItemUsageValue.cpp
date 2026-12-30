@@ -1228,7 +1228,42 @@ bool ItemUsageValue::IsNeededForQuest(Player* player, uint32 itemId, bool ignore
         }
     }
 
+    // Charms are common goods with a price: a warrior on Cyclonian sold those it had, as long as the cauldron's own quest was not in
+    // its log (2026-12-30).
+    for (Quest const* helper : HelperQuests(player))
+        for (int i = 0; i < QUEST_OBJECTIVES_COUNT; i++)
+            if (helper->ReqItemId[i] == itemId && (ignoreInventory || player->GetItemCount(itemId, false) < helper->ReqItemCount[i]))
+                return true;
+
     return false;
+}
+
+std::vector<Quest const*> ItemUsageValue::HelperQuests(Player* player)
+{
+    static const std::multimap<uint32, std::pair<Quest const*, int>> helpers = []
+    {
+        std::multimap<uint32, std::pair<Quest const*, int>> found; // the quest that wants the item -> the one that trades it, for which objective
+        for (auto const& [questId, quest] : sObjectMgr.GetQuestTemplates())
+        {
+            if (!quest->IsActive() || !quest->IsAutoComplete() || quest->GetPrevQuestId() >= 0 || !quest->RewItemId[0])
+                continue;
+
+            const uint32 mainId = uint32(-quest->GetPrevQuestId());
+            if (Quest const* main = sObjectMgr.GetQuestTemplate(mainId))
+                for (int i = 0; i < QUEST_OBJECTIVES_COUNT; i++)
+                    if (main->ReqItemId[i] == quest->RewItemId[0])
+                        found.emplace(mainId, std::make_pair(&*quest, i));
+        }
+        return found;
+    }();
+
+    std::vector<Quest const*> wanted;
+    for (auto const& [mainId, helper] : helpers)
+        if (player->GetQuestStatus(mainId) == QUEST_STATUS_INCOMPLETE &&
+            !player->HasItemCount(helper.first->RewItemId[0], sObjectMgr.GetQuestTemplate(mainId)->ReqItemCount[helper.second], true) &&
+            player->SatisfyQuestClass(helper.first, false) && player->SatisfyQuestRace(helper.first, false))
+            wanted.push_back(helper.first);
+    return wanted;
 }
 
 bool ItemUsageValue::IsQuestLeftover(Player* player, ItemPrototype const* proto)
