@@ -712,8 +712,10 @@ void RandomPlayerbotFactory::CreateRandomBots()
             uint32 guid = fields[0].GetUInt32();
             uint32 accountId = fields[1].GetUInt32();
 
-            CharacterDatabase.PExecute("DELETE FROM ai_playerbot_random_bots WHERE bot = %d", guid);
+            // The mark goes last. Three test bots lived on as world bots: the server had been stopped again while it was still
+            // deleting, with their marks already gone (2026-12-29).
             Player::DeleteFromDB(ObjectGuid(HIGHGUID_PLAYER, guid), accountId, true, true);
+            CharacterDatabase.PExecute("DELETE FROM ai_playerbot_random_bots WHERE bot = %u", guid);
 
             if (sAccountMgr.GetCharactersCount(accountId) == 0)
             {
@@ -722,7 +724,7 @@ void RandomPlayerbotFactory::CreateRandomBots()
         } while (temporarybots->NextRow());
     }
 
-    CharacterDatabase.PExecute("DELETE FROM ai_playerbot_random_bots WHERE ai_playerbot_random_bots.event = 'temporary'");
+    CharacterDatabase.PExecute("DELETE b FROM ai_playerbot_random_bots b LEFT JOIN characters c ON c.guid = b.bot AND c.name = b.data WHERE b.event = 'temporary' AND c.guid IS NULL");
 
     //Loop over randombot accounts that have no characters and delete them as well, to clean up after temporary bots.
     auto temporaryAccounts = LoginDatabase.PQuery("SELECT id FROM account WHERE username like '%s%%' and id >= %u", sPlayerbotAIConfig.randomBotAccountPrefix.c_str(), sPlayerbotAIConfig.randomBotAccountCount);
