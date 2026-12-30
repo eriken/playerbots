@@ -176,6 +176,15 @@ namespace ai
         bool IsActive() override;
     };
 
+    // No npc deals with a bear, and a bear opens no chest and picks no herb. Druids stood beside a spirit that stays for two
+    // minutes, and an apple tub, in the form they had fought in, until a buff was due (2026-12-30).
+    class FormInTheWayTrigger : public Trigger
+    {
+    public:
+        FormInTheWayTrigger(PlayerbotAI* ai) : Trigger(ai, "form in the way") {}
+        bool IsActive() override;
+    };
+
     class BearFormTrigger : public BuffTrigger
     {
     public:

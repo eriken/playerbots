@@ -125,6 +125,11 @@ void DruidStrategy::InitCombatTriggers(std::list<TriggerNode*>& triggers)
 void DruidStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
 {
     ClassStrategy::InitNonCombatTriggers(triggers);
+
+    // Before the loot is opened.
+    triggers.push_back(new TriggerNode(
+        "form in the way",
+        NextAction::array(0, new NextAction("caster form", 8.4f), NULL)));
 }
 
 void DruidStrategy::InitReactionTriggers(std::list<TriggerNode*>& triggers)

@@ -4366,6 +4366,25 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // Nobody talks to a bear: a druid still in the form it fought in, beside Kirge Sternhorn, who has a quest for it. It has its
+    // buffs already, as it leaves the form to cast those.
+    RegisterTest("quest_druid_leaves_bear_form_to_talk", {
+        needAlive,
+        "monitor quest active 854 => pass \"The druid took the quest after <time elapsed>\"",
+        "monitor time > 150 => fail \"The druid did not take the quest\"",
+        "require bot is level=14 class=druid race=tauren",
+        "talents 1",
+        "learn 5487",
+        "nc -bg,-travel,-rpg,-loot,-gather,-grind,-wander",
+        "give 4541 20", "give 1179 20",
+        "teleport 1;-2349;-1928;96;0",
+        "wait 15",
+        "do action bear form",
+        "wait 3",
+        "nc +rpg",
+        "observe"
+    });
+
     // Two trips from the same spot: over the hill, and by the road north, which bots take to Mulgore since 2026-12-25.
     // An orc, as the hearthstone of a tauren leads straight to Mulgore.
     // Both pass without TravelPath::AvoidDetour too: the route on which bots ran back and forth here is no longer used.

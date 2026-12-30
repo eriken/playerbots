@@ -2,6 +2,7 @@
 #include "playerbot/playerbot.h"
 #include "DruidTriggers.h"
 #include "DruidActions.h"
+#include "playerbot/LootObjectStack.h"
 
 using namespace ai;
 
@@ -33,6 +34,27 @@ bool EntanglingRootsKiteTrigger::IsActive()
 Value<ObjectGuid>* LifebloomTankTrigger::GetTargetValue()
 {
     return context->GetValue<ObjectGuid>("party tank without lifebloom", "lifebloom");
+}
+
+bool FormInTheWayTrigger::IsActive()
+{
+    if (!bot->IsInDisallowedMountForm() || bot->IsInCombat() || ai->HasAura("prowl", bot))
+        return false;
+
+    GameObject* loot = ai->GetGameObject(AI_VALUE(LootObject, "loot target").guid);
+    if (loot && sServerFacade.GetDistance2d(bot, loot) <= INTERACTION_DISTANCE)
+        return true;
+
+    if (AI_VALUE(bool, "travel target traveling"))
+        return false;
+
+    ObjectGuid const guid = AI_VALUE(GuidPosition, "rpg target");
+    WorldObject* target = ai->GetWorldObject(guid);
+    if (!target || guid.IsPlayer())
+        return false;
+
+    Creature* creature = ai->GetCreature(guid);
+    return (!creature || sServerFacade.IsFriendlyTo(creature, bot)) && sServerFacade.GetDistance2d(bot, target) <= INTERACTION_DISTANCE;
 }
 
 bool RootedInFormTrigger::IsActive()
