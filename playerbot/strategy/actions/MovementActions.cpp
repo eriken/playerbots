@@ -2530,6 +2530,9 @@ bool MovementAction::MoveTo2(const WorldPosition& endPos, bool idle, bool react,
 
     TravelPath movePath = ResolveMovePath(startPos, endPos, mover, lastMove);
 
+    if (!bot->GetTransport())
+        movePath.WalkLooseConnectors();
+
     SetMovePath(ai, lastMove, movePath, "move_to2");
 
     if (movePath.empty())

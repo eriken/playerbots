@@ -1398,6 +1398,27 @@ void TravelPath::ClipPath(PlayerbotAI* ai, Unit* mover, bool ignoreEnemyTargets)
     fullPath.erase(std::next(endP), fullPath.end());
 }
 
+void TravelPath::WalkLooseConnectors()
+{
+    // The way from a stop to its landing is stored as part of the ride (a transport without an entry). For a bot that plans
+    // anew once it is off the lift no ride goes with it. ClipPath ended every step at the first point of it, the one the bot
+    // stood on: ten of them stood in the top doors of the Undercity's lifts for good (2026-12-30).
+    for (size_t i = 0; i < fullPath.size(); i++)
+    {
+        if (fullPath[i].type != PathNodeType::NODE_TRANSPORT)
+            continue;
+
+        size_t end = i;
+        bool ride = false;
+        for (; end < fullPath.size() && fullPath[end].type == PathNodeType::NODE_TRANSPORT; end++)
+            ride |= fullPath[end].entry != 0;
+
+        for (; i < end; i++)
+            if (!ride)
+                fullPath[i].type = PathNodeType::NODE_PATH;
+    }
+}
+
 bool TravelPath::AvoidDetour(Unit* mover)
 {
     // The core finds its own way to the last point, without our costs. It may lead around the other side of a hill, and

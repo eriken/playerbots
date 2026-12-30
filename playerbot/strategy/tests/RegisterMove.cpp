@@ -4974,6 +4974,20 @@ void TestRegistry::RegisterMoveTests()
                 "cleanup set transport mode default"
             });
 
+    // Off the lift and on to another ride: the way from the landing into the hall. Ten world bots stood in the doors (2026-12-30).
+    for (auto const& [name, landing] : std::vector<std::pair<std::string, std::string>>{
+        { "north", "0;1596.04;282.74;60.05;0" }, { "south", "0;1595.38;197.71;60.05;0" } })
+        RegisterTest("movement_undercity_" + name + "_landing_to_kalimdor", {
+            needAlive,
+            "monitor distance to 0;2066;288;97;0 < 60 => pass \"The bot walked on to the zeppelins after <time elapsed>\"",
+            "monitor time > 180 => fail \"The bot did not get away from the lift, it is at <current position>\"",
+            "require bot is level=30 class=warrior race=undead",
+            "nc -rpg,-grind,-wander",
+            "teleport " + landing,
+            "set destination orgrimmar",
+            "observe"
+        });
+
     // Down the ramp to the rogue trainers under Darnassus' Cenarion Enclave, and back up. The navigation mesh was cut on the
     // ramp, so no route led to the trainers: Kittleblezz, a world bot, gave up on the way on 2026-12-22. Tile 27,13
     // has its own step height for this in mangos-classic's contrib/extractor_scripts/config.json. Without it bots going
