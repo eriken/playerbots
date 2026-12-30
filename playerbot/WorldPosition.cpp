@@ -738,6 +738,51 @@ WorldPosition WorldPosition::RandomPointOnTrans(GenericTransport* transport, uin
     return RandomPointOnTrans(transport, radius, nullptr, path);
 }
 
+float WorldPosition::GetDeckRoom(GenericTransport* transport) const
+{
+    dtNavMeshQuery const* query = MMAP::MMapFactory::createOrGetMMapManager()->GetModelNavMeshQuery(transport->GetDisplayId());
+    if (!query)
+        return 0.0f;
+
+    const float point[3] = { getY(), getZ(), getX() };
+    const float extents[3] = { 1.0f, 2.0f, 1.0f };
+    const dtQueryFilter filter;
+    dtPolyRef poly = 0;
+    float onDeck[3], wall[3], normal[3], room = 0.0f;
+    if (dtStatusFailed(query->findNearestPoly(point, extents, &filter, &poly, onDeck)) || !poly)
+        return 0.0f;
+
+    if (dtStatusFailed(query->findDistanceToWall(poly, onDeck, 5.0f, &filter, &room, wall, normal)))
+        return 0.0f;
+
+    return room;
+}
+
+WorldPosition WorldPosition::GetRandomDeckSpot(GenericTransport* transport, float radius) const
+{
+    dtNavMeshQuery const* query = MMAP::MMapFactory::createOrGetMMapManager()->GetModelNavMeshQuery(transport->GetDisplayId());
+    if (!query)
+        return WorldPosition();
+
+    // From the dock the edge of the deck can be some yards off
+    const float point[3] = { getY(), getZ(), getX() };
+    const float extents[3] = { 4.0f, 3.0f, 4.0f };
+    const dtQueryFilter filter;
+    dtPolyRef poly = 0, spotPoly = 0;
+    float onDeck[3], spot[3];
+    if (dtStatusFailed(query->findNearestPoly(point, extents, &filter, &poly, onDeck)) || !poly)
+        return WorldPosition();
+
+    // Not down the hatch or up the stairs. The deck of a zeppelin is a yard lower where one boards than at its stern.
+    const float floor = GetTransporFloorOffset(transport->GetEntry());
+    for (int i = 0; i < 10; ++i)
+        if (dtStatusSucceed(query->findRandomPointAroundCircle(poly, onDeck, radius, &filter, []() { return rand_norm_f() * 0.999f; }, &spotPoly, spot))
+            && std::abs(spot[1] - floor) < 1.6f)
+            return WorldPosition(getMapId(), spot[2], spot[0], spot[1], getO());
+
+    return WorldPosition();
+}
+
 WorldPosition WorldPosition::RandomPointOnTrans(GenericTransport* transport, uint32 radius, Player* botForPath, std::vector<WorldPosition>& path)
 {
     GenericTransport* oldTrans = botForPath ? botForPath->GetTransport() : nullptr;

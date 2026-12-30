@@ -1,4 +1,6 @@
 #include "playerbot/playerbot.h"
+#include "Entities/Transports.h"
+#include "Movement/MoveSpline.h"
 #include "MonitorMovement.h"
 #include "playerbot/WorldPosition.h"
 #include "Grids/GridNotifiers.h"
@@ -199,6 +201,22 @@ bool MonitorMovementPutAcross::IsConditionMet(const std::string& monitorStr, Pla
 
     AiObjectContext* context = ai->GetAiObjectContext();
     return AI_VALUE(LastMovement&, "last movement").putAcross > 0;
+}
+
+bool MonitorMovementAtTheRail::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    GenericTransport* transport = bot->GetTransport();
+    PlayerbotAI* ai = bot->GetPlayerbotAI();
+    if (!transport || !ai || transport->GetGoType() != GAMEOBJECT_TYPE_MO_TRANSPORT || !bot->movespline->Finalized())
+        return false;
+
+    AiObjectContext* context = ai->GetAiObjectContext();
+    if (AI_VALUE(LastMovement&, "last movement").ride.step != TransportRide::Step::NONE)
+        return false;
+
+    WorldPosition place(bot);
+    place.CalculatePassengerOffset(transport);
+    return place.GetDeckRoom(transport) < 1.5f;
 }
 
 bool MonitorMovementLeftTransport::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const

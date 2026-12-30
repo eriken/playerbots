@@ -292,6 +292,10 @@ namespace ai
         bool SetOnTransport(GenericTransport* transport, int32 startHeight = 10, int32 endHeight = -1);
         WorldPosition RandomPointOnTrans(GenericTransport* transport, uint32 radius, Player* botForPath, std::vector<WorldPosition>& path);
         WorldPosition RandomPointOnTrans(GenericTransport* transport, uint32 radius = 10);
+        // Yards to the nearest rail, wall or hatch, at most 5, for a place in the transport's own coordinates. 0 where there is no deck.
+        float GetDeckRoom(GenericTransport* transport) const;
+        // A random place on the same deck that can be walked to from here, both in the transport's own coordinates
+        WorldPosition GetRandomDeckSpot(GenericTransport* transport, float radius) const;
 
         GridPair getGridPair() const { return MaNGOS::ComputeGridPair(coord_x, coord_y); };
         std::vector<GridPair> getGridPairs(const WorldPosition& secondPos) const;

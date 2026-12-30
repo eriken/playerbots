@@ -60,6 +60,7 @@ void TestRegistry::RegisterMoveTests()
             "monitor arrived " + to + " < 100 rode >= 45 => pass \"Bot rode after <time elapsed>\"",
             "monitor arrived " + to + " < 100 rode < 45 => fail \"Arrived without the ride after <time elapsed>\"",
             "monitor left transport away from dock => fail \"Left it away from a stop after <time elapsed>\"",
+            "monitor at the rail => fail \"The bot stood at the rail after <time elapsed>, at <current position>\"",
             "require bot is faction=" + faction,
             "teleport " + from,
             "set destination " + to,

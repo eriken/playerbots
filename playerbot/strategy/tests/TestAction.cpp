@@ -168,6 +168,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorMovementArrived>());
     monitors.push_back(std::make_unique<MonitorMovementRodeTransport>());
     monitors.push_back(std::make_unique<MonitorMovementPutAcross>());
+    monitors.push_back(std::make_unique<MonitorMovementAtTheRail>());
     monitors.push_back(std::make_unique<MonitorMovementLeftTransport>());
     monitors.push_back(std::make_unique<MonitorNotOnMap>());
     monitors.push_back(std::make_unique<MonitorMovementUnderground>());

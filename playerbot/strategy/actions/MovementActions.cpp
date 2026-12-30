@@ -271,20 +271,45 @@ namespace
 
     // A place on the deck, in the transport's own coordinates, and the way to it from where the bot is. Beside a zeppelin the platform
     // of the tower is as high as the deck and passed for it: bots stood there and then flew along beside the ship (2026-12-29).
-    WorldPosition PickDeckSpot(Player* bot, GenericTransport* transport, uint32 radius, std::vector<G3D::Vector3>& way)
+    // The middle of a zeppelin's model is at the rail, so many stood along it or on the ledge outside (Bernok, 2026-12-30): places with
+    // two yards of deck all around go first, and of those the ones near where the bot comes aboard.
+    WorldPosition PickDeckSpot(Player* bot, GenericTransport* transport, uint32 radius, bool boarding, std::vector<G3D::Vector3>& way)
     {
         const WorldPosition here = OnDeck(transport, WorldPosition(bot));
         const bool lift = IsElevator(transport);
         WorldPosition best;
         float bestGap = 0.0f;
 
-        for (int i = 0; i < 12; ++i)
+        std::vector<std::pair<float, WorldPosition>> spots;
+        for (int i = 0; i < (lift ? 1 : 40); ++i)
         {
-            const WorldPosition spot = WorldPosition(bot).RandomPointOnTrans(transport, radius);
-            if (!spot)
-                break;
+            WorldPosition local = lift ? WorldPosition() : here.GetRandomDeckSpot(transport, radius);
+            if (!local)
+            {
+                const WorldPosition spot = WorldPosition(bot).RandomPointOnTrans(transport, radius);
+                if (!spot)
+                    break;
 
-            const WorldPosition local = OnDeck(transport, spot);
+                local = OnDeck(transport, spot);
+            }
+
+            const float cramped = lift ? 0.0f : (local.GetDeckRoom(transport) < 2.0f ? 3.0f - local.GetDeckRoom(transport) : 0.0f);
+            spots.emplace_back(cramped * 100.0f + (boarding ? local.distance(here) : 0.0f), local);
+        }
+
+        std::stable_sort(spots.begin(), spots.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        if (spots.size() > 12)
+            spots.resize(12);
+
+        // Not all on the same boards
+        uint32 roomy = 0;
+        while (roomy < spots.size() && roomy < 4 && spots[roomy].first < 100.0f)
+            ++roomy;
+        if (boarding && roomy > 1)
+            std::swap(spots[0], spots[urand(0, roomy - 1)]);
+
+        for (const auto& [cost, local] : spots)
+        {
             std::vector<G3D::Vector3> back = DeckPath(bot, transport, local, here);
             if (!lift && (back.size() < 2 || (back.front() - local.getVector3()).length() > 1.5f))
                 continue;
@@ -942,12 +967,12 @@ bool MovementAction::WanderOnDeck(PlayerbotAI* ai, GenericTransport* transport)
 
     // The way was compared with the goal in the world's coordinates and never fitted: nobody strolled.
     std::vector<G3D::Vector3> way;
-    if (IsElevator(transport) || !PickDeckSpot(bot, transport, 15, way))
+    if (IsElevator(transport) || !PickDeckSpot(bot, transport, 15, false, way))
         return false;
 
     WalkOnDeck(bot, way, FORCED_MOVEMENT_WALK);
 
-    TransportTrace::instance().Event(bot, transport, "ride", "wander", "walking_on_deck");
+    TransportTrace::instance().Event(bot, transport, "ride", "wander", "walking_on_deck room=" + std::to_string(OnDeck(transport, botPos).GetDeckRoom(transport)));
 
     return true;
 }
@@ -1156,7 +1181,7 @@ bool MovementAction::WalkAboard(PlayerbotAI* ai, GenericTransport* transport)
     }
 
     std::vector<G3D::Vector3> way;
-    const WorldPosition spot = PickDeckSpot(bot, transport, IsElevator(transport) ? 3 : 15, way);
+    const WorldPosition spot = PickDeckSpot(bot, transport, IsElevator(transport) ? 3 : 15, true, way);
     if (!spot)
     {
         // Not aboard at all, or the bot would travel beside the ship
@@ -1171,7 +1196,8 @@ bool MovementAction::WalkAboard(PlayerbotAI* ai, GenericTransport* transport)
     ride.stepTarget = spot;
     ride.step = TransportRide::Step::ABOARD;
     WalkOnDeck(bot, way, FORCED_MOVEMENT_RUN);
-    TransportTrace::instance().Event(bot, transport, "board", "board_walk", "gap=" + std::to_string(gap) + " points=" + std::to_string(way.size()));
+    TransportTrace::instance().Event(bot, transport, "board", "board_walk", "gap=" + std::to_string(gap) + " points=" + std::to_string(way.size())
+        + " room=" + std::to_string(spot.GetDeckRoom(transport)));
     return true;
 }
 
@@ -1209,7 +1235,8 @@ bool MovementAction::UpdateStep(PlayerbotAI* ai, GenericTransport* transport)
 
     if (ride.step == TransportRide::Step::ABOARD)
     {
-        if (OnDeck(transport, WorldPosition(bot)).distance(ride.stepTarget) > 2.0f)
+        // Within two yards of the place is good enough where the walk has ended, but the rail can be nearer than that on the way
+        if (OnDeck(transport, WorldPosition(bot)).distance(ride.stepTarget) > (bot->movespline->Finalized() ? 2.0f : 0.5f))
         {
             if (!late)
             {
@@ -1230,7 +1257,7 @@ bool MovementAction::UpdateStep(PlayerbotAI* ai, GenericTransport* transport)
             lastMove.putAcross++;
         }
 
-        TransportTrace::instance().Event(bot, transport, "board", "board_walk", "aboard");
+        TransportTrace::instance().Event(bot, transport, "board", "board_walk", "aboard room=" + std::to_string(OnDeck(transport, WorldPosition(bot)).GetDeckRoom(transport)));
         ride.step = TransportRide::Step::NONE;
         ride.stepTarget = WorldPosition();
         ride.stepMs = 0;

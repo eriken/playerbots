@@ -48,6 +48,15 @@ namespace ai
         std::string GetName() const override { return "put across"; }
     };
 
+    // "monitor at the rail": the bot stands on a ship or zeppelin with less than 1.5 yards of deck on some side
+    class MonitorMovementAtTheRail : public TestMonitor
+    {
+    public:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+    protected:
+        std::string GetName() const override { return "at the rail"; }
+    };
+
     class MonitorMovementLeftTransport : public TestMonitor
     {
     private:
