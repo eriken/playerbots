@@ -2,6 +2,7 @@
 #include "playerbot/playerbot.h"
 #include "RpgStrategy.h"
 #include "playerbot/strategy/actions/RpgSubActions.h"
+#include "playerbot/strategy/values/MountValues.h"
 
 using namespace ai;
 
@@ -14,6 +15,11 @@ float RpgActionMultiplier::GetValue(Action* action)
 
     if (dynamic_cast<RpgEnabled*>(action))
     {
+        // Riding and the mount before anything else: the dice below made chatting with the trainer as likely as the lesson (2026-12-30).
+        if (name == "rpg train" || name == "rpg buy")
+            if (const GuidPosition npc = AI_VALUE(GuidPosition, "rpg target"); npc.IsCreature() && MountValue::ErrandAt(ai, npc.GetEntry()) == name)
+                return 2.0f;
+
         if (!nextAction.empty() && name != nextAction)
             return 0.1f;
         else if(nextAction.empty() && name == "rpg cancel")

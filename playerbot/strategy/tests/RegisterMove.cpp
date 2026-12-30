@@ -1756,6 +1756,27 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Riding, and the mount to go with it, near the trainer of its own people. A second case has the slow mount already.
+    struct MountCase { std::string name, who, place, money, speed; std::vector<std::string> has; };
+    for (MountCase const& c : std::vector<MountCase>{
+        { "troll_40", "level=40 class=mage race=troll", "1;-800;-4900;21;0", "450000", "50", {} },
+        { "human_40", "level=40 class=mage race=human", "0;-9465;-1370;47;0", "450000", "50", {} },
+        { "undead_40", "level=40 class=mage race=undead", "0;2250;290;35;0", "450000", "50", {} },
+        { "troll_60", "level=60 class=mage race=troll", "1;-800;-4900;21;0", "1500000", "90", { "learn 33388", "give 8588" } } })
+    {
+        std::vector<std::string> script = {
+            needAlive,
+            "monitor value uint32 max mount speed > " + c.speed + " => pass \"The bot has its mount after <time elapsed>\"",
+            "monitor time > 900 => fail \"The bot has no mount, it is at <current position>\"",
+            "require bot is " + c.who,
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "unlearn mounts", "money " + c.money };
+        script.insert(script.end(), c.has.begin(), c.has.end());
+        for (std::string const& step : { std::string("teleport ") + c.place, std::string("wait 35"), std::string("nc +travel,+rpg"), std::string("observe") })
+            script.push_back(step);
+        RegisterTest("shops_for_mount_" + c.name, script);
+    }
+
     // Enchanting takes materials and a rod since 2026-12-28; until then bots had both for free and hoarded the dust.
     // Bots roll dice for these chores, about once in two minutes: hence the long waits.
     struct EnchantCase { std::string name; std::vector<std::string> monitors, gives; };

@@ -1443,6 +1443,20 @@ TestResult CommandForgetFlights::Execute(const std::string& params, Player* bot,
 TestResult CommandUnlearn::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
+    // "mounts": a bot is made with one from level 40 on, and with the riding to go with it
+    if (params == "mounts")
+    {
+        std::vector<uint32> spells = { 33388, 33391 };
+        for (auto const& [id, spell] : bot->GetSpellMap())
+            if (SpellEntry const* info = sServerFacade.LookupSpellInfo(id); info && spell.state != PLAYERSPELL_REMOVED && info->EffectApplyAuraName[0] == SPELL_AURA_MOUNTED)
+                spells.push_back(id);
+        for (uint32 id : spells)
+            bot->removeSpell(id);
+        bot->SetSkill(SKILL_RIDING, 0, 0);
+        ai->GetAiObjectContext()->GetValue<uint32>("max mount speed")->Reset();
+        return TestResult::PASS;
+    }
+
     bot->removeSpell(static_cast<uint32>(std::strtoul(params.c_str(), nullptr, 10)));
     return TestResult::PASS;
 }

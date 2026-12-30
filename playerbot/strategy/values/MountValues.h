@@ -17,6 +17,8 @@ namespace ai
         const ItemPrototype* GetItemProto() { return proto; }
         uint32 GetSpellId() { return spellId; }
         uint32 GetSpeed(bool canFly) { return GetSpeed(spellId, canFly); }
+        // The rpg action for a bot that has the money for riding or a mount, at the npc who offers it; else empty.
+        static std::string ErrandAt(PlayerbotAI* ai, uint32 entry);
         static uint32 IsMountSpell(uint32 spellId) { return GetSpeed(spellId, false) || GetSpeed(spellId, true); }
         static bool IsMountCast(Spell const* spell);
         static uint32 GetSpeed(uint32 spellId, bool canFly);

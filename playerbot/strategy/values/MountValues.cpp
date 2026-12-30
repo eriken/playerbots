@@ -341,7 +341,8 @@ std::vector<int32> AvailableMountVendors::Calculate()
 
         uint32 itemId = mount.GetItemProto()->ItemId;
 
-        ItemUsage usage = AI_VALUE2_LAZY(ItemUsage, "item usage", itemId);
+        // Not the lazy one: that keeps the answer from before the bot could ride.
+        ItemUsage usage = AI_VALUE2(ItemUsage, "item usage", itemId);
 
         if (usage != ItemUsage::ITEM_USAGE_EQUIP)
             continue;
@@ -352,6 +353,18 @@ std::vector<int32> AvailableMountVendors::Calculate()
     }
 
     return mountVendors;
+}
+
+std::string MountValue::ErrandAt(PlayerbotAI* ai, uint32 entry)
+{
+    AiObjectContext* context = ai->GetAiObjectContext();
+    const auto isIn = [entry](std::vector<int32> const& entries) { return std::find(entries.begin(), entries.end(), (int32)entry) != entries.end(); };
+
+    if (AI_VALUE2(bool, "should travel named", "trainer mount") && isIn(AI_VALUE2(std::vector<int32>, "available trainers", (uint32)TRAINER_TYPE_MOUNTS)))
+        return "rpg train";
+    if (AI_VALUE(bool, "can buy mount") && isIn(AI_VALUE(std::vector<int32>, "available mount vendors")))
+        return "rpg buy";
+    return "";
 }
 
 bool CanTrainMountValue::Calculate()

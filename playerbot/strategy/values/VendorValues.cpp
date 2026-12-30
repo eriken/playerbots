@@ -8,6 +8,7 @@
 #include "SharedValueContext.h"
 #include "Entities/Pet.h"
 #include "playerbot/FlightPoints.h"
+#include "MountValues.h"
 
 using namespace ai;
 
@@ -344,7 +345,8 @@ bool VendorHasUsefulItemValue::Calculate()
             continue;
 #endif
 
-        ItemUsage usage = AI_VALUE2_LAZY(ItemUsage, "item usage", vendorItem->item);
+        // A mount is of use from the moment the bot can ride, which the lazy value would miss.
+        ItemUsage usage = MountValue::GetMountSpell(vendorItem->item) ? AI_VALUE2(ItemUsage, "item usage", vendorItem->item) : AI_VALUE2_LAZY(ItemUsage, "item usage", vendorItem->item);
 
         if (usage == ItemUsage::ITEM_USAGE_EQUIP && !ItemUsageValue::MayBuyFromVendor(bot, proto))
             continue;

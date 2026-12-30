@@ -253,8 +253,9 @@ uint32 MoneyNeededForValue::Calculate()
         const uint8 epicRidingLevel = 60;
         const uint8 basicFlyingRidingLevel = 0;
         const uint8 EpicFlyingRidingLevel = 0;
-        const uint32 basicMountCost = 40 * GOLD;
-        const uint32 epicMountCost = 1000 * GOLD;
+        // What the vendors ask, see singleplayer/sql/world/cheaper_mounts.sql in mangos-classic. The training is in "train cost".
+        const uint32 basicMountCost = 5 * GOLD;
+        const uint32 epicMountCost = 15 * GOLD;
         const uint32 flyingMountCost = 0;
         const uint32 epicFlyingMountCost = 0;
 #endif
