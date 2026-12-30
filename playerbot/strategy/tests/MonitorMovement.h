@@ -154,6 +154,14 @@ namespace ai
         std::string GetName() const override { return "height"; }
     };
 
+    // "alive 25 from <place>": the bot is alive, and further off than that
+    class MonitorMovementAliveFrom : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "alive"; }
+    };
+
     class MonitorMovementSpawnDistance : public TestMonitor
     {
     private:

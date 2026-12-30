@@ -229,7 +229,9 @@ bool SpiritHealerAction::Execute(Event& event)
         return false;
     }
 
-    if (grave && grave.fDist(bot) < sPlayerbotAIConfig.sightDistance)
+    // Beside the healer. From where it was in sight, 75 yards off, they got up at once and went to it sick, at Raven Hill through the
+    // skeletons of the cemetery: 16 deaths in two days (2026-12-30).
+    if (grave && grave.fDist(bot) < 15.0f)
     {
         // A creature that would attack at once can be the end of it, again and again: a ghost has nothing to fear, so it waits for
         // the creature to wander off. Not forever, some never do.

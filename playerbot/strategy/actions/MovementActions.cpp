@@ -15,6 +15,7 @@
 #include "playerbot/TravelMgr.h"
 #include "Entities/Transports.h"
 #include "Maps/TransportMgr.h"
+#include "MotionGenerators/WaypointManager.h"
 #include "Movement/MoveSpline.h"
 #include "MotionGenerators/PathFinder.h"
 #include "playerbot/TransportTrace.h"
@@ -4759,6 +4760,26 @@ void MovementAction::LookAround(bool wholeRound)
                 float x, y, z, radius;
                 creature->GetRespawnCoord(x, y, z, nullptr, &radius);
                 attackers.push_back({ WorldPosition(creature->GetMapId(), x, y, z), unit->GetAttackDistance(bot) + radius });
+            }
+            else if (wholeRound && creature->GetDefaultMovementType() == WAYPOINT_MOTION_TYPE)
+            {
+                // The round of the Galak Messenger leads by the healer of the Great Lift: 16 sick bots died to it in two days (2026-12-30).
+                WaypointPathOrigin origin = PATH_NO_PATH;
+                WaypointPath const* round = sWaypointMgr.GetDefaultPath(creature->GetEntry(), creature->GetGUIDLow(), &origin);
+                WorldPosition last;
+                for (auto const& [id, node] : round ? *round : WaypointPath())
+                {
+                    const WorldPosition point(creature->GetMapId(), node.x, node.y, node.z);
+                    const float length = last ? last.distance(point) : 0.0f;
+                    const uint32 pieces = length < 200.0f ? std::max(1u, uint32(length / 8.0f)) : 1;
+                    for (uint32 i = 1; i <= pieces; ++i)
+                    {
+                        const WorldPosition place = i == pieces ? point : last + (point - last) * (float(i) / pieces);
+                        if (place.distance(WorldPosition(bot)) < 100.0f)
+                            attackers.push_back({ place, unit->GetAttackDistance(bot) });
+                    }
+                    last = point;
+                }
             }
         }
 

@@ -458,6 +458,17 @@ bool MonitorMovementCanNotReachNodes::IsConditionMet(const std::string& monitorS
     return ctx.cannotReachCount > 120;
 }
 
+bool MonitorMovementAliveFrom::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    float range = 0.0f;
+    const size_t from = monitorStr.find(" from ");
+    GuidPosition place;
+    if (from == std::string::npos || sscanf(monitorStr.c_str(), "alive %f", &range) != 1 || !TestRegistry::ParseLocation(monitorStr.substr(from + 6), place))
+        return false;
+
+    return bot->IsInWorld() && bot->IsAlive() && WorldPosition(bot).distance(place) > range;
+}
+
 bool MonitorMovementHeight::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     char sign = 0;

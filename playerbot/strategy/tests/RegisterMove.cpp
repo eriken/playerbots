@@ -686,6 +686,46 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Bots died here waiting for the sickness to pass: to the Galak Messenger, whose round leads by the graveyard of the Great Lift, and
+    // to the skeletons beside the one of Raven Hill (16 deaths each in two days, 2026-12-30).
+    struct SickPlace { std::string name, place, race, then, time; };
+    for (SickPlace const& at : { SickPlace{ "great_lift", "1;-4656;-1765;-41;0", "orc", "spawn mob 10617 dist=85 toward 1;-4697;-1870;-46;0 waypoint=11", "90" }, SickPlace{ "raven_hill", "0;-10606.8;294.05;31.8;0", "human", "wait 1", "540" } })
+        for (std::string const& who : { "level=25 class=warrior", "level=30 class=rogue", "level=33 class=warlock" })
+            RegisterTest("sick_bot_in_peace_at_" + at.name + "_" + who.substr(who.rfind('=') + 1), {
+                "monitor bot dead => fail \"The bot died after <time elapsed>, at <current position>\"",
+                "monitor value uint8 my attacker count > 0 => fail \"The bot was attacked after <time elapsed>, at <current position>\"",
+                "monitor time > " + at.time + " => pass \"The bot waited in peace, at <current position>\"",
+                "require bot is " + who + " race=" + at.race,
+                "nc -bg,-travel,-rpg,-wander,-grind",
+                "teleport " + at.place,
+                "sickness",
+                "gm off",
+                "wait 3",
+                at.then,
+                "observe"
+            });
+
+    // Ghosts got up as soon as the healer was in sight, 75 yards off, and went to it sick, through the creatures in between.
+    struct GhostPlace { std::string name, body, ghost, healer, who; };
+    for (GhostPlace const& at : {
+        GhostPlace{ "raven_hill_east", "0;-10495;290;31;0", "0;-10540;285;30;0", "0;-10606.8;294.05;31.8;0", "level=25 class=warrior race=human" },
+        GhostPlace{ "raven_hill_north_east", "0;-10495;400;31;0", "0;-10555;345;30;0", "0;-10606.8;294.05;31.8;0", "level=28 class=rogue race=human" },
+        GhostPlace{ "great_lift", "1;-4814;-1904;-45;0", "1;-4690;-1840;-54;0", "1;-4656;-1765;-41;0", "level=30 class=warrior race=orc" } })
+        RegisterTest("dead_gets_up_beside_healer_" + at.name, {
+            "monitor alive 25 from " + at.healer + " => fail \"The bot got up far from the healer, at <current position>\"",
+            "monitor value uint8 my attacker count > 0 => fail \"The bot was attacked after <time elapsed>, at <current position>\"",
+            "monitor value uint32 death count > 1 => fail \"The bot died again after <time elapsed>, at <current position>\"",
+            "monitor dead for > 400 => fail \"The bot is still dead, at <current position>\"",
+            "monitor time > 90 => pass \"The bot got up and waits in peace, at <current position>\"",
+            "require bot is " + at.who,
+            "nc -bg,-travel,-rpg,-wander,-grind",
+            "teleport " + at.body,
+            "ghost " + at.ghost + " again",
+            "wait 2",
+            "gm off",
+            "observe"
+        });
+
     // The same once the sickness is over
     for (std::string const& who : { "class=warrior race=orc", "class=shaman race=troll", "class=priest race=undead", "class=hunter race=tauren" })
         RegisterTest("well_bot_stays_out_of_mine_below_" + who.substr(6, who.find(' ') - 6), {

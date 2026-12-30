@@ -991,6 +991,10 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
         return TestResult::IMPOSSIBLE;
     }
 
+    // "waypoint=8": it goes on with its round from there, not from the beginning
+    if (size_t waypointPos = params.find("waypoint="); waypointPos != std::string::npos)
+        spawned->GetMotionMaster()->SetNextWaypoint(uint32(atoi(params.c_str() + waypointPos + 9)));
+
     ctx.focusMobEntry = entryId;
     ctx.focusMobGuid = spawned->GetObjectGuid();
     ctx.spawnedMobs.push_back(spawned->GetObjectGuid());
