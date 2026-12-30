@@ -23,6 +23,10 @@ namespace ai
 
         static bool IsRiding(PlayerbotAI* ai);
         static bool RideUpdate(PlayerbotAI* ai);
+        static bool WalkAboard(PlayerbotAI* ai, GenericTransport* transport);
+        static bool WalkAshore(PlayerbotAI* ai, GenericTransport* transport, const WorldPosition& dock);
+        // True while the bot is still on its way on or off
+        static bool UpdateStep(PlayerbotAI* ai, GenericTransport* transport);
         static void RideEnter(PlayerbotAI* ai, GenericTransport* transport, const WorldPosition& boardStop, const WorldPosition& exitDock);
         static void RideLeave(PlayerbotAI* ai, const char* reason);
 

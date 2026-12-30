@@ -191,6 +191,16 @@ bool MonitorMovementRodeTransport::IsConditionMet(const std::string& monitorStr,
     return CompareNumber(rodeSeconds, op, wanted);
 }
 
+bool MonitorMovementPutAcross::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    PlayerbotAI* ai = bot->GetPlayerbotAI();
+    if (!ai)
+        return false;
+
+    AiObjectContext* context = ai->GetAiObjectContext();
+    return AI_VALUE(LastMovement&, "last movement").putAcross > 0;
+}
+
 bool MonitorMovementLeftTransport::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     return ctx.transportLeftAway;

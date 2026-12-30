@@ -14,6 +14,9 @@
 #include "MotionGenerators/TargetedMovementGenerator.h"
 #include "playerbot/TravelMgr.h"
 #include "Entities/Transports.h"
+#include "Maps/TransportMgr.h"
+#include "Movement/MoveSpline.h"
+#include "MotionGenerators/PathFinder.h"
 #include "playerbot/TransportTrace.h"
 #include "playerbot/FlightPoints.h"
 #include "AI/ScriptDevAI/include/sc_grid_searchers.h"
@@ -114,7 +117,7 @@ namespace
         return transport && !(scheduled && scheduled->GetPeriod());
     }
 
-    bool ElevatorWaitSpot(GenericTransport* transport, const WorldPosition& stop, const WorldPosition& from, WorldPosition& spot)
+    bool ElevatorWaitSpot(GenericTransport* transport, const WorldPosition& stop, const WorldPosition& from, WorldPosition& spot, float edge = 4.0f)
     {
         if (!transport || !stop || !transport->GetMap() || transport->GetMapId() != stop.getMapId())
             return false;
@@ -147,7 +150,7 @@ namespace
         dx /= length;
         dy /= length;
 
-        for (float range = 4.0f; range <= 14.0f; range += 1.0f)
+        for (float range = edge; range <= 14.0f; range += 1.0f)
         {
             const float x = centre.getX() + dx * range;
             const float y = centre.getY() + dy * range;
@@ -161,6 +164,157 @@ namespace
         }
 
         return false;
+    }
+
+    // The floor of the Undercity's lifts is eight yards wide to each side
+    float ElevatorEdge(GenericTransport* transport)
+    {
+        GameObjectInfo const* info = transport->GetGOInfo();
+        return info && info->displayId == 455 ? 8.0f : 5.0f;
+    }
+
+    // Where one gets on and off at a stop: the place stored beside it, or else (byFoot) the nearest place one walks to from it
+    WorldPosition LandingAt(const WorldPosition& stop, uint32 entry, float range, bool byFoot)
+    {
+        std::shared_lock<std::shared_timed_mutex> lock(sTravelNodeMap.m_nMapMtx, std::try_to_lock);
+        if (!stop || !lock.owns_lock())
+            return WorldPosition();
+
+        WorldPosition landing;
+        float nearest = 0.0f;
+        for (TravelNode* node : sTravelNodeMap.getNodes(stop, range))
+        {
+            // The ride's own stop, and from there the way off that is not the ride again
+            auto& links = *node->getLinks();
+            const bool ofThisRide = std::any_of(links.begin(), links.end(), [&](auto const& link)
+                { return link.second->getPathType() == TravelNodePathType::transport && link.second->getPathObject() == entry; });
+            if (!ofThisRide)
+                continue;
+
+            for (auto const& [other, path] : links)
+            {
+                const bool stored = path->getPathType() == TravelNodePathType::transport && !path->getPathObject();
+                if (!stored && (!byFoot || path->getPathType() != TravelNodePathType::walk))
+                    continue;
+
+                const float distance = other->getPosition()->distance(stop);
+                if (other->getPosition()->getMapId() == stop.getMapId() && distance < 60.0f && (!landing || distance < nearest))
+                {
+                    landing = *other->getPosition();
+                    nearest = distance;
+                }
+            }
+        }
+        return landing;
+    }
+
+    // Whether a lift or tram stands at this stop and stays there long enough. They stand for five seconds or so.
+    bool StandsAt(GenericTransport* transport, const WorldPosition& stop, uint32 forMs)
+    {
+        if (!NearStop(TransportPosition(transport), stop, 3.0f))
+            return false;
+
+        TransportAnimation const* animation = sTransportMgr.GetTransportAnimInfo(transport->GetEntry());
+        if (!animation || !animation->TotalTime)
+            return true;
+
+        auto placeAt = [animation](uint32 time, G3D::Vector3& place)
+        {
+            time %= animation->TotalTime;
+            TransportAnimationEntry const* next = animation->GetNextAnimNode(time);
+            TransportAnimationEntry const* prev = animation->GetPrevAnimNode(time);
+            if (!next || !prev)
+                return false;
+
+            const G3D::Vector3 from(prev->X, prev->Y, prev->Z), to(next->X, next->Y, next->Z);
+            const float span = float(next->TimeSeg - prev->TimeSeg);
+            place = span > 0.0f ? from.lerp(to, float(time - prev->TimeSeg) / span) : from;
+            return true;
+        };
+
+        const uint32 progress = transport->GetPathProgress();
+        G3D::Vector3 here, there;
+        if (!placeAt(progress ? progress : 1, here))
+            return false;
+
+        for (uint32 ms = 250; ms <= forMs; ms += 250)
+            if (placeAt(progress + ms, there) && (there - here).length() > 0.3f)
+                return false;
+
+        return true;
+    }
+
+    WorldPosition OnDeck(GenericTransport* transport, WorldPosition position)
+    {
+        position.CalculatePassengerOffset(transport);
+        return position;
+    }
+
+    // Over the deck from one place on it to where it is nearest to another, in the transport's own coordinates. Ships and zeppelins
+    // have a walking map of their deck; the floor of a lift is free, straight on.
+    std::vector<G3D::Vector3> DeckPath(Player* bot, GenericTransport* transport, const WorldPosition& from, const WorldPosition& to)
+    {
+        std::vector<G3D::Vector3> way = { from.getVector3() };
+        if (IsElevator(transport))
+            return way;
+
+        PathFinder finder(bot);
+        finder.calculate(from.getVector3(), to.getVector3(), false);
+
+        const PathType type = finder.getPathType();
+        if (!(type & (PATHFIND_NOPATH | PATHFIND_NOT_USING_PATH | PATHFIND_SHORTCUT)) && finder.getPath().size() > 1)
+            way.assign(finder.getPath().begin(), finder.getPath().end());
+
+        return way;
+    }
+
+    // A place on the deck, in the transport's own coordinates, and the way to it from where the bot is. Beside a zeppelin the platform
+    // of the tower is as high as the deck and passed for it: bots stood there and then flew along beside the ship (2026-12-29).
+    WorldPosition PickDeckSpot(Player* bot, GenericTransport* transport, uint32 radius, std::vector<G3D::Vector3>& way)
+    {
+        const WorldPosition here = OnDeck(transport, WorldPosition(bot));
+        const bool lift = IsElevator(transport);
+        WorldPosition best;
+        float bestGap = 0.0f;
+
+        for (int i = 0; i < 12; ++i)
+        {
+            const WorldPosition spot = WorldPosition(bot).RandomPointOnTrans(transport, radius);
+            if (!spot)
+                break;
+
+            const WorldPosition local = OnDeck(transport, spot);
+            std::vector<G3D::Vector3> back = DeckPath(bot, transport, local, here);
+            if (!lift && (back.size() < 2 || (back.front() - local.getVector3()).length() > 1.5f))
+                continue;
+
+            const float gap = (back.back() - here.getVector3()).length();
+            if (best && gap >= bestGap)
+                continue;
+
+            best = local;
+            bestGap = gap;
+            way.assign(back.rbegin(), back.rend());
+            way.insert(way.begin(), here.getVector3());
+
+            if (lift || gap < 2.0f)
+                break;
+        }
+
+        return best;
+    }
+
+    void WalkOnDeck(Player* bot, std::vector<G3D::Vector3>& way, ForcedMovement pace)
+    {
+        if (!bot->IsStandState())
+            bot->SetStandState(UNIT_STAND_STATE_STAND);
+
+        bot->GetMotionMaster()->Clear();
+#ifndef MANGOSBOT_TWO
+        bot->GetMotionMaster()->MovePath(way, pace, false, false);
+#else
+        bot->GetMotionMaster()->MovePath(way, pace, false);
+#endif
     }
 
     uint32 PathRideEntry(TravelPath& path)
@@ -613,7 +767,7 @@ bool MovementAction::MoveOnTransport(PlayerbotAI* ai, GenericTransport* transpor
 
     std::vector<WorldPosition> path;
 
-    WorldPosition transPos = botPos.RandomPointOnTrans(transport, radius, doTeleport ? nullptr : bot, path);
+    WorldPosition transPos = botPos.RandomPointOnTrans(transport, radius, doTeleport || TransportMode(ai) == 0 ? nullptr : bot, path);
 
     if (!transPos)
     {
@@ -626,8 +780,20 @@ bool MovementAction::MoveOnTransport(PlayerbotAI* ai, GenericTransport* transpor
     TransportTrace::instance().Event(bot, transport, "board", onDeck ? "pick_deck_spot" : (doTeleport ? "board_tp" : "board_walk"),
         onDeck ? "shuffle_on_deck" : (doTeleport ? "teleport_on_deck" : "walk_on_deck") + diag, dockPosition, exitPosition);
 
+    if (!doTeleport && TransportMode(ai) == 0)
+    {
+        if (!onDeck)
+        {
+            RideEnter(ai, transport, dockPosition, exitPosition);
+            AI_VALUE(LastMovement&, "last movement").ride.stepMs = WorldTimer::getMSTime();
+        }
+        return onDeck || WalkAboard(ai, transport);
+    }
+
     if (doTeleport)
     {
+        AI_VALUE(LastMovement&, "last movement").putAcross++;
+
         // Finalize the land spline before the core switches to transport coordinates.
         // Only when boarding: this is also reached every few ticks while already aboard.
         if (!bot->GetTransport())
@@ -727,6 +893,7 @@ bool MovementAction::MoveOffTransport(PlayerbotAI* ai, WorldPosition exitPos, bo
 
     if (doTeleport)
     {
+        AI_VALUE(LastMovement&, "last movement").putAcross++;
         PlayerbotAI::TeleportSafe(bot, exitPos.getMapId(), exitPos.getX(), exitPos.getY(), exitPos.getZ(), exitPos.getO(), 0);
         TransportTrace::instance().Event(bot, transport, "exit", "exit_tp", "teleported_to_exit_dock", dockPosition, exitPos);
         TransportTrace::instance().RideEnded(bot);
@@ -771,21 +938,13 @@ bool MovementAction::WanderOnDeck(PlayerbotAI* ai, GenericTransport* transport)
 
     Player* bot = ai->GetBot();
     WorldPosition botPos(bot);
-    std::vector<WorldPosition> path;
 
-    WorldPosition target = botPos.RandomPointOnTrans(transport, 15.0f, bot, path);
-
-    if (!target || path.empty())
+    // The way was compared with the goal in the world's coordinates and never fitted: nobody strolled.
+    std::vector<G3D::Vector3> way;
+    if (IsElevator(transport) || !PickDeckSpot(bot, transport, 15, way))
         return false;
 
-    bot->GetMotionMaster()->Clear();
-
-    std::vector<G3D::Vector3> pointPath = target.toPointsArray(path);
-#ifndef MANGOSBOT_TWO
-    bot->GetMotionMaster()->MovePath(pointPath, FORCED_MOVEMENT_WALK, false, false);
-#else
-    bot->GetMotionMaster()->MovePath(pointPath, FORCED_MOVEMENT_WALK, false);
-#endif
+    WalkOnDeck(bot, way, FORCED_MOVEMENT_WALK);
 
     TransportTrace::instance().Event(bot, transport, "ride", "wander", "walking_on_deck");
 
@@ -943,7 +1102,7 @@ void MovementAction::RideEnter(PlayerbotAI* ai, GenericTransport* transport, con
     if (ride.boardStop && ride.exitStop && ride.boardStop.getMapId() == ride.exitStop.getMapId() && ride.boardStop.sqDistance(ride.exitStop) < 25.0f)
         TransportTrace::instance().Event(bot, transport, "ride", "ride_enter_same_stop", "board_equals_exit", ride.boardStop, ride.exitDock);
 
-    TransportTrace::instance().Event(bot, transport, "ride", "ride_enter", "mode1_board exit_stop=" + (ride.exitStop ? ride.exitStop.print() : std::string("none")), ride.boardStop, ride.exitDock);
+    TransportTrace::instance().Event(bot, transport, "ride", "ride_enter", std::string(TransportMode(ai) ? "put_aboard" : "on_foot") + " exit_stop=" + (ride.exitStop ? ride.exitStop.print() : std::string("none")), ride.boardStop, ride.exitDock);
 }
 
 void MovementAction::RideLeave(PlayerbotAI* ai, const char* reason)
@@ -977,36 +1136,130 @@ namespace
         if (!lift && !MovementAction::TransportAtStop(transport, stop))
             return WorldPosition();
 
-        std::shared_lock<std::shared_timed_mutex> lock(sTravelNodeMap.m_nMapMtx, std::try_to_lock);
-        if (!lock.owns_lock())
-            return WorldPosition();
-
-        WorldPosition landing;
-        float nearest = 0.0f;
-        for (TravelNode* node : sTravelNodeMap.getNodes(stop, lift ? 3.0f : 40.0f))
-        {
-            // The ride's own stop, and from there the way off that is not the ride again
-            auto& links = *node->getLinks();
-            const bool ofThisRide = std::any_of(links.begin(), links.end(), [&](auto const& link)
-                { return link.second->getPathType() == TravelNodePathType::transport && link.second->getPathObject() == transport->GetEntry(); });
-            if (!ofThisRide)
-                continue;
-
-            for (auto const& [other, path] : links)
-            {
-                if (path->getPathType() != TravelNodePathType::walk && (path->getPathType() != TravelNodePathType::transport || path->getPathObject()))
-                    continue;
-
-                const float distance = other->getPosition()->distance(stop);
-                if (other->getPosition()->getMapId() == stop.getMapId() && distance < 60.0f && (!landing || distance < nearest))
-                {
-                    landing = *other->getPosition();
-                    nearest = distance;
-                }
-            }
-        }
-        return landing;
+        return LandingAt(stop, transport->GetEntry(), lift ? 3.0f : 40.0f, true);
     }
+}
+
+bool MovementAction::WalkAboard(PlayerbotAI* ai, GenericTransport* transport)
+{
+    Player* bot = ai->GetBot();
+    AiObjectContext* context = ai->GetAiObjectContext();
+    TransportRide& ride = AI_VALUE(LastMovement&, "last movement").ride;
+
+    // One of the crew from the first step, so that a ship that leaves early takes the bot along
+    if (bot->GetTransport() != transport)
+    {
+        ai->StopMoving();
+        transport->AddPassenger(bot, true);
+        bot->SendHeartBeat();
+    }
+
+    std::vector<G3D::Vector3> way;
+    const WorldPosition spot = PickDeckSpot(bot, transport, IsElevator(transport) ? 3 : 15, way);
+    if (!spot)
+    {
+        // Not aboard at all, or the bot would travel beside the ship
+        transport->RemovePassenger(bot);
+        bot->SendHeartBeat();
+        RideLeave(ai, "no_deck_spot");
+        TransportTrace::instance().Event(bot, transport, "board", "board_walk", "no_deck_spot");
+        return false;
+    }
+
+    const float gap = (way[1] - way[0]).length();
+    ride.stepTarget = spot;
+    ride.step = TransportRide::Step::ABOARD;
+    WalkOnDeck(bot, way, FORCED_MOVEMENT_RUN);
+    TransportTrace::instance().Event(bot, transport, "board", "board_walk", "gap=" + std::to_string(gap) + " points=" + std::to_string(way.size()));
+    return true;
+}
+
+bool MovementAction::WalkAshore(PlayerbotAI* ai, GenericTransport* transport, const WorldPosition& dock)
+{
+    Player* bot = ai->GetBot();
+    AiObjectContext* context = ai->GetAiObjectContext();
+    TransportRide& ride = AI_VALUE(LastMovement&, "last movement").ride;
+
+    const WorldPosition shore = OnDeck(transport, dock);
+    std::vector<G3D::Vector3> way = DeckPath(bot, transport, OnDeck(transport, WorldPosition(bot)), shore);
+    const float gap = (way.back() - shore.getVector3()).length();
+    way.push_back(shore.getVector3());
+
+    ride.step = TransportRide::Step::ASHORE;
+    ride.stepTarget = dock;
+    if (!ride.stepMs)
+        ride.stepMs = WorldTimer::getMSTime();
+
+    WalkOnDeck(bot, way, FORCED_MOVEMENT_RUN);
+    TransportTrace::instance().Event(bot, transport, "exit", "exit_walk", "gap=" + std::to_string(gap) + " points=" + std::to_string(way.size()), WorldPosition(), dock);
+    return true;
+}
+
+bool MovementAction::UpdateStep(PlayerbotAI* ai, GenericTransport* transport)
+{
+    Player* bot = ai->GetBot();
+    AiObjectContext* context = ai->GetAiObjectContext();
+    LastMovement& lastMove = AI_VALUE(LastMovement&, "last movement");
+    TransportRide& ride = lastMove.ride;
+    if (ride.step == TransportRide::Step::NONE)
+        return false;
+
+    const bool late = WorldTimer::getMSTimeDiff(ride.stepMs, WorldTimer::getMSTime()) > 15000;
+
+    if (ride.step == TransportRide::Step::ABOARD)
+    {
+        if (OnDeck(transport, WorldPosition(bot)).distance(ride.stepTarget) > 2.0f)
+        {
+            if (!late)
+            {
+                if (bot->movespline->Finalized())
+                    WalkAboard(ai, transport);
+                return true;
+            }
+
+            WorldPosition spot = ride.stepTarget;
+            spot.CalculatePassengerPosition(transport);
+            TransportTrace::instance().Event(bot, transport, "board", "board_tp", "walk_took_too_long");
+            bot->GetMotionMaster()->Clear();
+            ai->StopMoving();
+            transport->RemovePassenger(bot);
+            bot->GetMap()->PlayerRelocation(bot, spot.getX(), spot.getY(), spot.getZ(), bot->GetOrientation());
+            transport->AddPassenger(bot, true);
+            bot->SendHeartBeat();
+            lastMove.putAcross++;
+        }
+
+        TransportTrace::instance().Event(bot, transport, "board", "board_walk", "aboard");
+        ride.step = TransportRide::Step::NONE;
+        ride.stepTarget = WorldPosition();
+        ride.stepMs = 0;
+        return false;
+    }
+
+    const WorldPosition dock = ride.stepTarget;
+    WorldPosition stop;
+    const bool here = IsElevator(transport) ? std::abs(bot->GetPositionZ() - dock.getZ()) < 6.0f : TransportAtStop(transport, stop);
+
+    if (WorldPosition(bot).distance(dock) < 2.0f)
+    {
+        ai->StopMoving();
+        transport->RemovePassenger(bot);
+        bot->SendHeartBeat();
+        if (IsElevator(transport))
+            lastMove.lastPath.clear();
+        TransportTrace::instance().Event(bot, transport, "exit", "exit_walk", "ashore", WorldPosition(), dock);
+        TransportTrace::instance().RideEnded(bot);
+        RideLeave(ai, "ashore");
+    }
+    else if (!here || late)
+    {
+        MoveOffTransport(ai, dock, true);
+        RideLeave(ai, late ? "walk_took_too_long" : "left_before_ashore");
+    }
+    else if (bot->movespline->Finalized())
+        WalkAshore(ai, transport, dock);
+
+    return true;
 }
 
 bool MovementAction::RideUpdate(PlayerbotAI* ai)
@@ -1030,7 +1283,7 @@ bool MovementAction::RideUpdate(PlayerbotAI* ai)
         // Logged in aboard: the server saves where a bot stands, but not where it was going. Two of them went up and down in the
         // Undercity after a restart (2026-12-29). Whoever follows a master stays with them.
         Player* master = ai->GetMaster();
-        if (!transport || TransportMode(ai) != 1 || !bot->IsAlive() || bot->IsBeingTeleported() || ai->HasRealPlayerMaster()
+        if (!transport || TransportMode(ai) > 1 || !bot->IsAlive() || bot->IsBeingTeleported() || ai->HasRealPlayerMaster()
             || (master && master != bot && master->GetTransport() == transport))
             return false;
 
@@ -1070,10 +1323,28 @@ bool MovementAction::RideUpdate(PlayerbotAI* ai)
 
     TransportTrace::instance().Sample(bot, transport, ride.boardStop, ride.exitDock);
 
+    const bool onFoot = TransportMode(ai) == 0;
+    if (UpdateStep(ai, transport))
+        return false;
+
+    // A lift must stand still for as long as the bot needs to get off
+    auto canWalkTo = [&](const WorldPosition& dock, const WorldPosition& stop)
+    {
+        const uint32 needed = 500 + uint32(WorldPosition(bot).distance(dock) / std::max(1.0f, bot->GetSpeed(MOVE_RUN)) * 1000.0f);
+        return !IsElevator(transport) || StandsAt(transport, stop, needed);
+    };
+
     if (ride.stray && WorldTimer::getMSTimeDiff(ride.startMs, now) <= ride.budgetMs)
     {
         if (const WorldPosition landing = LandingHere(transport))
         {
+            if (onFoot)
+            {
+                if (canWalkTo(landing, TransportPosition(transport)))
+                    WalkAshore(ai, transport, landing);
+                return false;
+            }
+
             MoveOffTransport(ai, landing, true, TransportPosition(transport));
             RideLeave(ai, "stray_landed");
         }
@@ -1129,6 +1400,27 @@ bool MovementAction::RideUpdate(PlayerbotAI* ai)
     if (atKeyframeStop || atExitStop || atBoardStop)
     {
         const WorldPosition stop = atKeyframeStop ? keyframeStop : (atExitStop ? ride.exitStop : ride.boardStop);
+
+        if (onFoot)
+        {
+            const bool exit = atExitStop || (atKeyframeStop && NearStop(keyframeStop, ride.exitStop, 40.0f))
+                || (!ride.exitStop && atKeyframeStop && !NearStop(keyframeStop, ride.boardStop, 25.0f));
+            if ((!exit && routeUsesRide) || (!atKeyframeStop && !IsElevator(transport)))
+                return false;
+
+            // The landing beside the stop. The route may know only a place further on, up the stairs from the Undercity's lifts.
+            WorldPosition dock = LandingAt(stop, ride.entry, IsElevator(transport) ? 3.0f : 40.0f, false);
+            if (!dock && exit)
+                dock = ride.exitDock;
+            if (!dock)
+                dock = LandingHere(transport);
+            if (dock && canWalkTo(dock, stop))
+            {
+                TransportTrace::instance().Event(bot, transport, "ride", "ride_exit", routeUsesRide ? "exit_stop" : "route_changed", ride.boardStop, dock);
+                WalkAshore(ai, transport, dock);
+            }
+            return false;
+        }
 
         if (!routeUsesRide)
         {
@@ -1290,6 +1582,11 @@ bool MovementAction::UseTransport(PlayerbotAI* ai, uint32 entry, WorldPosition d
         if (uint32 period = scheduled->GetPeriod())
             waitBudgetMs = period + 60000;
 
+    // Still at the other continent
+    if (!transport)
+        if (TransportTemplate const* tmpl = sTransportMgr.GetTransportTemplate(entry))
+            waitBudgetMs = tmpl->pathTime + 60000;
+
     const uint32 now = WorldTimer::getMSTime();
 
     WorldPosition waitSpot = dockPosition;
@@ -1299,10 +1596,34 @@ bool MovementAction::UseTransport(PlayerbotAI* ai, uint32 entry, WorldPosition d
         && lastMove.boardSpot.getMapId() == bot->GetMapId()
         && lastMove.boardSpotStop.distance(boardStop) < 5.0f;
 
+    const bool onFoot = strictGate && TransportMode(ai) == 0;
+
     if (pinnedSpot)
     {
         waitSpot = lastMove.boardSpot;
         elevatorSpot = true;
+    }
+    else if (onFoot && !wrongStop)
+    {
+        // On the dock. The stop itself is where the ship's middle comes to lie, in the air or over the water.
+        WorldPosition landing = LandingAt(boardStop, entry, 3.0f, false);
+        if (!landing && transport && IsElevator(transport))
+        {
+            const float edge = ElevatorEdge(transport);
+            const WorldPosition from = botPos.sqDistance2d(boardStop) > edge * edge ? botPos : LandingAt(boardStop, entry, 3.0f, true);
+            WorldPosition beside;
+            if (from && ElevatorWaitSpot(transport, boardStop, from, beside, edge))
+                landing = beside;
+        }
+
+        if (landing)
+        {
+            waitSpot = landing;
+            elevatorSpot = true;
+            lastMove.boardSpot = waitSpot;
+            lastMove.boardSpotStop = boardStop;
+            lastMove.boardEntry = entry;
+        }
     }
     else if (strictGate && transport && !wrongStop && IsElevator(transport)
         && ElevatorWaitSpot(transport, boardStop, botPos, waitSpot))
@@ -1318,9 +1639,13 @@ bool MovementAction::UseTransport(PlayerbotAI* ai, uint32 entry, WorldPosition d
     }
 
     const float waitSpotDist = sqrt(botPos.sqDistance2d(waitSpot));
-    const bool atBoardSpot = elevatorSpot ? waitSpotDist <= 3.0f : atDock;
+    const bool atBoardSpot = elevatorSpot ? waitSpotDist <= 3.0f && (!onFoot || std::abs(botPos.getZ() - waitSpot.getZ()) < 5.0f) : atDock;
 
-    const bool canBoard = transport && (strictGate ? (!wrongStop && atBoardSpot && TransportDockedAt(transport, boardStop))
+    // On foot onto a lift only while it stands still for long enough
+    const bool leavesSoon = onFoot && transport && IsElevator(transport)
+        && !StandsAt(transport, boardStop, 500 + uint32(botPos.distance(boardStop) / std::max(1.0f, bot->GetSpeed(MOVE_RUN)) * 1000.0f));
+
+    const bool canBoard = transport && !leavesSoon && (strictGate ? (!wrongStop && atBoardSpot && TransportDockedAt(transport, boardStop))
                                                    : dockDistanceSq(transport) < INTERACTION_DISTANCE * INTERACTION_DISTANCE);
 
     if (canBoard)
@@ -1331,6 +1656,7 @@ bool MovementAction::UseTransport(PlayerbotAI* ai, uint32 entry, WorldPosition d
         lastMove.boardDeadlineMs = 0;
         lastMove.boardSpot = WorldPosition();
         lastMove.boardSpotStop = WorldPosition();
+        lastMove.toDockMs = 0;
 
         MoveOnTransport(ai, transport, doTeleport, boardStop, exitPosition, caller);
 
@@ -1373,6 +1699,8 @@ bool MovementAction::UseTransport(PlayerbotAI* ai, uint32 entry, WorldPosition d
         lastMove.boardSpot = WorldPosition();
         lastMove.boardSpotStop = WorldPosition();
 
+        lastMove.putAcross++;
+
         if (sawRide)
             lastMove.lastPath.cutTo(lastRideNode, true);
 
@@ -1384,14 +1712,40 @@ bool MovementAction::UseTransport(PlayerbotAI* ai, uint32 entry, WorldPosition d
         return false;
     }
 
-    if (strictGate && transport && !wrongStop && !atBoardSpot)
+    if (atBoardSpot)
+        lastMove.toDockMs = 0;
+
+    if (strictGate && (transport || (onFoot && elevatorSpot)) && !wrongStop && !atBoardSpot)
     {
         *approaching = true;
 
         TransportTrace::instance().Event(bot, transport, "wait", "wait_for_dock", (elevatorSpot ? "walking_to_board_landing" : "walking_to_board") + diag, waitSpot, exitPosition);
 
-        if (waitSpotDist > 3.0f)
+        // One of over a minute ago belongs to a trip the bot broke off
+        if (!lastMove.toDockMs || WorldTimer::getMSTimeDiff(lastMove.toDockMs, now) > 60000)
+            lastMove.toDockMs = now ? now : 1;
+
+        if (onFoot && WorldTimer::getMSTimeDiff(lastMove.toDockMs, now) < 30000)
+        {
+            if (!bot->movespline->Finalized())
+                return false;
+
+            const std::vector<WorldPosition> way = waitSpot.getPathStepFrom(botPos, bot);
+            if (way.size() > 1 && way.back().distance(waitSpot) < 3.0f)
+            {
+                bot->GetMotionMaster()->Clear();
+                std::vector<G3D::Vector3> points = waitSpot.toPointsArray(way);
+                WalkOnDeck(bot, points, FORCED_MOVEMENT_RUN);
+                return false;
+            }
+        }
+
+        if (!atBoardSpot)
+        {
+            lastMove.putAcross++;
+            lastMove.toDockMs = 0;
             PlayerbotAI::TeleportSafe(bot, waitSpot);
+        }
 
         return false;
     }

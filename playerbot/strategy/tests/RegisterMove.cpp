@@ -4787,15 +4787,19 @@ void TestRegistry::RegisterMoveTests()
 
     // Down from Thunder Bluff by the lift on its eastern side (Mesa Elevator 47297, top stop -1037;-49;140). Minme, a world
     // bot, walked to the lift again and again on 2026-12-21, stood in the air where the car stops, gave up and walked off.
+    const std::string putAcross = "monitor put across => fail \"The bot was put aboard or ashore after <time elapsed>, at <current position>\"";
     RegisterTest("movement_thunder_bluff_down_by_lift", {
         needAlive,
+        putAcross,
+        "set transport mode 0",
         "monitor distance to 1;-1587.8;-481.5;-38;0 < 50 => pass \"The bot got down to Mulgore after <time elapsed>\"",
         "monitor time > 420 => fail \"The bot did not get down from Thunder Bluff, it is at <current position>\"",
         "require bot is level=12 class=hunter race=tauren",
         "nc -rpg,-grind,-wander",
         "teleport 1;-1070;-20;141;0",
         "set destination 1;-1587.8;-481.5;-38;0",
-        "observe"
+        "observe",
+        "cleanup set transport mode default"
     });
 
     // Aboard without a plan, as after a restart of the server: off at the next stop. Bots went up and down (2026-12-29).
@@ -4822,13 +4826,16 @@ void TestRegistry::RegisterMoveTests()
         for (bool down : { true, false })
             RegisterTest("movement_undercity_" + lift[0] + "_lift_" + (down ? "down" : "up"), {
                 needAlive,
+                putAcross,
+                "set transport mode 0",
                 "monitor distance to " + std::string(down ? "0;1635.0;223.0;-43.0;0" : "0;1642.0;239.0;62.6;0") + " < 10 => pass \"The bot got there after <time elapsed>\"",
                 "monitor time > 120 => fail \"The bot did not take the lift, it is at <current position>\"",
                 "require bot is level=16 class=warrior race=undead",
                 "nc -rpg,-grind,-wander",
                 "teleport " + (down ? lift[1] : lift[2]),
                 "set destination " + std::string(down ? "0;1635.0;223.0;-43.0;0" : "0;1642.0;239.0;62.6;0"),
-                "observe"
+                "observe",
+                "cleanup set transport mode default"
             });
 
     // Down the ramp to the rogue trainers under Darnassus' Cenarion Enclave, and back up. The navigation mesh was cut on the

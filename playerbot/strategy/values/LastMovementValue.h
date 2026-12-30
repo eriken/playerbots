@@ -24,6 +24,10 @@ namespace ai
         WorldPosition exitDock;
         uint32 nextWanderMs = 0;
         uint32 routeLostMs = 0;
+        // Walking on or off (TransportTeleportType 0): where to, and since when
+        enum class Step { NONE, ABOARD, ASHORE } step = Step::NONE;
+        WorldPosition stepTarget;   // aboard: on the deck, in the transport's own coordinates; ashore: on the dock
+        uint32 stepMs = 0;
         bool stray = false; // Aboard without knowing where to: off at the first stop with a landing
 
         bool active() const { return state == TransportRideState::RIDE; }
@@ -43,6 +47,9 @@ namespace ai
             nextWanderMs = 0;
             routeLostMs = 0;
             stray = false;
+            step = Step::NONE;
+            stepTarget = WorldPosition();
+            stepMs = 0;
         }
     };
 
@@ -119,6 +126,8 @@ namespace ai
         WorldPosition boardSpotStop;
         TransportRide ride;
         uint32 rideTotalMs;
+        uint32 toDockMs = 0; // Since when the bot walks to the dock
+        uint32 putAcross = 0; // How often the bot was put on or off a transport, or beside it, instead of walking
         uint32 lastRideEntry;
         time_t lastFlee;
         WorldPosition lastFleeTo;

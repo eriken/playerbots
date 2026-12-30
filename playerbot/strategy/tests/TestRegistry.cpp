@@ -719,6 +719,11 @@ void TestRegistry::GenerateTransportTestsImpl(int maxTests)
 
             RegisterTest(testName + "_m1", m1Script);
 
+            // The same, but walking on and off
+            std::replace(m1Script.begin(), m1Script.end(), std::string("set transport mode 1"), std::string("set transport mode 0"));
+            m1Script.insert(m1Script.begin(), "monitor put across => fail \"The bot was put aboard or ashore after <time elapsed>, at <current position>\"");
+            RegisterTest(testName + "_on_foot", m1Script);
+
             if (skippedLog < 300)
             {
                 skippedLog++;

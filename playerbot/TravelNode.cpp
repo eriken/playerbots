@@ -1221,7 +1221,7 @@ bool TravelPath::UpcommingSpecialMovement(WorldPosition startPos, float maxDist,
     // Where no landing is known, as at the bottom of the Undercity's lifts, the way on foot ends at the stop itself. There it is time
     // to board: the last step on foot stayed the nearest point of the path, and bots stood below the lift for good.
     if (TransportMode(ai) < 2 && !onTransport && startP != nextP && startP->isWalkable() && nextP->type == PathNodeType::NODE_TRANSPORT
-        && nextP->entry && startPos.getMapId() == nextP->point.getMapId() && startPos.distance(nextP->point) < INTERACTION_DISTANCE)
+        && nextP->entry && startPos.getMapId() == nextP->point.getMapId() && startPos.distance(nextP->point) < (TransportMode(ai) ? INTERACTION_DISTANCE : 14.0f))
     {
         prevP = startP;
         startP = nextP;

@@ -39,6 +39,15 @@ namespace ai
         std::string GetName() const override { return "rode transport"; }
     };
 
+    // "monitor put across": the bot was put on or off a transport instead of walking
+    class MonitorMovementPutAcross : public TestMonitor
+    {
+    public:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+    protected:
+        std::string GetName() const override { return "put across"; }
+    };
+
     class MonitorMovementLeftTransport : public TestMonitor
     {
     private:
