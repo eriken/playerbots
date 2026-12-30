@@ -4746,6 +4746,11 @@ void MovementAction::LookAround(bool wholeRound)
         if (unit->IsCreature() && unit->IsAlive() && sServerFacade.IsHostileTo(unit, bot) &&
             !(static_cast<Creature*>(unit)->GetCreatureInfo()->ExtraFlags & CREATURE_EXTRA_FLAG_NO_AGGRO_ON_SIGHT))
         {
+            // On another floor, or in a mine below, it neither sees the bot nor gets to it. The graveyard of Stonard lies on top of
+            // the mine of Nethergarde: ghosts waited five minutes for the miners to go away, and the sick kept clear of them.
+            if (std::fabs(unit->GetPositionZ() - bot->GetPositionZ()) > 10.0f && !bot->IsWithinLOSInMap(unit, true))
+                continue;
+
             attackers.push_back({ WorldPosition(unit), unit->GetAttackDistance(bot) });
 
             Creature* creature = static_cast<Creature*>(unit);
@@ -4771,6 +4776,14 @@ void MovementAction::LookAround(bool wholeRound)
 
 WorldPosition MovementAction::SafestSpot(const WorldPosition& center, float reach)
 {
+    // Below the surface of the land, as in a cave
+    auto isBelow = [&](const WorldPosition& place)
+    {
+        const float land = bot->GetMap()->GetTerrain()->GetHeightStatic(place.getX(), place.getY(), place.getZ(), false);
+        return land > INVALID_HEIGHT && land > place.getZ() + 3.0f;
+    };
+    const bool centerIsBelow = isBelow(center);
+
     std::vector<std::pair<float, WorldPosition>> spots = { { Room(center), center } };
     for (float distance : { reach / 3.0f, reach * 2.0f / 3.0f, reach - 2.0f })
         for (uint32 direction = 0; direction < 12; ++direction)
@@ -4779,16 +4792,27 @@ WorldPosition MovementAction::SafestSpot(const WorldPosition& center, float reac
             float x = center.getX() + std::cos(angle) * distance, y = center.getY() + std::sin(angle) * distance, z = center.getZ() + 2.0f;
             bot->UpdateAllowedPositionZ(x, y, z);
             const WorldPosition spot(center.getMapId(), x, y, z);
-            if (std::fabs(z - center.getZ()) < 10.0f && !spot.isInWater() && center.distance(spot) < reach)
+            if (std::fabs(z - center.getZ()) < 10.0f && !spot.isInWater() && center.distance(spot) < reach && (centerIsBelow || !isBelow(spot)))
                 spots.push_back({ Room(spot), spot });
         }
+
+    // Without going round half the hill for it. From the graveyard of Stonard a way of 73 steps led through the mine to a place inside
+    // the hill, thirty yards off: six bots died there among miners of level 47, 18 times (2026-12-30).
+    auto isNear = [&](const WorldPosition& spot)
+    {
+        const std::vector<WorldPosition> way = center.getPathTo(spot, bot);
+        float length = 0.0f;
+        for (size_t i = 1; i < way.size(); ++i)
+            length += way[i - 1].distance(way[i]);
+        return spot.isPathTo(way) && length < center.distance(spot) * 2.0f + 10.0f;
+    };
 
     // The roomiest one that can be walked to
     std::stable_sort(spots.begin(), spots.end(), [](auto const& a, auto const& b) { return a.first > b.first; });
     uint32 tries = 6;
     for (auto const& [room, spot] : spots)
     {
-        if (spot == center || (tries && center.canPathTo(spot, bot)))
+        if (spot == center || (tries && isNear(spot)))
             return spot;
         if (tries)
             --tries;

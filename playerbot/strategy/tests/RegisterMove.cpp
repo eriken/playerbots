@@ -670,6 +670,35 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The mine of Nethergarde runs under the graveyard of Stonard, see MovementAction::SafestSpot. Nothing threatens above ground:
+    // the bot has no reason to go anywhere.
+    RegisterNamedLocation("Stonard graveyard", GuidPosition(ObjectGuid(), WorldPosition(0, -10567.8f, -3377.2f, 22.25f)));
+    RegisterTest("sick_bot_stays_out_of_mine_below", {
+        "monitor bot dead => fail \"The bot died after <time elapsed>, at <current position>\"",
+        "monitor height < 18 => fail \"The bot is inside the hill after <time elapsed>, at <current position>\"",
+        "monitor distance to Stonard graveyard > 20 => fail \"The bot keeps clear of the miners below it, at <current position>\"",
+        "monitor time > 60 => pass \"The bot waits above ground, at <current position>\"",
+        "require bot is level=38 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 0;-10567.8;-3377.2;22.25;0",
+        "sickness",
+        "gm off",
+        "observe"
+    });
+
+    // The same once the sickness is over
+    for (std::string const& who : { "class=warrior race=orc", "class=shaman race=troll", "class=priest race=undead", "class=hunter race=tauren" })
+        RegisterTest("well_bot_stays_out_of_mine_below_" + who.substr(6, who.find(' ') - 6), {
+            "monitor bot dead => fail \"The bot died after <time elapsed>, at <current position>\"",
+            "monitor height < 18 => fail \"The bot is under the ground after <time elapsed>, at <current position>\"",
+            "monitor time > 100 => pass \"The bot kept above ground, at <current position>\"",
+            "require bot is level=38 " + who,
+            "teleport 0;-10567.8;-3377.2;22.25;0",
+            "sickness 25",
+            "gm off",
+            "observe"
+        });
+
     // New bots of level 1 went to the trainers of Dolanaar and Razor Hill, and died on the way (2026-12-24).
     RegisterTest("travel_new_bot_stays_in_valley", {
         gmInvisible,

@@ -181,6 +181,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorMovementFatigueLeft>());
     monitors.push_back(std::make_unique<MonitorMovementCanNotReachNodes>());
     monitors.push_back(std::make_unique<MonitorMovementSpeed>());
+    monitors.push_back(std::make_unique<MonitorMovementHeight>());
     monitors.push_back(std::make_unique<MonitorMovementSpawnDistance>());
     monitors.push_back(std::make_unique<MonitorCombatMob>());
     monitors.push_back(std::make_unique<MonitorCombatMobHome>());

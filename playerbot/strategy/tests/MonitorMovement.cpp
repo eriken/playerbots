@@ -458,6 +458,16 @@ bool MonitorMovementCanNotReachNodes::IsConditionMet(const std::string& monitorS
     return ctx.cannotReachCount > 120;
 }
 
+bool MonitorMovementHeight::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    char sign = 0;
+    float height = 0.0f;
+    if (!bot->IsInWorld() || sscanf(monitorStr.c_str(), "height %c %f", &sign, &height) != 2)
+        return false;
+
+    return sign == '<' ? bot->GetPositionZ() < height : bot->GetPositionZ() > height;
+}
+
 bool MonitorMovementSpeed::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     static std::map<ObjectGuid, WorldPosition> lastPositions;
