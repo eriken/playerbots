@@ -1529,6 +1529,34 @@ namespace
 
 bool IsTargetValidForItemUse(uint32 itemID, Unit* target);
 
+// On the way to something else, past the place where an item is used up to call a creature or the like. A druid short of food
+// called Lunaclaw as it passed the Moonkin Stone and walked on to the shop: the lunardust was gone (2026-12-30).
+static bool IsPassingBy(PlayerbotAI* ai, ItemPrototype const* proto, SpellEntry const* spellInfo)
+{
+	if (proto->Spells[0].SpellCharges >= 0 || !spellInfo->RequiresSpellFocus)
+		return false;
+
+	for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+		if (spellInfo->Effect[i] == SPELL_EFFECT_QUEST_COMPLETE)
+			return false;
+
+	TravelTarget* target = ai->GetAiObjectContext()->GetValue<TravelTarget*>("travel target")->Get();
+	if (!target || !target->IsActive() || !target->GetDestination())
+		return false;
+
+	QuestTravelDestination* destination = dynamic_cast<QuestTravelDestination*>(target->GetDestination());
+	const uint32 goal = destination ? destination->GetQuestId() : 0;
+
+	// Only quests with their own trip to that place.
+	for (auto& [questId, objects] : NeedQuestObjectiveValue::FocusEventQuests())
+		if (questId != goal && ai->GetBot()->IsActiveQuest(questId))
+			if (Quest const* quest = sObjectMgr.GetQuestTemplate(questId))
+				if (NeedQuestObjectiveValue::EventItem(quest) == proto->ItemId)
+					return true;
+
+	return false;
+}
+
 CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 {
 	ItemUse result;
@@ -1585,7 +1613,7 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 
 		std::vector<int32> neededEntries = PendingObjectiveEntries(ai, proto->ItemId);
 
-		if (neededEntries.empty())
+		if (neededEntries.empty() || IsPassingBy(ai, proto, spellInfo))
 			continue;
 
 		float radius = GetScriptTargetRadius(spellInfo, bot->GetMap());

@@ -4341,18 +4341,30 @@ void TestRegistry::RegisterMoveTests()
         });
 
     // The same for a feral druid, who fights as a bear and has to talk to the spirit afterwards.
-    RegisterTest("quest_event_body_and_heart_as_bear_6002", {
-        needAlive,
-        "monitor quest complete 6002 => pass \"The druid earned body and heart after <time elapsed>\"",
-        "monitor time > 180 => fail \"The druid did not finish Body and Heart, it is at <current position>\"",
-        "require bot is level=11 class=druid race=tauren",
-        "talents 1",
-        "learn 5487",
-        "nc -bg",
-        "accept quest 6002",
-        "teleport 1;-2508;-1616;99;0",
-        "observe"
-    });
+    // Short of food or drink a bot shops first, a few minutes' walk to Camp Taurajo, and then does its quest.
+    for (bool const hungry : { false, true })
+        RegisterTest(hungry ? "quest_event_body_and_heart_after_shopping_6002" : "quest_event_body_and_heart_as_bear_6002", {
+            needAlive,
+            "monitor quest complete 6002 => pass \"The druid earned body and heart after <time elapsed>\"",
+            "monitor time > " + std::string(hungry ? "900" : "240") + " => fail \"The druid did not finish Body and Heart, it is at <current position>\"",
+            "require bot is level=" + std::string(hungry ? "18" : "11") + " class=druid race=tauren",
+            "talents 1",
+            "learn 5487",
+            "nc -bg,-travel,-rpg",
+            hungry ? "take food" : "give 4541 20",
+            hungry ? "wait 1" : "give 1179 20",
+            "wait 31", // What it is short of is worked out every 30 seconds
+            // The quests before it, or it goes for those
+            "accept quest 5928", "complete quest 5928", "reward quest 5928",
+            "accept quest 5922", "complete quest 5922", "reward quest 5922",
+            "accept quest 5930", "complete quest 5930", "reward quest 5930",
+            "accept quest 5932", "complete quest 5932", "reward quest 5932",
+            hungry ? "money 50000" : "money 0", // No trip to the trainer
+            "accept quest 6002",
+            "teleport 1;-2508;-1616;99;0",
+            "nc +travel,+rpg",
+            "observe"
+        });
 
     // Two trips from the same spot: over the hill, and by the road north, which bots take to Mulgore since 2026-12-25.
     // An orc, as the hearthstone of a tauren leads straight to Mulgore.
