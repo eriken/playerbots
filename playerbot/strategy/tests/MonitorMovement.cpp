@@ -219,6 +219,11 @@ bool MonitorMovementAtTheRail::IsConditionMet(const std::string& monitorStr, Pla
     return place.GetDeckRoom(transport) < 1.5f;
 }
 
+bool MonitorMovementBoardedAgain::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    return ctx.transportBoardings > 1;
+}
+
 bool MonitorMovementLeftTransport::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     return ctx.transportLeftAway;

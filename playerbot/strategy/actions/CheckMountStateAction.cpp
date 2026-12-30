@@ -271,6 +271,10 @@ bool CheckMountStateAction::isUseful()
     if (bot->IsTaxiFlying())
         return false;
 
+    // Nowhere to ride to on a deck. Who still sits on a mount gets off it (Execute).
+    if (bot->GetTransport() && !bot->IsMounted())
+        return false;
+
     if (bot->getClass() == CLASS_ROGUE && bot->InBattleGround() && (ai->HasAura("stealth", bot) || ai->HasAura("sprint", bot)))
         return false;
 

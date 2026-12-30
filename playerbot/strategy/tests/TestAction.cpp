@@ -169,6 +169,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorMovementRodeTransport>());
     monitors.push_back(std::make_unique<MonitorMovementPutAcross>());
     monitors.push_back(std::make_unique<MonitorMovementAtTheRail>());
+    monitors.push_back(std::make_unique<MonitorMovementBoardedAgain>());
     monitors.push_back(std::make_unique<MonitorMovementLeftTransport>());
     monitors.push_back(std::make_unique<MonitorNotOnMap>());
     monitors.push_back(std::make_unique<MonitorMovementUnderground>());
@@ -604,6 +605,11 @@ void TestAction::UpdateTransportRide()
     }
     else if (rideTotal < ctx.transportRideCredited)
         ctx.transportRideCredited = rideTotal;
+
+    // A map change takes the bot off for a moment
+    if (transport && !ctx.transportRideOnLastTick
+        && (!ctx.transportBoardings || !ctx.transportLeaveTick || WorldTimer::getMSTimeDiff(ctx.transportLeaveTick, now) > 2000))
+        ctx.transportBoardings++;
 
     if (transport)
         ctx.transportLeaveTick = 0;

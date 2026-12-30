@@ -64,6 +64,7 @@ void TestContext::Reset()
     transportLeaveTick = 0;
     transportLeaveAtStop = false;
     transportLeftAway = false;
+    transportBoardings = 0;
 }
 
 bool TestContext::RecordCreatedGroup(const std::list<std::string>& messages)

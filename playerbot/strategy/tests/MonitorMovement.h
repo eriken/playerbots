@@ -57,6 +57,15 @@ namespace ai
         std::string GetName() const override { return "at the rail"; }
     };
 
+    // "monitor boarded again": the bot is aboard for the second time, so it got off a ship it should have stayed on
+    class MonitorMovementBoardedAgain : public TestMonitor
+    {
+    public:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+    protected:
+        std::string GetName() const override { return "boarded again"; }
+    };
+
     class MonitorMovementLeftTransport : public TestMonitor
     {
     private:

@@ -51,7 +51,8 @@ void TestRegistry::RegisterMoveTests()
 
     // As the world bots do it: by the server's own setting, with all their other wishes. Until 2026-12-29 that was a teleport
     // from dock to dock, and nobody ever saw a bot on a zeppelin.
-    auto registerRide = [&](const std::string& name, const std::string& faction, const std::string& from, const std::string& to)
+    auto registerRide = [&](const std::string& name, const std::string& faction, const std::string& from, const std::string& to,
+        const std::string& who = "", const std::string& spell = "wait 1")
     {
         RegisterTest(name, {
             gmInvisible,
@@ -61,7 +62,9 @@ void TestRegistry::RegisterMoveTests()
             "monitor arrived " + to + " < 100 rode < 45 => fail \"Arrived without the ride after <time elapsed>\"",
             "monitor left transport away from dock => fail \"Left it away from a stop after <time elapsed>\"",
             "monitor at the rail => fail \"The bot stood at the rail after <time elapsed>, at <current position>\"",
-            "require bot is faction=" + faction,
+            "monitor boarded again => fail \"The bot got off again before the ride, and back on, after <time elapsed>\"",
+            "require bot is " + (who.empty() ? "faction=" + faction : who),
+            spell,
             "teleport " + from,
             "set destination " + to,
             "observe",
@@ -70,6 +73,8 @@ void TestRegistry::RegisterMoveTests()
     };
     registerRide("rides_zeppelin_to_undercity", "horde", "durotarzeppelin_dock", "tirisfalgladeszeppelin_dock_2");
     registerRide("rides_zeppelin_to_stranglethorn", "horde", "durotarzeppelin_dock", "grom_golbasecamp_dock");
+    // Hunegg turned into a wolf on the deck and walked off, twice (2026-12-30)
+    registerRide("rides_zeppelin_as_shaman", "horde", "durotarzeppelin_dock", "tirisfalgladeszeppelin_dock_2", "level=34 class=shaman race=orc", "learn 2645");
     registerRide("rides_ship_to_theramore", "alliance", "menethilharbor", "theramore");
     registerRide("rides_ship_to_auberdine", "alliance", "menethilharbor_dock_2", "serenity_s_shore_176310_dock");
 

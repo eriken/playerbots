@@ -165,6 +165,7 @@ namespace ai
         bool transportLeaveAtStop = false;
 
         bool transportLeftAway = false;
+        uint32 transportBoardings = 0;
 
         // BL-44: snapshot of the expected group-member count, taken at the monitor's first tick. The
         // live group can shrink mid-window (a member leaves), which would silently lower the bar; the

@@ -107,7 +107,10 @@ namespace ai
 
         void Set(Unit* lastFollow)
         {
-            setPath(TravelPath());
+            // Every spell comes by here. Aboard, a bot without a route takes the ride for one it no longer needs: a shaman who
+            // turned into a wolf on a zeppelin walked off it again, twice (Hunegg, 2026-12-30).
+            if (!ride.active())
+                setPath(TravelPath());
             this->lastFollow = lastFollow;
         }
 
