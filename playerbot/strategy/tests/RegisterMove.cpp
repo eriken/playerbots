@@ -1604,6 +1604,20 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // A corpse where every path ends a few yards short, among the Kal'ai Ruins: leave it.
+    RegisterTest("loot_out_of_reach_in_ruins", {
+        needAlive,
+        "monitor loot given up => pass \"The bot left the loot after <time elapsed>\"",
+        "monitor spawned mob looted => fail \"The bot got at the loot after <time elapsed>, so this shows nothing\"",
+        "monitor time > 90 => fail \"The bot is still at it, at <current position>\"",
+        "require bot is level=45 class=warrior race=tauren",
+        "nc -bg,-travel,-rpg,-grind,-wander,-gather",
+        "teleport 0;-12158.4;56.27;0.48;0",
+        "wait 3",
+        "spawn mob 4458 still xp corpse=-12161.5;51;0.2",
+        "observe"
+    });
+
     // One in good health loots at once.
     RegisterTest("loot_at_once_when_healthy", {
         needAlive,

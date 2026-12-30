@@ -151,6 +151,14 @@ namespace ai
         std::string GetName() const override { return "loots weak"; }
     };
 
+    // "loot given up": the bot has written off some loot as out of its reach.
+    class MonitorLootGivenUp : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "loot given up"; }
+    };
+
     // "spawned mob looted": nothing is left on a creature the test spawned.
     class MonitorSpawnedMobLooted : public TestMonitor
     {

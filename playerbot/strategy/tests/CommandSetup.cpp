@@ -1012,6 +1012,20 @@ TestResult CommandSpawnMob::Execute(const std::string& params, Player* bot,
             spawned->SetHealth(spawned->GetMaxHealth());
         }
 
+    // "corpse=x;y;z": there, and killed by the bot at once, to be looted.
+    if (size_t corpsePos = params.find("corpse="); corpsePos != std::string::npos)
+    {
+        float cx = 0, cy = 0, cz = 0;
+        if (sscanf(params.c_str() + corpsePos + 7, "%f;%f;%f", &cx, &cy, &cz) != 3)
+        {
+            message = "Invalid place for the corpse: " + params;
+            return TestResult::IMPOSSIBLE;
+        }
+        spawned->NearTeleportTo(cx, cy, cz, 0.0f);
+        spawned->SetLootRecipient(bot);
+        Unit::DealDamage(bot, spawned, spawned->GetHealth(), nullptr, DIRECT_DAMAGE, SPELL_SCHOOL_MASK_NORMAL, nullptr, false);
+    }
+
     if (leashRange > 0.0f)
     {
         float const sx = spawned->GetPositionX();

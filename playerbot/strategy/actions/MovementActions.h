@@ -175,6 +175,13 @@ namespace ai
     public:
         MoveToLootAction(PlayerbotAI* ai) : MovementAction(ai, "move to loot") {}
         virtual bool Execute(Event& event) override;
+    private:
+        bool IsGettingNowhere(ObjectGuid guid, float distance);
+
+        ObjectGuid approached;
+        WorldPosition approachedFrom;
+        float nearest = 0.0f;
+        time_t headwayAt = 0, triedAt = 0;
     };
 
     class MoveOutOfEnemyContactAction : public MovementAction

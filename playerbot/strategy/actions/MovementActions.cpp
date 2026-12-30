@@ -4943,6 +4943,23 @@ bool RunAwayAction::Execute(Event& event)
     return Flee(ai->GetUnit(AI_VALUE(ObjectGuid, "master target")));
 }
 
+// Neither closer nor anywhere else for 20 seconds. Each step on a path that ends short counts as a move: among the Kal'ai Ruins
+// Qumollo went a yard to and fro for seven minutes, until the corpse was gone (2026-12-30).
+bool MoveToLootAction::IsGettingNowhere(ObjectGuid guid, float distance)
+{
+    const time_t now = time(0);
+    const WorldPosition here(bot);
+    if (guid != approached || now - triedAt > 5 || distance < nearest - 1.0f || here.getMapId() != approachedFrom.getMapId() || here.distance(approachedFrom) > 5.0f)
+    {
+        approached = guid;
+        approachedFrom = here;
+        nearest = distance;
+        headwayAt = now;
+    }
+    triedAt = now;
+    return now - headwayAt > 20;
+}
+
 bool MoveToLootAction::Execute(Event& event)
 {
     LootObject loot = AI_VALUE(LootObject, "loot target");
@@ -4985,7 +5002,8 @@ bool MoveToLootAction::Execute(Event& event)
         move = MoveTo(WorldPosition(wo));
 
     // No way there: leave it, or the bot goes on trying and does nothing else.
-    if (!move && ai->CanMove() && bot->GetDistance(wo) > INTERACTION_DISTANCE && WorldPosition(bot).getPathTo(WorldPosition(wo), bot).size() < 2)
+    if ((ai->CanMove() && IsGettingNowhere(loot.guid, bot->GetDistance(wo))) ||
+        (!move && ai->CanMove() && bot->GetDistance(wo) > INTERACTION_DISTANCE && WorldPosition(bot).getPathTo(WorldPosition(wo), bot).size() < 2))
     {
         AI_VALUE(LootObjectStack*, "available loot")->GiveUp(loot.guid);
         SET_AI_VALUE(LootObject, "loot target", LootObject());

@@ -9,6 +9,7 @@
 #include "Grids/GridNotifiers.h"
 #include "Grids/GridNotifiersImpl.h"
 #include "Grids/CellImpl.h"
+#include "playerbot/LootObjectStack.h"
 
 using namespace ai;
 
@@ -524,6 +525,12 @@ bool MonitorLootsWeak::IsConditionMet(const std::string& monitorStr, Player* bot
     PlayerbotAI* ai = bot->GetPlayerbotAI();
     const int strength = ai ? ai->GetAiObjectContext()->GetValue<int>("manual int", "strength at last loot")->Get() : 0;
     return strength && strength < atoi(monitorStr.c_str());
+}
+
+bool MonitorLootGivenUp::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    AiObjectContext* context = bot->GetPlayerbotAI()->GetAiObjectContext();
+    return AI_VALUE(LootObjectStack*, "available loot")->CountGivenUp() > 0;
 }
 
 bool MonitorSpawnedMobLooted::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
