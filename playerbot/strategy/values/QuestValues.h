@@ -247,6 +247,8 @@ namespace ai
         static bool HasQuestWork(PlayerbotAI* ai); //An objective to work on or a finished quest to hand in.
         // Event quests completed through a creature's gossip, such as Great Bear Spirit: quest -> those creatures.
         static const std::map<uint32, std::set<uint32>>& GossipEventQuests();
+        // One of those creatures nearby that was summoned and soon leaves, such as Lunaclaw's spirit; or null.
+        static Creature* SummonedGossipCreature(PlayerbotAI* ai);
         // The option in the open gossip menu that leads to the event of this quest, or -1.
         static int32 GossipOptionToEvent(Player* bot, uint32 questId);
         // Event quests done by using their start item at an object, such as Body and Heart at a Moonkin Stone:

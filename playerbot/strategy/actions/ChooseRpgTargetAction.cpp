@@ -583,6 +583,22 @@ bool ChooseRpgTargetAction::Execute(Event& event)
     return true;
 }
 
+bool GoToSummonedGossipCreatureAction::Execute(Event& event)
+{
+    Creature* creature = NeedQuestObjectiveValue::SummonedGossipCreature(ai);
+    if (!creature)
+        return false;
+
+    TravelTarget* travelTarget = AI_VALUE(TravelTarget*, "travel target");
+    travelTarget->SetStatus(TravelStatus::TRAVEL_STATUS_COOLDOWN);
+    travelTarget->SetExpireIn(MINUTE * IN_MILLISECONDS);
+    RESET_AI_VALUE(bool, "travel target traveling");
+
+    SET_AI_VALUE(std::string, "next rpg action", "");
+    SET_AI_VALUE(GuidPosition, "rpg target", GuidPosition(creature));
+    return true;
+}
+
 bool ChooseRpgTargetAction::isUseful()
 {
     if (!ai->AllowActivity(RPG_ACTIVITY))

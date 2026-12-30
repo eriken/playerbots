@@ -983,6 +983,12 @@ bool RpgGossipQuestEventTrigger::IsActive()
     return creature && (creature->isGossip() || NeedQuestObjectiveValue::EmoteToEvent(questId, guidP.GetEntry()));
 }
 
+bool SummonedGossipCreatureTrigger::IsActive()
+{
+    Creature* creature = NeedQuestObjectiveValue::SummonedGossipCreature(ai);
+    return creature && (AI_VALUE(GuidPosition, "rpg target") != creature->GetObjectGuid() || AI_VALUE(bool, "travel target traveling"));
+}
+
 bool RpgGarmentsQuestTrigger::IsActive()
 {
     GuidPosition guidP(getGuidP());

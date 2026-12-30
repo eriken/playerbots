@@ -281,6 +281,14 @@ namespace ai
         virtual bool IsActive() override;
     };
 
+    // Such a creature that was summoned and soon leaves: it goes before whatever the bot was doing.
+    class SummonedGossipCreatureTrigger : public Trigger
+    {
+    public:
+        SummonedGossipCreatureTrigger(PlayerbotAI* ai) : Trigger(ai, "summoned gossip creature", 2) {}
+        virtual bool IsActive() override;
+    };
+
     // This wounded guard is waiting for the priest's Lesser Heal and Power Word: Fortitude, for a Garments quest.
     class RpgGarmentsQuestTrigger : public RpgTrigger
     {

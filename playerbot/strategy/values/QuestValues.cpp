@@ -615,6 +615,19 @@ int32 NeedQuestObjectiveValue::GossipOptionToEvent(Player* bot, uint32 questId)
 	return -1;
 }
 
+Creature* NeedQuestObjectiveValue::SummonedGossipCreature(PlayerbotAI* ai)
+{
+	AiObjectContext* context = ai->GetAiObjectContext();
+	for (ObjectGuid const& guid : AI_VALUE(std::list<ObjectGuid>, "nearest npcs"))
+	{
+		Creature* creature = ai->GetCreature(guid);
+		if (creature && creature->IsTemporarySummon() && creature->IsAlive() && creature->isGossip() && NeededGossipEventQuest(ai->GetBot(), creature->GetEntry()))
+			return creature;
+	}
+
+	return nullptr;
+}
+
 uint32 NeedQuestObjectiveValue::NeededGossipEventQuest(Player* bot, uint32 creatureEntry)
 {
 	for (auto& [questId, creatures] : GossipEventQuests())

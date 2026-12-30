@@ -100,6 +100,7 @@ namespace ai
             creators["set return position"] = [](PlayerbotAI* ai) { return new SetReturnPositionAction(ai); };
             creators["rpg"] = [](PlayerbotAI* ai) { return new RpgAction(ai); };
             creators["crpg"] = [](PlayerbotAI* ai) { return new CRpgAction(ai); };
+            creators["go to summoned gossip creature"] = [](PlayerbotAI* ai) { return new GoToSummonedGossipCreatureAction(ai); };
             creators["choose rpg target"] = [](PlayerbotAI* ai) { return new ChooseRpgTargetAction(ai); };
             creators["move to rpg target"] = [](PlayerbotAI* ai) { return new MoveToRpgTargetAction(ai); };
 			creators["travel"] = [](PlayerbotAI* ai) { return new TravelAction(ai); };

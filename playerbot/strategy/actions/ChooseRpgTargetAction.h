@@ -23,6 +23,15 @@ namespace ai
         std::unordered_map <ObjectGuid, std::string> rgpActionReason;
     };
 
+    // The spirit of Lunaclaw stays for two minutes. Whom to go to is a draw, and bots with a target draw no new one: a druid
+    // stood by the Moonkin Stone for 40 seconds and left for another quest (2026-12-30).
+    class GoToSummonedGossipCreatureAction : public Action {
+    public:
+        GoToSummonedGossipCreatureAction(PlayerbotAI* ai) : Action(ai, "go to summoned gossip creature") {}
+
+        virtual bool Execute(Event& event) override;
+    };
+
     class ClearRpgTargetAction : public ChooseRpgTargetAction {
     public:
         ClearRpgTargetAction(PlayerbotAI* ai) : ChooseRpgTargetAction(ai, "clear rpg target") {}
