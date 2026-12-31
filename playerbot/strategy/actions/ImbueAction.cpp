@@ -88,7 +88,7 @@ bool ImbueWithStoneAction::isUseful()
 {
     bool allowMainhand = true;
 
-    if (bot->GetLevel() > 70)
+    if (bot->GetLevel() > 70 || bot->IsMounted())
         return false;
 
 #ifndef MANGOSBOT_TWO
@@ -180,7 +180,7 @@ bool ImbueWithOilAction::Execute(Event& event)
 
 bool ImbueWithOilAction::isUseful()
 {
-    if (bot->GetLevel() > 70)
+    if (bot->GetLevel() > 70 || bot->IsMounted())
         return false;
     
     Item* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);

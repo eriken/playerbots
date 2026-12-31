@@ -1990,6 +1990,39 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Poison goes on standing and on foot only. Agbimgem tried it for 17 minutes after a meal (2026-12-31).
+    RegisterTest("rogue_stands_up_for_poison", {
+        needAlive,
+        "monitor has item 6947 < 9 => pass \"The rogue poisoned both weapons after <time elapsed>\"",
+        "monitor time > 60 => fail \"The rogue has not used its poison\"",
+        "require bot is level=22 class=rogue race=orc",
+        "nc -bg,-travel,-rpg,-grind,-wander",
+        "take item 6947",
+        "teleport 1;3313;-1437;175;0",
+        "give 4599 10",
+        "wound 40",
+        "wait 10",
+        "give 6947 10",
+        "observe"
+    });
+
+    // In the saddle it rides on, and leaves the poison for later. Onjain sat on a raptor in Grom'gol, trying.
+    RegisterTest("rogue_rides_on_without_poison", {
+        needAlive,
+        "monitor arrived 1;-1081;-3478;63.6;0 < 20 => pass \"The rogue rode on and arrived after <time elapsed>\"",
+        "monitor time > 300 => fail \"The rogue has not arrived, it is at <current position>\"",
+        "require bot is level=40 class=rogue race=orc",
+        "nc -bg,-rpg,-grind,-wander,-loot,-gather",
+        "co -solo pull",
+        "take item 6947", "take item 6949", "take item 6950",
+        "teleport 1;-600;-2550;92;0",
+        "wait 3",
+        "set destination 1;-1081;-3478;63.6;0",
+        "wait 12",
+        "give 6947 10",
+        "observe"
+    });
+
     // Blind takes a Blinding Powder (free until 2026-12-29). It counts as ranged for its chance to hit, and so took an arrow as well.
     RegisterTest("rogue_blind_takes_powder", {
         needAlive,

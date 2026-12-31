@@ -359,6 +359,10 @@ namespace ai
 
         bool isUseful() override
         {
+            // Not from the saddle: Onjain sat on a raptor and tried for eight minutes (2026-12-31).
+            if (bot->IsMounted() || time(0) < notBefore)
+                return false;
+
             // Always allow poison on offhand
             if (!mainHand)
                 return true;
@@ -404,9 +408,25 @@ namespace ai
 
             if (poisonItemId > 0)
             {
+                // Whatever keeps it from going on, the bot has more to do than this.
+                const time_t now = time(0);
+                tries = now - lastTry > 30 ? 1 : tries + 1;
+                lastTry = now;
+                if (tries > 5)
+                {
+                    sLog.outString("[Poison] %s can't put %u on, stand state %u, form %u, casting %u", bot->GetName(), poisonItemId,
+                        uint32(bot->getStandState()), uint32(bot->GetShapeshiftForm()), uint32(bot->IsNonMeleeSpellCasted(false)));
+                    tries = 0;
+                    notBefore = now + 5 * MINUTE;
+                    return false;
+                }
+
                 // Applying it takes three seconds, and any step interrupts it
                 if (bot->IsMoving())
                     ai->StopMoving();
+
+                if (!bot->IsStandState())
+                    bot->SetStandState(UNIT_STAND_STATE_STAND);
 
                 const uint8 weaponSlot = mainHand ? EQUIPMENT_SLOT_MAINHAND : EQUIPMENT_SLOT_OFFHAND;
                 Item* poisonItem = bot->GetItemByEntry(poisonItemId);
@@ -442,6 +462,9 @@ namespace ai
     private:
         bool mainHand;
         std::vector<uint32> poisonItemIds;
+        uint32 tries = 0;
+        time_t lastTry = 0;
+        time_t notBefore = 0;
     };
 
     class ApplyDeadlyPoisonAction : public ApplyPoisonAction
