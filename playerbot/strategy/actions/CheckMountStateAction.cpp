@@ -6,6 +6,7 @@
 #include "playerbot/strategy/values/MountValues.h"
 #include "BattleGround/BattleGroundWS.h"
 #include "playerbot/TravelMgr.h"
+#include "playerbot/LootObjectStack.h"
 
 using namespace ai;
 
@@ -158,6 +159,11 @@ bool CheckMountStateAction::Execute(Event& event)
 
         return UnMount();
     }
+
+    // With loot in reach it does not ride on, and it loots on foot only: Riho sat on his wolf for five minutes (2026-12-31).
+    if (IsMounted && !bot->IsMoving() && !hasAttackers && AI_VALUE(bool, "has available loot") &&
+        AI_VALUE(LootObjectStack*, "available loot")->GetLoot(ai->GetRange("loot")).IsLootPossible(bot))
+        return UnMount();
 
     if (followsGroupMaster)
     {

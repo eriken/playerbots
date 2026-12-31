@@ -94,7 +94,8 @@ void LootObject::Refresh(Player* bot, ObjectGuid guid, bool debug)
     }
 
     GameObject* go = ai->GetGameObject(guid);
-    if (go && sServerFacade.isSpawned(go) && !go->IsInUse())
+    // One that gives or takes quests holds nothing.
+    if (go && sServerFacade.isSpawned(go) && !go->IsInUse() && go->GetGoType() != GAMEOBJECT_TYPE_QUESTGIVER)
     {
         bool isQuestItemOnly = false;
 
