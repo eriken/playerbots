@@ -229,6 +229,55 @@ uint32 NeedQuestObjectiveValue::LockAbove(Player* bot, uint32 objectEntry)
 	return 0;
 }
 
+Creature* NeedQuestObjectiveValue::SummonedFoe(Player* bot)
+{
+	for (auto& [questId, objectives] : SummonAtFocusQuests())
+	{
+		if (bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
+			continue;
+
+		Quest const* quest = sObjectMgr.GetQuestTemplate(questId);
+		QuestStatusData const& status = bot->getQuestStatusMap().at(questId);
+		for (auto& [objective, objects] : objectives)
+		{
+			if (objective >= QUEST_OBJECTIVES_COUNT || quest->ReqCreatureOrGOId[objective] <= 0 || status.m_creatureOrGOcount[objective] >= quest->ReqCreatureOrGOCount[objective])
+				continue;
+
+			std::list<Unit*> creatures;
+			MaNGOS::AllCreaturesOfEntryInRangeCheck check(bot, quest->ReqCreatureOrGOId[objective], 30.0f);
+			MaNGOS::UnitListSearcher<MaNGOS::AllCreaturesOfEntryInRangeCheck> searcher(creatures, check);
+			Cell::VisitAllObjects(bot, searcher, 30.0f);
+			for (Unit* creature : creatures)
+				if (creature->IsAlive() && static_cast<Creature*>(creature)->IsTemporarySummon() && (!creature->GetVictim() || creature->GetVictim() == bot) && bot->IsWithinLOSInMap(creature))
+					return static_cast<Creature*>(creature);
+		}
+	}
+	return nullptr;
+}
+
+bool NeedQuestObjectiveValue::IsAtCalledObject(uint32 questId)
+{
+	static const std::set<uint32> quests = []()
+	{
+		// Objects that a script brings have a negative spawn time.
+		std::set<uint32> called, standing;
+		for (auto& [questId, objectives] : SummonAtFocusQuests())
+			for (auto& [objective, objects] : objectives)
+				for (uint32 entry : objects)
+					for (GameObjectDataPair const* spawn : WorldPosition().getGameObjectsNear(0, entry))
+						(spawn->second.spawntimesecsmin < 0 ? called : standing).insert(entry);
+
+		std::set<uint32> found;
+		for (auto& [questId, objectives] : SummonAtFocusQuests())
+			for (auto& [objective, objects] : objectives)
+				if (std::any_of(objects.begin(), objects.end(), [&](uint32 entry) { return called.count(entry); }) &&
+					std::none_of(objects.begin(), objects.end(), [&](uint32 entry) { return standing.count(entry); }))
+					found.insert(questId);
+		return found;
+	}();
+	return quests.count(questId);
+}
+
 uint32 NeedQuestObjectiveValue::KeyToAllSources(uint32 itemId)
 {
 	uint32 keyId = 0;

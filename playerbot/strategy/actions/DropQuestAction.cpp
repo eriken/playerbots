@@ -115,6 +115,33 @@ bool CleanQuestLogAction::Execute(Event& event)
         sLog.outString("%s dropped quest %u: its %s is used up", bot->GetName(), questId, proto->Name1);
     }
 
+    // The warlocks' The Binding in Ratchet: the circle is drawn when one takes the quest and lasts three minutes. Kiskull and Imamzi
+    // missed it and went round the empty place for two days (2026-12-31). Taking the quest again brings it back.
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        const uint32 questId = bot->GetQuestSlotQuestId(slot);
+        if (!questId || bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE || !NeedQuestObjectiveValue::IsAtCalledObject(questId))
+            continue;
+
+        std::string const since = "quest at called object since::" + std::to_string(questId);
+        const time_t seen = AI_VALUE2(time_t, "manual time", since);
+        if (!seen)
+        {
+            SET_AI_VALUE2(time_t, "manual time", since, time(nullptr));
+            continue;
+        }
+
+        if (time(nullptr) - seen < 5 * MINUTE || bot->IsInCombat())
+            continue;
+
+        SET_AI_VALUE2(time_t, "manual time", since, 0);
+        bot->SetQuestSlot(slot, 0);
+        bot->TakeQuestSourceItem(questId, false);
+        bot->SetQuestStatus(questId, QUEST_STATUS_NONE);
+        bot->getQuestStatusMap()[questId].m_rewarded = false;
+        sLog.outString("%s dropped quest %u: the place to use its item is gone", bot->GetName(), questId);
+    }
+
     // Those it took before it knew that there is no way to do them. They only fill the log.
     if (sRandomPlayerbotMgr.IsRandomBot(bot))
         for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)

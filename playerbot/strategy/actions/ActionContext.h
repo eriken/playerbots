@@ -151,6 +151,7 @@ namespace ai
             creators["runaway"] = [](PlayerbotAI* ai) { return new RunAwayAction(ai); };
             creators["stay"] = [](PlayerbotAI* ai) { return new StayAction(ai); };
             creators["sit"] = [](PlayerbotAI* ai) { return new SitAction(ai); };
+            creators["attack quest summons"] = [](PlayerbotAI* ai) { return new AttackQuestSummonsAction(ai); };
             creators["attack anything"] = [](PlayerbotAI* ai) { return new AttackAnythingAction(ai); };
             creators["attack least hp target"] = [](PlayerbotAI* ai) { return new AttackLeastHpTargetAction(ai); };
             creators["attack enemy player"] = [](PlayerbotAI* ai) { return new AttackEnemyPlayerAction(ai); };

@@ -3,6 +3,7 @@
 #include "MotionGenerators/MovementGenerator.h"
 #include "AI/BaseAI/CreatureAI.h"
 #include "playerbot/TravelMgr.h"
+#include "playerbot/strategy/values/QuestValues.h"
 #include "playerbot/strategy/generic/PullStrategy.h"
 #include "playerbot/strategy/values/FreeMoveValues.h"
 #include "playerbot/strategy/values/PossibleAttackTargetsValue.h"
@@ -25,6 +26,21 @@ bool DpsAssistAction::isUseful()
         return false;
 
     return true;
+}
+
+bool AttackQuestSummonsAction::Execute(Event& event)
+{
+    Creature* foe = NeedQuestObjectiveValue::SummonedFoe(bot);
+    if (!foe)
+        return false;
+
+    if (!bot->CanAttack(foe)) // Not yet: wait for it
+    {
+        SetDuration(300);
+        return true;
+    }
+
+    return Attack(nullptr, foe);
 }
 
 bool AttackAnythingAction::isUseful() 

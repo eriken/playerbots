@@ -4574,6 +4574,40 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // In Ratchet the circle is there for three minutes after the quest is taken. This one is given the quest, so there is no
+    // circle: it has to drop the quest and take it again from Strahad.
+    RegisterTest("quest_the_binding_felhunter_circle_missed_1795", {
+        needAlive,
+        "monitor quest complete 1795 => pass \"The warlock bound its demon after <time elapsed>\"",
+        "monitor time > 840 => fail \"The warlock did not finish The Binding, it is at <current position>\"",
+        "require bot is level=30 class=warlock race=orc",
+        "money 0",
+        "nc -bg,-grind,-gather",
+        "accept quest 1801", "complete quest 1801", "reward quest 1801", // Or it goes to Undercity first
+        "accept quest 1803", "complete quest 1803", "reward quest 1803",
+        "accept quest 1805", "complete quest 1805", "reward quest 1805",
+        "accept quest 1795",
+        "give 4599 20", "give 1645 20",
+        "teleport 1;-780;-3721;42.3;0", "wait 3", "do doquest 1795", "do action clean quest log", // From here it counts
+        "observe"
+    });
+
+    // The same with the circle drawn: the quest taken from Strahad, the tome read and the felhunter killed within three minutes.
+    RegisterTest("quest_the_binding_felhunter_ratchet", {
+        needAlive,
+        "monitor quest complete 1795 => pass \"The warlock bound its demon after <time elapsed>\"",
+        "monitor time > 260 => fail \"The warlock did not finish The Binding, it is at <current position>\"",
+        "require bot is level=30 class=warlock race=orc",
+        "money 0",
+        "nc -bg,-grind,-gather",
+        "accept quest 1801", "complete quest 1801", "reward quest 1801",
+        "accept quest 1803", "complete quest 1803", "reward quest 1803",
+        "accept quest 1805", "complete quest 1805", "reward quest 1805",
+        "give 4599 20", "give 1645 20",
+        "teleport 1;-783;-3721;41.4;0", "wait 3", "do doquest 1795",
+        "observe"
+    });
+
     // The same for a feral druid, who fights as a bear and has to talk to the spirit afterwards.
     // Short of food or drink a bot shops first, a few minutes' walk to Camp Taurajo, and then does its quest.
     for (bool const hungry : { false, true })

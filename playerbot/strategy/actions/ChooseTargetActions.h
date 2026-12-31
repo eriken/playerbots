@@ -45,6 +45,18 @@ namespace ai
         bool HasTankToPull();
     };
 
+    // What it summoned for a quest. The felhunter of The Binding is no enemy for its first two seconds, and leaves after six if
+    // nobody fights it: many a warlock had strolled off by then, and the circle was gone as well (2026-12-31).
+    class AttackQuestSummonsAction : public AttackAction
+    {
+    public:
+        AttackQuestSummonsAction(PlayerbotAI* ai) : AttackAction(ai, "attack quest summons") {}
+
+        bool isUseful() override { return true; }
+        bool isPossible() override { return true; }
+        bool Execute(Event& event) override;
+    };
+
     class AttackLeastHpTargetAction : public AttackAction
     {
     public:

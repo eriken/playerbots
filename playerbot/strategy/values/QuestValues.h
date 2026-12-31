@@ -313,6 +313,10 @@ namespace ai
 
         // The lockpicking skill this object takes, if the bot has less, else 0.
         static uint32 LockAbove(Player* bot, uint32 objectEntry);
+        // The creature this bot has just summoned for a quest and still has to kill, null if there is none near
+        static Creature* SummonedFoe(Player* bot);
+        // Whether the place to use the quest's start item is only there for a few minutes after someone takes the quest
+        static bool IsAtCalledObject(uint32 questId);
         // The key without which there is no getting at the item, 0 if it can be had in another way
         static uint32 KeyToAllSources(uint32 itemId);
         // The priests' Garments quests: the quest for which this wounded guard still wants its Lesser Heal and Fortitude.

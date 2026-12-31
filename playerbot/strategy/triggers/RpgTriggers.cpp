@@ -648,6 +648,11 @@ bool QuestItemReadyTrigger::IsActive()
     return use.item && !use.tooFar;
 }
 
+bool QuestSummonsNearTrigger::IsActive()
+{
+    return !bot->IsTaxiFlying() && NeedQuestObjectiveValue::SummonedFoe(bot);
+}
+
 bool QuestItemObjectNearTrigger::IsActive()
 {
     return !bot->IsTaxiFlying() && CanUseItemOn::GetQuestItemUse(ai).tooFar;

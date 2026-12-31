@@ -200,6 +200,14 @@ namespace ai
         virtual bool IsActive() override;
     };
 
+    // What the bot summoned for a quest stands before it.
+    class QuestSummonsNearTrigger : public Trigger
+    {
+    public:
+        QuestSummonsNearTrigger(PlayerbotAI* ai, std::string name = "quest summons near") : Trigger(ai, name, 1) {}
+        virtual bool IsActive() override;
+    };
+
     // The object to use a quest's item on is near, but not near enough.
     class QuestItemObjectNearTrigger : public Trigger
     {
