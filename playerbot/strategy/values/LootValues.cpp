@@ -341,6 +341,11 @@ uint32 StackSpaceForItem::Calculate()
 	if (AI_VALUE(uint8, "bag space") <= 80)
 		return maxValue;
 
+	// The last places are for what a quest needs. Without this it was only taken on top of a stack the bot already had.
+	ItemPosCountVec dest;
+	if (ItemUsageValue::IsNeededForQuest(bot, itemId) && bot->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, itemId, 1) == EQUIP_ERR_OK)
+		return maxValue;
+
 	uint32 maxStack = proto->GetMaxStackSize();
 	if (maxStack == 1)
 		return 0;

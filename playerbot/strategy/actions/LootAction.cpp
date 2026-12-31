@@ -596,6 +596,11 @@ bool StoreLootAction::IsLootAllowed(ItemQualifier& itemQualifier, PlayerbotAI *a
     //    proto->Class == ITEM_CLASS_QUEST)
     //{
 
+    // Whatever else it is good for. Cloth is something to keep for a bot that has bandages, and what is to be kept is not picked
+    // up: a paladin with 27 bandages left the cloth of its quest on every corpse (2026-12-31).
+    if (ItemUsageValue::IsNeededForQuest(ai->GetBot(), itemQualifier.GetId()))
+        return true;
+
     bool canLoot = LootStrategyValue::CanLoot(itemQualifier, ai);
 
     //if (canLoot && proto->Bonding == BIND_WHEN_PICKED_UP && ai->HasActivePlayerMaster())

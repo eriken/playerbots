@@ -1816,6 +1816,35 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // The cloth lies there with one bandit in three. A paladin with bandages left it, since it had cloth for those down as something to
+    // keep, and one with little room in its bags took nothing it had no stack of.
+    for (std::string const kind : { "", "_with_bandages", "_with_full_bags" })
+        RegisterTest("loot_quest_cloth" + kind, [kind]
+        {
+            std::vector<std::string> steps = { needAlive,
+                "monitor has item 2589 > 0 => pass \"The paladin has the cloth after <time elapsed>\"",
+                "monitor time > 60 => fail \"The paladin took no cloth\"",
+                "require bot is level=20 class=paladin race=human",
+                "nc -bg,-travel,-rpg,-wander,-gather,-grind",
+                kind.empty() ? "teleport 1;-600;-2550;92;0" : kind == "_with_bandages" ? "teleport 1;3313;-1437;175;0" : "teleport 1;-6360;-3960;-58.5;0",
+                "accept quest 1642", "complete quest 1642", "reward quest 1642",
+                "accept quest 1643", "complete quest 1643", "reward quest 1643",
+                "accept quest 1644" };
+            if (kind == "_with_bandages")
+                steps.insert(steps.end(), { "learn 3273", "learn 3275", "give 1251 20" });
+            if (kind == "_with_full_bags")
+                steps.push_back("give 5956 65"); // Blacksmith Hammers, which don't stack
+            steps.push_back("wait 3");
+            for (int i = 0; i < 16; i++)
+            {
+                steps.push_back("spawn mob 116 dist=" + std::to_string(4 + i % 4) + " level=6 hp=1 aggro");
+                if (i % 4 == 3)
+                    steps.push_back("wait 18");
+            }
+            steps.push_back("observe");
+            return steps;
+        }());
+
     // The cloth of The Tome of Divinity: from bandits, not from the wolves of which one in 5000 has some.
     for (bool const bandit : { false, true })
         RegisterTest(bandit ? "grind_quest_cloth_from_bandit" : "grind_quest_cloth_not_from_wolf", {
