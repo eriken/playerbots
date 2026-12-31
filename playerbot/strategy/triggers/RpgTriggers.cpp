@@ -596,7 +596,6 @@ bool RpgUseTrigger::IsActive()
     switch (goInfo->type) {
     case GAMEOBJECT_TYPE_DOOR:                          // 0
     case GAMEOBJECT_TYPE_BUTTON:                        // 1
-    case GAMEOBJECT_TYPE_QUESTGIVER:                    // 2
     case GAMEOBJECT_TYPE_CHEST:                         // 3
     case GAMEOBJECT_TYPE_GENERIC:                       // 5
     case GAMEOBJECT_TYPE_TRAP:                          // 6
@@ -616,6 +615,9 @@ bool RpgUseTrigger::IsActive()
     case GAMEOBJECT_TYPE_FISHINGHOLE:                   // 25
     case GAMEOBJECT_TYPE_FLAGDROP:                      // 26
         return true;
+    // Taking and handing in a quest have triggers of their own, and nothing else comes of using one: a warrior with its essence went on
+    // using the cauldron every ten seconds for minutes (2026-12-31).
+    case GAMEOBJECT_TYPE_QUESTGIVER:                    // 2
     default:
         return false;
     }   
