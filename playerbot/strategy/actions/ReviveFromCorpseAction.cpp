@@ -233,6 +233,14 @@ bool SpiritHealerAction::Execute(Event& event)
     // skeletons of the cemetery: 16 deaths in two days (2026-12-30).
     if (grave && grave.fDist(bot) < 15.0f)
     {
+        // Still sick from the last time, see ShouldSpiritHealerValue
+        if (!ai->HasActivePlayerMaster() && ai->HasAura(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS, bot))
+        {
+            RESET_AI_VALUE(WorldPosition, "current position");
+            RESET_AI_VALUE(uint32, "progress");
+            return true;
+        }
+
         // A creature that would attack at once can be the end of it, again and again: a ghost has nothing to fear, so it waits for
         // the creature to wander off. Not forever, some never do.
         LookAround();

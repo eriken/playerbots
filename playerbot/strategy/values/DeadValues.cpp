@@ -69,6 +69,24 @@ bool ShouldSpiritHealerValue::Calculate()
     if (ai->HasActivePlayerMaster()) //Only use spirit healers with direct command with active master.
         return false;
 
+    // Sick from the last time: got up by the spirit healer once more, it would be sick for another ten minutes, and too weak for what
+    // killed it. Jagyl and Yahra died 48 times in a night at the graveyard of the Badlands (2026-12-31). Nothing attacks a ghost, and
+    // the sickness passes for one as well, so it waits by the spirit healer (see SpiritHealerAction) and then takes its body.
+    if (ai->HasAura(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS, bot))
+    {
+        ai->ghostPlan.diedSick = true;
+        return true;
+    }
+
+    if (ai->ghostPlan.diedSick)
+    {
+        ai->ghostPlan.diedSick = false;
+        Corpse* corpse = bot->GetCorpse();
+        const GuidPosition grave = AI_VALUE(GuidPosition, "best graveyard");
+        ai->ghostPlan.toBody = corpse && grave && WorldPosition(corpse).distance(grave) < 200.0f;
+        ai->ghostPlan.toHealer = !ai->ghostPlan.toBody && ai->ghostPlan.toHealer;
+    }
+
     // Once off to the spirit healer, a ghost doesn't turn round again.
     if (!ai->ghostPlan.toHealer)
         ai->ghostPlan.toHealer = WantsSpiritHealer();
@@ -81,8 +99,12 @@ bool ShouldSpiritHealerValue::WantsSpiritHealer()
     uint32 deathCount = AI_VALUE(uint32, "death count");
     uint8 durability = AI_VALUE(uint8, "durability");
 
+    // The body is as near as the spirit healer. FindCorpseAction gives it up when there is no way.
+    if (ai->ghostPlan.toBody && bot->GetCorpse() && time(nullptr) - bot->GetCorpse()->GetGhostTime() < 20 * MINUTE)
+        return false;
+
     //Nothing to lose
-    if (ai->HasAura(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS, bot) || (durability < 10 && !AI_VALUE(bool, "can repair")))
+    if (durability < 10 && !AI_VALUE(bool, "can repair"))
         return true;
 
     //Died too many times

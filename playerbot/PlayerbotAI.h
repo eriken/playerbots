@@ -799,6 +799,8 @@ public:
         time_t waitsSince = 0; // for creatures near it to move on
         time_t noWaySince = 0;
         time_t waitsAtHealerSince = 0; // for creatures near the spirit healer to move on
+        bool diedSick = false; // With resurrection sickness: it stays a ghost until that is over
+        bool toBody = false; // Well again, and the body lies by the graveyard
     };
     GhostPlan ghostPlan;
     ai::DeadlyGoals deadlyGoals; // Where it keeps dying, to stay away from for a while

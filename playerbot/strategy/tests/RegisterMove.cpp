@@ -779,6 +779,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Bots that died sick got up sick again, beside the creatures that had killed them: 48 deaths of two bots in a night at the graveyard
+    // of the Badlands (2026-12-31). "again" has them make for the spirit healer.
+    RegisterTest("dead_while_sick_gets_up_well", {
+        "monitor value bool should wait out sickness == true => fail \"The bot is sick again after <time elapsed>, at <current position>\"",
+        "monitor dead for > 240 => fail \"The bot is still dead, at <current position>\"",
+        "monitor value uint8 health::self target > 20 => pass \"The bot got up well after <time elapsed>, at <current position>\"",
+        "require bot is level=39 class=rogue race=night_elf",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 0;-6297;-3470;252;0",
+        "sickness 45",
+        "ghost 0;-6289.91;-3493.11;251.48;0 again",
+        "wait 2",
+        "gm off",
+        "observe"
+    });
+
     // The same graveyard has a campfire at the feet of the spirit healer, see MovementAction::LookAround.
     RegisterTest("sick_bot_stays_out_of_campfire", {
         "monitor bot dead => fail \"It burned to death after <time elapsed>, at <current position>\"",
