@@ -2569,10 +2569,11 @@ bool HasNearbyQuestTakerValue::Calculate()
 
 	for (auto& target : possibleObjects)
 	{
-		if (target.GetEntry() == (travelEntry * -1))
+		if (int32(target.GetEntry()) == (travelEntry * -1))
 			continue;
 
-		if (AI_VALUE2(bool, "can turn in quest npc", target.GetEntry()))
+		// Objects count below zero. A shaman with the ember in hand walked off from its brazier (2026-12-31).
+		if (AI_VALUE2(bool, "can turn in quest npc", -int32(target.GetEntry())))
 			return true;
 	}
 
