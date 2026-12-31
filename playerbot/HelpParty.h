@@ -53,6 +53,7 @@ namespace ai
         static std::optional<Party> Of(ObjectGuid guid);
         // On the way to the meeting place: nobody follows anybody yet.
         static bool IsGathering(ObjectGuid guid);
+        static bool IsWaiting(Player* bot); // At the meeting place already, for the others
         static bool HasMet(ObjectGuid guid); // They are under way together: nobody takes a hearthstone or a flight
         static void SetGathered(ObjectGuid guid);
         static void Died(ObjectGuid guid);

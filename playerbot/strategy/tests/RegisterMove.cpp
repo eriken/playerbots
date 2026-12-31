@@ -2557,6 +2557,27 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The healer comes from the far end of the continent. The tank took its hearthstone home after a quarter of an hour (2026-12-31).
+    RegisterTest("help_party_waits_long_1713", {
+        "monitor distance to 0;-20;-930;55;0 > 100 => fail \"The warrior left the meeting place after <time elapsed>\"",
+        "monitor time > 1080 => pass \"The warrior still waits after <time elapsed>\"",
+        "require bot is level=40 class=warrior race=orc",
+        "spawn level=40 class=warrior race=orc role=tank login=1 group=",
+        "spawn level=40 class=priest race=troll role=healer login=1 group=",
+        "wait 5",
+        "move spawn last 0;-14300;500;9;0",
+        "move spawn 0;-30;-920;55;0",
+        "nc -bg,-travel",
+        "take ranged",
+        "reward quest 1712",
+        "teleport 0;-20;-930;55;0",
+        "wait 5",
+        "do action ask for help",
+        "wait 3",
+        "nc +travel",
+        "observe"
+    });
+
     // From the bed of a stream south-east of Tarren Mill no way was found: a help party stood in it for good (2026-12-31).
     RegisterTest("walks_out_of_stream_bed", {
         "monitor arrived 0;158;-1240;39;0 < 25 => pass \"Out of the stream after <time elapsed>\"",

@@ -188,14 +188,15 @@ TestResult CommandKillSpawn::Execute(const std::string& params, Player* bot, Pla
 TestResult CommandMoveSpawn::Execute(const std::string& allParams, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
     const bool all = allParams.compare(0, 4, "all ") == 0;
-    const std::string params = all ? allParams.substr(4) : allParams;
+    const bool last = allParams.compare(0, 5, "last ") == 0; // Without either, the first
+    const std::string params = all ? allParams.substr(4) : last ? allParams.substr(5) : allParams;
     if (all)
         for (ObjectGuid const& guid : ctx.spawnedBots)
             if (!sObjectMgr.GetPlayer(guid))
                 return TestResult::PENDING;
 
-    Player* target = GetSpawnedBot(ctx);
-    if (!target)
+    Player* target = last && !ctx.spawnedBots.empty() ? sObjectMgr.GetPlayer(ctx.spawnedBots.back()) : GetSpawnedBot(ctx);
+    if (!target || !target->IsInWorld())
         return TestResult::PENDING; // still logging in
 
     GuidPosition loc;

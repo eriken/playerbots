@@ -2,6 +2,7 @@
 #include "playerbot/strategy/Trigger.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/PlayerbotAIConfig.h"
+#include "playerbot/HelpParty.h"
 #include <MotionGenerators/MoveMap.h>
 
 namespace ai
@@ -47,7 +48,8 @@ namespace ai
             if (ai->GetGroupMaster() && !ai->GetGroupMaster()->GetPlayerbotAI())
                 return false;
 
-            if (!ai->AllowActivity(ALL_ACTIVITY))
+            // Who waits for the rest of a help party stands still on purpose: Qumollo took his hearthstone home (2026-12-31).
+            if (!ai->AllowActivity(ALL_ACTIVITY) || HelpParty::IsWaiting(bot))
             {
                 RESET_AI_VALUE(WorldPosition, "current position");
                 RESET_AI_VALUE(uint32, "progress");
@@ -95,7 +97,8 @@ namespace ai
             if (ai->GetGroupMaster() && !ai->GetGroupMaster()->GetPlayerbotAI())
                 return false;
 
-            if (!ai->AllowActivity(ALL_ACTIVITY))
+            // Who waits for the rest of a help party stands still on purpose: Qumollo took his hearthstone home (2026-12-31).
+            if (!ai->AllowActivity(ALL_ACTIVITY) || HelpParty::IsWaiting(bot))
             {
                 RESET_AI_VALUE(WorldPosition, "current position");
                 RESET_AI_VALUE(uint32, "progress");

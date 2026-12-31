@@ -232,6 +232,12 @@ bool HelpParty::IsGathering(ObjectGuid guid)
     return party != parties.end() && !party->gathered;
 }
 
+bool HelpParty::IsWaiting(Player* bot)
+{
+    const std::optional<Party> party = Of(bot->GetObjectGuid());
+    return party && !party->gathered && party->meeting.getMapId() == bot->GetMapId() && party->meeting.distance(WorldPosition(bot)) <= MEETING_RANGE * 1.5f;
+}
+
 bool HelpParty::HasMet(ObjectGuid guid)
 {
     if (!partyCount)
