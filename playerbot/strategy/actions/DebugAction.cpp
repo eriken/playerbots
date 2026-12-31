@@ -6,6 +6,9 @@
 #include "playerbot/PlayerbotAIConfig.h"
 #include <playerbot/TravelNode.h>
 #include "ChooseTravelTargetAction.h"
+#include "ChangeTalentsAction.h"
+#include "playerbot/AiFactory.h"
+#include "playerbot/Talentspec.h"
 #include "playerbot/strategy/values/SharedValueContext.h"
 #include "playerbot/strategy/values/FreeMoveValues.h"
 #include "playerbot/strategy/actions/RpgSubActions.h"
@@ -448,6 +451,46 @@ bool DebugAction::Execute(Event& event)
                 SET_AI_VALUE2(ForceItemUsage, "force item usage", itemId, ForceItemUsage::FORCE_USAGE_KEEP);
                 out << ", kept until level " << item->GetProto()->RequiredLevel;
             }
+        }
+        ai->TellPlayer(requester, out.str());
+        return true;
+    }
+    else if (text.find("respec ") == 0)
+    {
+        // respec <premade spec>, such as "respec pve fury": all talents anew, for free, and from now on by that plan. For the console
+        // and game masters.
+        if (!isMod)
+            return false;
+
+        const std::string name = text.substr(7);
+        TalentPath* path = nullptr;
+        for (TalentPath* candidate : ChangeTalentsAction::getPremadePaths(bot->getClass(), name))
+            if (candidate->name == name)
+                path = candidate;
+
+        std::ostringstream out;
+        out << "respec: ";
+        if (!path)
+            out << "no premade spec " << name << " for this class";
+        else if (!bot->IsAlive() || bot->IsInCombat() || bot->IsTaxiFlying() || bot->IsBeingTeleported())
+            out << "not now, the bot is dead, in a fight or on its way";
+        else
+        {
+            const uint32 guid = bot->GetGUIDLow();
+            out << sRandomItemMgr.GetPlayerSpecName(bot);
+            bot->resetTalents(true);
+            sRandomPlayerbotMgr.SetValue(guid, "specLink", 0);
+            sRandomPlayerbotMgr.SetValue(guid, "specNo", path->id + 1);
+            std::ostringstream ignored;
+            ChangeTalentsAction::AutoSelectTalents(bot, &ignored);
+            // What it does in a fight goes by its talents
+            ai->ResetStrategies();
+            context->ClearValues("item usage");
+            const std::map<uint32, int32> tabs = AiFactory::GetPlayerSpecTabs(bot);
+            out << " -> " << sRandomItemMgr.GetPlayerSpecName(bot) << " ";
+            for (auto const& [tab, points] : tabs)
+                out << (tab ? "/" : "") << points;
+            out << ", " << bot->GetFreeTalentPoints() << " points left";
         }
         ai->TellPlayer(requester, out.str());
         return true;
