@@ -33,6 +33,9 @@ namespace ai
         // Killed by one that is not from there: for two hours.
         void PutOffPlace(const WorldPosition& place, time_t now = time(nullptr));
         void PutOff(TravelDestination* destination, uint32 level, time_t now = time(nullptr));
+        // It could not get there. The second time within half an hour it leaves the goal alone for two hours: six bots chose the same
+        // creature at the top of a tower for days, with no path up (2026-12-31).
+        void NoWay(TravelDestination* destination, uint32 level, time_t now = time(nullptr));
         bool Avoids(TravelDestination* destination, uint32 level, time_t now = time(nullptr)) const;
         bool AvoidsPlace(TravelDestination* destination, const WorldPosition& place, uint32 level, time_t now = time(nullptr)) const;
         bool AvoidsObjectives(uint32 questId, uint32 level, time_t now = time(nullptr)) const;
@@ -53,6 +56,7 @@ namespace ai
         uint32 owner = 0; // Nothing is saved without one
         bool ofAlliance = false;
         std::map<uint64, Goal> goals;
+        std::map<uint64, time_t> noWays; // When it last failed to get there
         std::vector<std::pair<WorldPosition, time_t>> lastDeaths;
         std::vector<std::pair<WorldPosition, time_t>> putOffPlaces; // and until when
         std::vector<std::pair<WorldPosition, uint32>> places; // and the level from which it is fit for the bot

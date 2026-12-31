@@ -394,6 +394,16 @@ TestResult RequireGoalPutOff::Execute(const std::string& params, Player* bot,
     if (!once.Avoids(goal, level, now + 2 * HOUR - MINUTE) || once.Avoids(goal, level, now + 2 * HOUR + MINUTE))
         return fail("One death does not put the goal off for two hours");
 
+    // No way there: once may be chance
+    DeadlyGoals cutOff;
+    cutOff.NoWay(goal, level, now - HOUR);
+    cutOff.NoWay(goal, level, now - MINUTE);
+    if (cutOff.Avoids(goal, level, now))
+        return fail("Failing to get there once in half an hour puts the goal off");
+    cutOff.NoWay(goal, level, now);
+    if (!cutOff.Avoids(goal, level, now + 2 * HOUR - MINUTE) || cutOff.Avoids(goal, level, now + 2 * HOUR + MINUTE))
+        return fail("Failing to get there twice does not put the goal off for two hours");
+
     // What a restart leaves of a death: the line saved for it
     DeadlyGoals afterRestart;
     const bool recalled = afterRestart.Recall("death", DeadlyGoals::DeathLine(goal, level, now - HOUR), level, now);

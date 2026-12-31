@@ -196,6 +196,23 @@ void DeadlyGoals::PutOff(TravelDestination* destination, uint32 level, time_t no
     }
 }
 
+void DeadlyGoals::NoWay(TravelDestination* destination, uint32 level, time_t now)
+{
+    const uint64 key = destination ? KeyOf(destination) : 0;
+    if (!key)
+        return;
+
+    auto const before = noWays.find(key);
+    if (before == noWays.end() || now - before->second > AGAIN_WITHIN)
+    {
+        noWays[key] = now;
+        return;
+    }
+
+    noWays.erase(before);
+    PutOff(destination, level, now);
+}
+
 void DeadlyGoals::PutOff(uint64 key, uint32 level, time_t until)
 {
     Goal& goal = goals[key];
