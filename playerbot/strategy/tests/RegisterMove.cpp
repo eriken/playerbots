@@ -1801,6 +1801,21 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // A creature that gives no experience is left alone, one that does is not: Slimeshell Makrura (18 to 19) for a bot of 28 and of 20.
+    for (bool const gives : { false, true })
+        RegisterTest(gives ? "grind_attacks_what_gives_experience" : "grind_leaves_what_gives_no_experience", {
+            needAlive,
+            std::string("monitor spawned mob looted => ") + (gives ? "pass" : "fail") + " \"The bot killed the creature after <time elapsed>\"",
+            std::string("monitor time > 60 => ") + (gives ? "fail" : "pass") + " \"The bot left the creature alone\"",
+            std::string("require bot is level=") + (gives ? "20" : "28") + " class=warrior race=orc",
+            "nc -bg,-travel,-rpg,-wander,-gather,-grind",
+            gives ? "teleport 1;172;-4700;19;0" : "teleport 1;-6360;-3960;-58.5;0",
+            "wait 3",
+            "spawn mob 6020 dist=12 level=18 xp still",
+            "nc +grind",
+            "observe"
+        });
+
     // One in good health loots at once.
     RegisterTest("loot_at_once_when_healthy", {
         needAlive,

@@ -16,6 +16,7 @@
 #include "BotTests.h"
 #include "Globals/ObjectAccessor.h"
 #include "HelpParty.h"
+#include "Tools/Formulas.h"
 
 using namespace ai;
 using namespace MaNGOS;
@@ -786,7 +787,12 @@ bool GrindTravelDestination::IsPossible(const PlayerTravelInfo& info) const
     float levelMod = botPowerLevel / 500.0f; //(0-0.2f)
     float levelBoost = botPowerLevel / 50.0f; //(0-2.0f)
 
-    int32 maxLevel = std::max(botLevel * (0.5f + levelMod), botLevel - 5.0f + levelBoost);
+    // Only what gives experience (the user's wish, 2026-12-31): a fifth of all fights gave none.
+    const int32 grayLevel = MaNGOS::XP::GetGrayLevel(botLevel);
+    if ((int32)cInfo->MinLevel <= grayLevel)
+        return false;
+
+    const int32 maxLevel = std::max<int32>(std::max(botLevel * (0.5f + levelMod), botLevel - 5.0f + levelBoost), std::min(grayLevel + 3, botLevel));
 
     if ((int32)cInfo->MaxLevel > maxLevel) //@lvl5 max = 3, @lvl60 max = 57
         return false;

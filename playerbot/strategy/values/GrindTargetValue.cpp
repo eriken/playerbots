@@ -283,6 +283,15 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
             }
         }
 
+        // Nothing to learn from it: only if it starts the fight. It was one time in 51 for each creature at every look around until
+        // 2026-12-31, and a fifth of all fights gave no experience.
+        if (creature && !needForQuest && unit->GetVictim() != bot && creature->GetLevel() <= MaNGOS::XP::GetGrayLevel(bot->GetLevel()))
+        {
+            if (ai->HasStrategy("debug grind", BotState::BOT_STATE_NON_COMBAT))
+                ai->TellPlayer(GetMaster(), chat->formatWorldobject(unit) + " ignored (gives no experience).");
+            continue;
+        }
+
         if (entry && !needForQuest)
         {
             if (urand(0, 100) < 99 && travelTargetWorking && !isGrindTravelDest)
