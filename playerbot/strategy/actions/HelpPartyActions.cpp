@@ -6,6 +6,9 @@
 #include "playerbot/TravelMgr.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/values/QuestValues.h"
+#include "Grids/GridNotifiers.h"
+#include "Grids/GridNotifiersImpl.h"
+#include "Grids/CellImpl.h"
 
 using namespace ai;
 
@@ -16,7 +19,7 @@ static void SetErrand(PlayerbotAI* ai, WorldPosition const& place, std::string c
     TravelTarget* target = AI_VALUE(TravelTarget*, "travel target");
     target->SetTarget(TemporaryTravelDestination::Create(place));
     target->SetGroupCopy(GuidPosition());
-    target->SetConditions({ condition });
+    target->SetConditions(condition.empty() ? std::vector<std::string>() : std::vector<std::string>{ condition });
     target->SetForced(true);
     target->SetStatus(TravelStatus::TRAVEL_STATUS_TRAVEL);
     RESET_AI_VALUE(GuidPosition, "rpg target");
@@ -36,6 +39,80 @@ bool AskForHelpAction::Execute(Event& /*event*/)
         return false;
 
     ai->RunInWorldThread([need](Player* bot) { HelpParty::Form(bot, need); });
+    return true;
+}
+
+static Creature* FindCreature(Player* bot, uint32 entry, float range, bool alive)
+{
+    Creature* found = nullptr;
+    MaNGOS::NearestCreatureEntryWithLiveStateInObjectRangeCheck check(*bot, entry, alive, !alive, range);
+    MaNGOS::CreatureLastSearcher<MaNGOS::NearestCreatureEntryWithLiveStateInObjectRangeCheck> searcher(found, check);
+    Cell::VisitGridObjects(bot, searcher, range);
+    return found;
+}
+
+bool HelpPartyAction::BringElite(HelpParty::Party const& party)
+{
+    HelpParty::Need const& need = party.need;
+
+    // "attack quest summons" sees to it, and then the leader loots.
+    if (FindCreature(bot, need.elite, 100.0f, true))
+        return false;
+    if (Creature* corpse = FindCreature(bot, need.elite, 100.0f, false))
+        if (corpse->HasFlag(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_LOOTABLE))
+            return false;
+
+    Creature* giver = FindCreature(bot, need.giver, 100.0f, true);
+    if (!giver)
+    {
+        if (need.place.distance(WorldPosition(bot)) > 40.0f && !IsErrandTo(AI_VALUE(TravelTarget*, "travel target"), need.place))
+            SetErrand(ai, need.place, "");
+        return false;
+    }
+
+    const bool isHome = giver->HasFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
+    if (bot->GetQuestStatus(need.quest) == QUEST_STATUS_INCOMPLETE)
+    {
+        // It was taken before, and the elite has come and gone: once more.
+        if (isHome && time(nullptr) - taken > 15)
+        {
+            ai->DropQuest(need.quest);
+            return true;
+        }
+
+        if (bot->GetDistance(giver) > 12.0f)
+            return MoveNear(giver, 6.0f);
+        SetDuration(1000);
+        return true;
+    }
+
+    if (bot->GetDistance(giver) > INTERACTION_DISTANCE - 1.0f)
+        return bot->IsMoving() ? false : MoveNear(giver, 2.0f);
+
+    // Everybody here and rested.
+    bool ready = isHome;
+    for (ObjectGuid guid : party.members)
+    {
+        Player* member = sObjectMgr.GetPlayer(guid);
+        ready = ready && member && member->IsInWorld() && member->IsAlive() && !member->IsInCombat() && member->GetMapId() == bot->GetMapId() &&
+            bot->GetDistance(member) < 25.0f && member->GetHealthPercent() > 85.0f &&
+            (member->GetPowerType() != POWER_MANA || member->GetPower(POWER_MANA) * 100 > member->GetMaxPower(POWER_MANA) * 85);
+    }
+
+    if (ready)
+    {
+        WorldPacket packet(CMSG_QUESTGIVER_ACCEPT_QUEST);
+        packet << giver->GetObjectGuid();
+        packet.rpos(0);
+        ai->DoSpecificAction("accept all quests", Event("rpg action", packet), true);
+        if (bot->GetQuestStatus(need.quest) == QUEST_STATUS_INCOMPLETE)
+        {
+            taken = time(nullptr);
+            sLog.outString("[HelpParty] %s takes %s", bot->GetName(), sObjectMgr.GetQuestTemplate(need.quest)->GetTitle().c_str());
+        }
+    }
+
+    SetDuration(1000);
     return true;
 }
 
@@ -60,10 +137,11 @@ bool HelpPartyAction::Execute(Event& /*event*/)
     }
 
     // Done, they first walk out together: a healer left alone in Gallywix's tower was killed by the next Lookouts.
-    const bool walksOut = isLeader && party->gathered && bot->GetQuestStatus(party->need.quest) == QUEST_STATUS_COMPLETE &&
+    const bool walksOut = isLeader && party->gathered && !party->need.giver && bot->GetQuestStatus(party->need.quest) == QUEST_STATUS_COMPLETE &&
         party->need.place.distance(WorldPosition(bot)) < HelpParty::OUT_OF_DANGER;
 
-    if (over.empty() && isLeader && !walksOut && bot->GetQuestStatus(party->need.quest) != QUEST_STATUS_INCOMPLETE)
+    const bool notTaken = party->need.giver && bot->GetQuestStatus(party->need.quest) == QUEST_STATUS_NONE;
+    if (over.empty() && isLeader && !walksOut && !notTaken && bot->GetQuestStatus(party->need.quest) != QUEST_STATUS_INCOMPLETE)
         over = bot->GetQuestStatus(party->need.quest) == QUEST_STATUS_COMPLETE ? "the quest is done" : "the quest is gone";
     if (over.empty() && party->deaths >= HelpParty::MOST_DEATHS)
         over = "too many deaths";
@@ -103,7 +181,12 @@ bool HelpPartyAction::Execute(Event& /*event*/)
     }
 
     // The leader does the quest and nothing else, and the helpers follow.
-    if (walksOut)
+    if (isLeader && party->need.giver)
+    {
+        if (!bot->IsInCombat() && BringElite(*party))
+            return true;
+    }
+    else if (walksOut)
     {
         if (!IsErrandTo(target, party->meeting))
             SetErrand(ai, party->meeting, "help party walks out");

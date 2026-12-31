@@ -1,5 +1,6 @@
 #pragma once
 #include "MovementActions.h"
+#include "playerbot/HelpParty.h"
 
 namespace ai
 {
@@ -19,6 +20,11 @@ namespace ai
     public:
         HelpPartyAction(PlayerbotAI* ai) : MovementAction(ai, "help party") {}
         virtual bool Execute(Event& event) override;
+
+    private:
+        // The elite comes when the leader takes the quest, see HelpParty::Need::giver. False: go on as usual.
+        bool BringElite(HelpParty::Party const& party);
+        time_t taken = 0;
     };
 
     // To the boxes where rogues practise picking locks.

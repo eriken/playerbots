@@ -5,6 +5,7 @@
 #include "ItemUsageValue.h"
 #include "NearestGameObjects.h"
 #include "playerbot/TravelMgr.h"
+#include "playerbot/HelpParty.h"
 #include "playerbot/TripDanger.h"
 #include "playerbot/strategy/deathknight/DKActions.h"
 #include "playerbot/ServerFacade.h"
@@ -231,6 +232,19 @@ uint32 NeedQuestObjectiveValue::LockAbove(Player* bot, uint32 objectEntry)
 
 Creature* NeedQuestObjectiveValue::SummonedFoe(Player* bot)
 {
+	// The elite that came to a help party: the leader attacks it, and the others help.
+	if (auto party = HelpParty::Of(bot->GetObjectGuid()))
+		if (party->gathered && party->need.giver && party->leader == bot->GetObjectGuid() && bot->GetQuestStatus(party->need.quest) == QUEST_STATUS_INCOMPLETE)
+		{
+			std::list<Unit*> creatures;
+			MaNGOS::AllCreaturesOfEntryInRangeCheck check(bot, party->need.elite, 40.0f);
+			MaNGOS::UnitListSearcher<MaNGOS::AllCreaturesOfEntryInRangeCheck> searcher(creatures, check);
+			Cell::VisitAllObjects(bot, searcher, 40.0f);
+			for (Unit* creature : creatures)
+				if (creature->IsAlive() && bot->IsWithinLOSInMap(creature))
+					return static_cast<Creature*>(creature);
+		}
+
 	for (auto& [questId, objectives] : SummonAtFocusQuests())
 	{
 		if (bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
@@ -2271,6 +2285,9 @@ const std::set<uint32>& CanAcceptQuestValue::QuestsWithoutWay()
 bool CanAcceptQuestValue::IsWorthTaking(Player* bot, Quest const* quest)
 {
 	PlayerbotAI* ai = bot->GetPlayerbotAI();
+	if (ai && sRandomPlayerbotMgr.IsRandomBot(bot) && !ai->HasActivePlayerMaster() && !HelpParty::MayTake(bot, quest->GetQuestId()))
+		return false;
+
 	if (!ai || !sRandomPlayerbotMgr.IsRandomBot(bot) || ai->HasActivePlayerMaster() || quest->GetRequiredClasses() || quest->IsAutoComplete())
 		return true;
 

@@ -19,6 +19,7 @@ namespace ai
             uint32 quest = 0;
             uint32 elite = 0;    // Creature entry
             WorldPosition place; // Its spawn
+            uint32 giver = 0;    // It has none, and comes when the quest is taken from this one, who stands at the place
             explicit operator bool() const { return quest; }
         };
 
@@ -45,6 +46,9 @@ namespace ai
         // What the bot can't do on its own: an elite in the open world of its continent that its class quest wants, not far above it.
         static Need NeedOf(Player* bot);
         static bool MayAsk(Player* bot);
+        // The elite comes as soon as such a quest is taken. A bot on its own leaves it, until its party stands ready there.
+        static bool BringsElite(uint32 quest);
+        static bool MayTake(Player* bot, uint32 quest);
 
         static std::optional<Party> Of(ObjectGuid guid);
         // On the way to the meeting place: nobody follows anybody yet.

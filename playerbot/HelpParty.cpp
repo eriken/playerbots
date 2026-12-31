@@ -21,6 +21,11 @@ namespace
     constexpr int HELPER_LEVELS_ABOVE = 10;
     constexpr uint32 BEAR_FORM = 5487;
 
+    // Quests whose giver summons the elite as soon as they are taken. Qumollo was the first to take The Summoning, and Cyclonian
+    // killed him in 43 seconds (2026-12-31).
+    struct Summoning { uint32 quest, elite, giver; };
+    constexpr Summoning summonings[] = { { 1713, 6239, 6176 } };
+
     std::vector<HelpParty::Party>::iterator Find(ObjectGuid guid)
     {
         return std::find_if(parties.begin(), parties.end(), [guid](HelpParty::Party const& party)
@@ -109,6 +114,21 @@ HelpParty::Need HelpParty::NeedOf(Player* bot)
     AiObjectContext* context = ai->GetAiObjectContext();
     const WorldPosition botPos(bot);
 
+    for (Summoning const& summoning : summonings)
+    {
+        Quest const* quest = sObjectMgr.GetQuestTemplate(summoning.quest);
+        CreatureInfo const* elite = ObjectMgr::GetCreatureTemplate(summoning.elite);
+        const QuestStatus status = bot->GetQuestStatus(summoning.quest);
+        if (!quest || !elite || bot->GetQuestRewardStatus(summoning.quest) || elite->MaxLevel > bot->GetLevel() + LEVELS_ABOVE_LEADER ||
+            (status == QUEST_STATUS_NONE ? !bot->CanTakeQuest(quest, false) : status != QUEST_STATUS_INCOMPLETE))
+            continue;
+
+        for (TravelDestination* destination : sTravelMgr.GetDestinations(PlayerTravelInfo(bot), (uint32)TravelDestinationPurpose::QuestGiver, { (int32)summoning.quest }, false, 0))
+            for (WorldPosition* point : destination->GetPoints())
+                if (destination->GetEntry() == int32(summoning.giver) && point->getMapId() == bot->GetMapId())
+                    return { summoning.quest, summoning.elite, *point, summoning.giver };
+    }
+
     for (auto& [questId, status] : bot->getQuestStatusMap())
     {
         if (status.m_rewarded || status.m_status != QUEST_STATUS_INCOMPLETE)
@@ -166,6 +186,20 @@ HelpParty::Need HelpParty::NeedOf(Player* bot)
     }
 
     return {};
+}
+
+bool HelpParty::BringsElite(uint32 quest)
+{
+    return std::any_of(std::begin(summonings), std::end(summonings), [quest](Summoning const& summoning) { return summoning.quest == quest; });
+}
+
+bool HelpParty::MayTake(Player* bot, uint32 quest)
+{
+    if (!BringsElite(quest))
+        return true;
+
+    const std::optional<Party> party = Of(bot->GetObjectGuid());
+    return party && party->gathered && party->leader == bot->GetObjectGuid() && party->need.quest == quest;
 }
 
 bool HelpParty::MayAsk(Player* bot)

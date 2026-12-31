@@ -2538,6 +2538,36 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Cyclonian comes when the warrior takes the quest: not before the tank and the healer are with it.
+    RegisterTest("help_party_cyclonian_1713", {
+        "monitor help party done 1713 => pass \"The heart is won and the party has parted after <time elapsed>\"",
+        "monitor time > 1500 => fail \"The party did not do it, the warrior is at <current position>\"",
+        "require bot is level=40 class=warrior race=orc",
+        "spawn level=40 class=warrior race=orc role=tank login=1 group=",
+        "spawn level=40 class=priest race=troll role=healer login=1 group=",
+        "move spawn all 0;-30;-920;55;0",
+        "nc -bg,-travel", // No errand home first
+        "take ranged",
+        "reward quest 1712",
+        "teleport 0;-20;-930;55;0",
+        "wait 5",
+        "do action ask for help",
+        "wait 3",
+        "nc +travel",
+        "observe"
+    });
+
+    // On its own a warrior leaves it.
+    RegisterTest("quest_warrior_waits_for_party_1713", {
+        "monitor quest active 1713 => fail \"The warrior took the quest on its own after <time elapsed>\"",
+        "monitor time > 90 => pass \"The warrior left the quest with Bath'rah\"",
+        "require bot is level=36 class=warrior race=orc",
+        "nc -bg,-travel",
+        "reward quest 1712",
+        "teleport 0;252;-1462;53.5;0",
+        "observe"
+    });
+
     // The chest at the top of Klaven's Tower takes a lockpicking skill of 70.
     RegisterTest("quest_klavens_tower_2359", {
         needAlive,
