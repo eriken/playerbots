@@ -1816,6 +1816,24 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // The cloth of The Tome of Divinity: from bandits, not from the wolves of which one in 5000 has some.
+    for (bool const bandit : { false, true })
+        RegisterTest(bandit ? "grind_quest_cloth_from_bandit" : "grind_quest_cloth_not_from_wolf", {
+            needAlive,
+            std::string("monitor spawned mob looted => ") + (bandit ? "pass" : "fail") + " \"The paladin killed it after <time elapsed>\"",
+            std::string("monitor time > 60 => ") + (bandit ? "fail" : "pass") + " \"The paladin left it alone\"",
+            "require bot is level=20 class=paladin race=human",
+            "nc -bg,-travel,-rpg,-wander,-gather,-grind",
+            bandit ? "teleport 1;-600;-2550;92;0" : "teleport 1;3313;-1437;175;0",
+            "accept quest 1642", "complete quest 1642", "reward quest 1642",
+            "accept quest 1643", "complete quest 1643", "reward quest 1643",
+            "accept quest 1644",
+            "wait 3",
+            std::string("spawn mob ") + (bandit ? "116" : "525") + " dist=12 level=6 xp still",
+            "nc +grind",
+            "observe"
+        });
+
     // One in good health loots at once.
     RegisterTest("loot_at_once_when_healthy", {
         needAlive,

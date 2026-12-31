@@ -1188,7 +1188,18 @@ bool NeedQuestObjectiveValue::IsNeeded(PlayerbotAI* ai, uint32 questId, uint32 o
 	{
 		std::list<int32> drops = GAI_VALUE2(std::list<int32>, "item drop list", quest->ReqItemId[objective]);
 		if (std::find(drops.begin(), drops.end(), entry) != drops.end())
-			return true;
+		{
+			// As in the relations above: what everybody can loot is looked for where it drops often, if there is such a place. One Mangy
+			// Wolf in 5000 carries Linen Cloth, and paladins hunted them for The Tome of Divinity (2026-12-31).
+			auto const dropsOften = [&](int32 source)
+			{
+				return GAI_VALUE2(float, "loot chance", std::to_string(source) + " " + std::to_string(quest->ReqItemId[objective])) > 5.0f;
+			};
+
+			ItemPrototype const* proto = sObjectMgr.GetItemPrototype(quest->ReqItemId[objective]);
+			if (!proto || proto->Class == ITEM_CLASS_QUEST || dropsOften(entry) || std::none_of(drops.begin(), drops.end(), dropsOften))
+				return true;
+		}
 
 		auto combined = CombineQuests().find(questId);
 		if (combined != CombineQuests().end() && combined->second.count(objective) && entry < 0 && combined->second.at(objective).objects.count(-entry))
