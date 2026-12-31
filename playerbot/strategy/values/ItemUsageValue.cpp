@@ -1924,6 +1924,11 @@ uint32 ItemUsageValue::BandageToMake(Player* bot)
         if (!spell || !MakesBandage(spell) || !bot->HasItemCount(spell->Reagent[0], spell->ReagentCount[0]))
             continue;
 
+        // Not from cloth that a quest asks for: four paladins killed 14,000 creatures in a day and a half for the ten Linen Cloth of
+        // The Tome of Divinity, and made hundreds of bandages (2026-12-31).
+        if (IsNeededForQuest(bot, spell->Reagent[0], true))
+            continue;
+
         ItemPrototype const* made = sObjectMgr.GetItemPrototype(spell->EffectItemType[0]);
         const uint32 rank = made->RequiredSkillRank;
         if (rank >= skillRank && ShouldCraftSpellValue::SpellGivesSkillUp(spellId, bot))

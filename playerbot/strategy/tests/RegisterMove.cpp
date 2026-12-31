@@ -3787,6 +3787,24 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The Tome of Divinity wants ten Linen Cloth: those are no bandages to be.
+    RegisterTest("bot_keeps_quest_cloth", {
+        needAlive,
+        "monitor has item 1251 > 0 => fail \"The paladin made a bandage of the quest's cloth\"",
+        "monitor time > 45 => pass \"The paladin kept the cloth for its quest\"",
+        "require bot is level=14 class=paladin race=human",
+        "learn 3273",
+        "learn 3275",
+        "unlearn 3276",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 0;-9460;62;56;0",
+        "accept quest 1642", "complete quest 1642", "reward quest 1642",
+        "accept quest 1643", "complete quest 1643", "reward quest 1643",
+        "accept quest 1644",
+        "give 2589 8",
+        "observe"
+    });
+
     // Someone on the road stops once, makes them all and goes on.
     RegisterTest("bot_makes_bandages_on_the_road", {
         gmInvisible,
