@@ -229,7 +229,8 @@ bool LootObject::IsLootPossible(Player* bot)
     if (reqItem && !bot->HasItemCount(reqItem, 1))
     {
         bool canOpen = false;
-        // If this is a chest and it was locked before, check if it's unlocked now so we don't need item
+        // A chest that is marked as locked and no longer is needs no key. One without the mark may still have a lock: five bots
+        // stood at the Worn Chest in Ashenvale without its key for half an hour (2026-12-31).
         if (guid.IsGameObject())
         {
             GameObject* go = ai->GetGameObject(guid);
@@ -238,7 +239,7 @@ bool LootObject::IsLootPossible(Player* bot)
                 uint32 lootid = go->GetGOInfo()->GetLootId();
                 if (lootid && go->GetGOInfo()->type == GAMEOBJECT_TYPE_CHEST)
                 {
-                    if (!go->HasFlag(GAMEOBJECT_FLAGS, GO_FLAG_LOCKED))
+                    if ((go->GetGOInfo()->flags & GO_FLAG_LOCKED) && !go->HasFlag(GAMEOBJECT_FLAGS, GO_FLAG_LOCKED))
                         canOpen = true;
                 }
             }

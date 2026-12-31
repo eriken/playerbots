@@ -1756,6 +1756,51 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The Worn Chest of Raene's Cleansing opens to the Wooden Key only, which the ancients around it drop. Five bots stood at the
+    // chest without it (2026-12-31).
+    RegisterTest("quest_locked_chest_key_first", {
+        needAlive,
+        "monitor spawned mob looted => pass \"The bot hunted and looted what drops the key after <time elapsed>\"",
+        "monitor time > 180 => fail \"The bot did not go for the key, it is at <current position>\"",
+        "require bot is level=29 class=hunter race=night_elf",
+        "nc -bg,-travel", // No errand to town first
+        "money 0",
+        "accept quest 1026",
+        "teleport 1;3313;-1437;175;0", "spawn mob 3919 dist=25", // The others hunt the few there are
+        "do doquest 1026", "wait 3", "do action request quest travel target", "nc +travel",
+        "observe"
+    });
+
+    RegisterTest("quest_locked_chest_with_key", {
+        needAlive,
+        "monitor has item 5464 => pass \"The bot opened the chest after <time elapsed>\"",
+        "monitor time > 240 => fail \"The bot did not open the chest, it is at <current position>\"",
+        "require bot is level=29 class=hunter race=night_elf",
+        "nc -bg,-travel", // No errand to town first
+        "money 0",
+        "accept quest 1026",
+        "give 5475",
+        "teleport 1;3340;-1420;176;0",
+        "wait 3", "do action request quest travel target", "nc +travel",
+        "observe"
+    });
+
+    // Keeper Ordanus at the top of his tree house: the ramp up from the ground was cut in two in the navigation mesh, and none of
+    // 27 bots had ever got to him (2026-12-31).
+    RegisterTest("movement_up_to_ordanus", {
+        gmInvisible,
+        "monitor bot dead => abort \"Bot died test interupted\"",
+        "monitor straight distance to 1;2698.6;-1878.4;234.4;0 < 8 => pass \"The bot got up after <time elapsed>\"",
+        "monitor time > 240 => fail \"The bot did not get up, it is at <current position>\"",
+        "require bot is level=60 race=tauren",
+        "nc -bg,-rpg,-grind,-wander,-travel",
+        "teleport 1;2620;-1850;190;0",
+        "wait 3",
+        "set destination 1;2698.6;-1878.4;234.4;0",
+        "observe",
+        gmVisible
+    });
+
     // One in good health loots at once.
     RegisterTest("loot_at_once_when_healthy", {
         needAlive,

@@ -63,6 +63,22 @@ bool OpenLootAction::Execute(Event& event)
         AI_VALUE(LootObjectStack*, "available loot")->Remove(lootObject.guid);
         context->GetValue<LootObject>("loot target")->Set(LootObject());
     }
+    else if (!lootObject.IsEmpty())
+    {
+        // It does not open: leave it, or the bot stands there for good, as it goes nowhere with something left to loot.
+        const time_t now = time(0);
+        if (lootObject.guid != failing || now - failedAt > 10)
+        {
+            failing = lootObject.guid;
+            failingSince = now;
+        }
+        failedAt = now;
+        if (now - failingSince > 30)
+        {
+            AI_VALUE(LootObjectStack*, "available loot")->GiveUp(lootObject.guid);
+            SET_AI_VALUE(LootObject, "loot target", LootObject());
+        }
+    }
     return result;
 }
 

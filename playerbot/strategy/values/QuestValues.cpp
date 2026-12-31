@@ -229,6 +229,30 @@ uint32 NeedQuestObjectiveValue::LockAbove(Player* bot, uint32 objectEntry)
 	return 0;
 }
 
+uint32 NeedQuestObjectiveValue::KeyToAllSources(uint32 itemId)
+{
+	uint32 keyId = 0;
+	for (int32 source : GAI_VALUE2(std::list<int32>, "item drop list", itemId))
+	{
+		GameObjectInfo const* object = source < 0 ? sObjectMgr.GetGameObjectInfo(-source) : nullptr;
+		LockEntry const* lock = object ? sLockStore.LookupEntry(object->GetLockId()) : nullptr;
+		uint32 key = 0;
+		if (lock)
+			for (uint32 i = 0; i < 8; ++i)
+			{
+				if (lock->Type[i] == LOCK_KEY_SKILL) // Opened in another way too
+					return 0;
+				if (lock->Type[i] == LOCK_KEY_ITEM && !key)
+					key = lock->Index[i];
+			}
+
+		if (!key || (keyId && key != keyId))
+			return 0;
+		keyId = key;
+	}
+	return keyId;
+}
+
 uint32 NeedQuestObjectiveValue::EmoteToEvent(uint32 questId, uint32 creatureEntry)
 {
 	auto const quest = EmoteEventQuests().find(questId);
@@ -514,6 +538,18 @@ const std::map<uint32, std::map<uint32, std::vector<NeedQuestObjectiveValue::Fet
 					}
 				}
 				continue;
+			}
+
+			// What only lies in a locked chest: first the key, where something drops it (2026-12-31, the Worn Chest of Raene's Cleansing).
+			for (uint32 objective = 0; objective < 3; objective++)
+			{
+				const uint32 keyId = quest->ReqItemId[objective] ? KeyToAllSources(quest->ReqItemId[objective]) : 0;
+				if (!keyId || keyId == quest->GetSrcItemId())
+					continue;
+
+				std::list<int32> sources = GAI_VALUE2(std::list<int32>, "item drop list", keyId);
+				if (!sources.empty())
+					found[questId][objective].push_back({ keyId, std::set<int32>(sources.begin(), sources.end()) });
 			}
 
 			for (uint32 objective = 0; objective < 3; objective++)

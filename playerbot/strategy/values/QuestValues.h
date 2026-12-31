@@ -313,6 +313,8 @@ namespace ai
 
         // The lockpicking skill this object takes, if the bot has less, else 0.
         static uint32 LockAbove(Player* bot, uint32 objectEntry);
+        // The key without which there is no getting at the item, 0 if it can be had in another way
+        static uint32 KeyToAllSources(uint32 itemId);
         // The priests' Garments quests: the quest for which this wounded guard still wants its Lesser Heal and Fortitude.
         static uint32 NeededGarmentsQuest(Player* bot, uint32 creatureEntry);
         virtual bool Calculate() override;

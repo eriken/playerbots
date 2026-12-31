@@ -19,6 +19,9 @@ namespace ai
 
     private:
         bool DoLoot(LootObject& lootObject);
+        ObjectGuid failing; // What it can't get open
+        time_t failingSince = 0;
+        time_t failedAt = 0;
         uint32 GetOpeningSpell(LootObject& lootObject);
         uint32 GetOpeningSpell(LootObject& lootObject, GameObject* go);
         bool CanOpenLock(LootObject& lootObject, const SpellEntry* pSpellInfo, GameObject* go);
