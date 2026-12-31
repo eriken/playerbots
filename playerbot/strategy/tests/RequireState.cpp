@@ -227,6 +227,32 @@ TestResult RequireTripSafeEnough::Execute(const std::string& params, Player* bot
     return danger > TripDanger::TOO_MUCH ? TestResult::FAIL : TestResult::PASS;
 }
 
+static TestResult Visit(const std::string& params, Player* bot, bool wantTooHigh, std::string& message)
+{
+    message = "The bot can't visit npc " + params + " at all";
+    for (TravelDestination* destination : sTravelMgr.GetDestinations(PlayerTravelInfo(bot), (uint32)TravelDestinationPurpose::GenericRpg, { atoi(params.c_str()) }, false, 0))
+        if (WorldPosition* place = destination->GetClosestPoint(bot))
+        {
+            const bool tooHigh = ChooseTravelTargetAction::IsAreaTooHigh(bot, destination, *place);
+            message = std::string("The creatures around npc ") + params + (tooHigh ? " are too high" : " are no problem") + ", they count as level " +
+                std::to_string(TripDanger::HostileLevel(place->getMapId(), place->getX(), place->getY(), place->getZ(), bot->GetTeam() == ALLIANCE));
+            return tooHigh == wantTooHigh ? TestResult::PASS : TestResult::FAIL;
+        }
+    return TestResult::FAIL;
+}
+
+TestResult RequireVisitTooHigh::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    return Visit(params, bot, true, message);
+}
+
+TestResult RequireVisitFine::Execute(const std::string& params, Player* bot,
+            PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    return Visit(params, bot, false, message);
+}
+
 TestResult RequireAreaLevel::Execute(const std::string& params, Player* bot,
             PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {

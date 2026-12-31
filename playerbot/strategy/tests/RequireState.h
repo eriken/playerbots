@@ -73,6 +73,23 @@ namespace ai
         std::string GetName() const override { return "require trip safe enough"; }
     };
 
+    // "require visit too high <npc>", "require visit fine <npc>": whether the bot leaves somebody alone for the creatures around
+    class RequireVisitTooHigh : public TestRequire
+    {
+    public:
+        virtual TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "require visit too high"; }
+    };
+
+    class RequireVisitFine : public TestRequire
+    {
+    public:
+        virtual TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "require visit fine"; }
+    };
+
     // "require area level <map;x;y;z> <from>-<to>": how high the creatures there count for the bot's side
     class RequireAreaLevel : public TestRequire
     {

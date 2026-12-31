@@ -49,6 +49,8 @@ TestAction::TestAction(PlayerbotAI* ai, std::string name)
     commands.push_back(std::make_unique<RequireThreat>());
     commands.push_back(std::make_unique<RequireTripTooDangerous>());
     commands.push_back(std::make_unique<RequireTripSafeEnough>());
+    commands.push_back(std::make_unique<RequireVisitTooHigh>());
+    commands.push_back(std::make_unique<RequireVisitFine>());
     commands.push_back(std::make_unique<RequireAreaLevel>());
     commands.push_back(std::make_unique<RequireGoalPutOff>());
     commands.push_back(std::make_unique<RequireWantsToWear>());

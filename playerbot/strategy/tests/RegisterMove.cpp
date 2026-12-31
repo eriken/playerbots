@@ -601,6 +601,30 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Bots passed the time with a dwarf in the caves before Uldaman, among Shadowforge dwarves of 35 to 37 (2026-12-31).
+    // Elites live there too, so the place counts as level 46.
+    RegisterTest("travel_visit_too_high", {
+        "monitor time > 3 => pass \"A bot of 21 leaves the dwarf before Uldaman alone\"",
+        "require bot is level=21 class=hunter race=dwarf",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 0;-5377;-2973;323;0",
+        "wait 3",
+        "require visit too high 2909", // Hammertoe Grez
+        "require visit fine 1090", // Mountaineer Wallbang in Thelsamar
+        "observe"
+    });
+
+    RegisterTest("travel_visit_fine_at_44", {
+        "monitor time > 3 => pass \"A bot of 44 may visit the dwarf before Uldaman\"",
+        "require bot is level=44 class=hunter race=dwarf",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "teleport 0;-5377;-2973;323;0",
+        "wait 3",
+        "require visit fine 2909", // Hammertoe Grez
+        "require visit fine 1090", // Mountaineer Wallbang in Thelsamar
+        "observe"
+    });
+
     // From Ratchet the boat goes to Booty Bay, and the way on to Westfall is through Stranglethorn: Riho died there four times in a
     // night (2026-12-24). For a bot of 45 there is nothing to it, and the Crossroads are near.
     RegisterTest("travel_way_through_jungle_too_dangerous", {
