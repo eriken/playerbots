@@ -2579,6 +2579,32 @@ bool HasNearbyQuestTakerValue::Calculate()
 	return false;
 };
 
+// These have a dialog status of their own, so a bot never went anywhere to hand one in: Riho did other quests for nine hours with all
+// 24 charms for the cauldron in Alterac in the bags (2026-12-31).
+bool CanTurnInQuestValue::HasFinishedRepeatable(Player* bot, int32 questTaker)
+{
+	auto bounds = questTaker > 0 ? sObjectMgr.GetCreatureQuestInvolvedRelationsMapBounds(questTaker) : sObjectMgr.GetGOQuestInvolvedRelationsMapBounds(-questTaker);
+	for (auto itr = bounds.first; itr != bounds.second; ++itr)
+	{
+		Quest const* quest = sObjectMgr.GetQuestTemplate(itr->second);
+		if (!quest || !quest->IsActive() || !quest->IsAutoComplete() || !quest->IsRepeatable() || bot->GetQuestStatus(itr->second) != QUEST_STATUS_COMPLETE ||
+			!bot->CanRewardQuest(quest, false))
+			continue;
+
+		bool room = true;
+		for (uint32 i = 0; i < quest->GetRewItemsCount() && room; ++i)
+		{
+			ItemPosCountVec dest;
+			room = !quest->RewItemId[i] || bot->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, quest->RewItemId[i], quest->RewItemCount[i]) == EQUIP_ERR_OK;
+		}
+
+		if (room)
+			return true;
+	}
+
+	return false;
+}
+
 // Only for a reward the bot has room for: a shaman with the one Fire Sapta it can carry asked Telf Joolam for another without
 // end, instead of going on with its trial (2026-12-23).
 bool CanRepeatQuestValue::Calculate()

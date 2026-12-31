@@ -230,6 +230,23 @@ void TestRegistry::RegisterMoveTests()
         RegisterTest(name, lines);
     }
 
+    // From afar it sets out for the cauldron, and then hands in Cyclonian to Bath'rah beside it.
+    RegisterTest("quest_warrior_travels_to_cauldron", {
+        needAlive,
+        "monitor quest rewarded 1712 => pass \"The warrior handed in Cyclonian after <time elapsed>\"",
+        "monitor time > 600 => fail \"The warrior did not hand in Cyclonian, it is at <current position>\"",
+        "require bot is level=40 class=warrior race=orc",
+        "nc -bg,-travel",
+        "reward quest 1791", "accept quest 1712",
+        "give 3357 8", "give 3901 30", "give 4479 8", "give 4480 8", "give 4481 8",
+        "give 4599 20", "give 1645 20",
+        "teleport 0;-30;-920;55;0",
+        "wait 3",
+        "do action request quest travel target",
+        "nc +travel",
+        "observe"
+    });
+
     // It keeps them, too, though they are common goods and that quest is not in its log.
     RegisterTest("quest_warrior_keeps_charms", {
         needAlive,

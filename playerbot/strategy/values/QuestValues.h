@@ -220,11 +220,17 @@ namespace ai
         {
             uint32 dialogStatus = AI_VALUE2(uint32, "dialog status", getQualifier());
 #ifdef MANGOSBOT_ZERO  
-            return dialogStatus == DIALOG_STATUS_REWARD2;
+            if (dialogStatus == DIALOG_STATUS_REWARD2)
 #else
-            return dialogStatus == DIALOG_STATUS_REWARD2 || dialogStatus == DIALOG_STATUS_REWARD;
+            if (dialogStatus == DIALOG_STATUS_REWARD2 || dialogStatus == DIALOG_STATUS_REWARD)
 #endif  
+                return true;
+
+            return HasFinishedRepeatable(bot, atoi(getQualifier().c_str()));
         };
+
+        // A repeatable quest in the log with all it asks for in the bags, and room for its reward.
+        static bool HasFinishedRepeatable(Player* bot, int32 questTaker);
     };
 
     //Repeatable in quest to npc
