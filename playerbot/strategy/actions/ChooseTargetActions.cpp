@@ -40,7 +40,12 @@ bool AttackQuestSummonsAction::Execute(Event& event)
         return true;
     }
 
-    return Attack(nullptr, foe);
+    // As in "attack anything". Without it one that had not fought back yet was dropped at once and chosen again: Qumollo's first
+    // Cyclonian left after half a minute without a blow (2026-12-31).
+    if (!Attack(nullptr, foe))
+        return false;
+    SET_AI_VALUE(ObjectGuid, "attack target", foe->GetObjectGuid());
+    return true;
 }
 
 bool AttackAnythingAction::isUseful() 
