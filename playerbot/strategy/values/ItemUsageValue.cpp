@@ -798,34 +798,61 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
     if (IsIdleOffhand(itemProto, bot))
         return ItemUsage::ITEM_USAGE_NONE;
 
-    // The first of a weapon and a shield waits in the bags for the other: Dison gave up a rare axe for a green one and a common shield (2026-12-31).
-    if (Item* held = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND); held && held->GetProto()->InventoryType == INVTYPE_2HWEAPON &&
-        HealsWithShield(bot) && IsShieldOrItsWeapon(bot, itemProto) && !IsPlain(held->GetProto()) && !MustEquipForQuest(held->GetProto(), bot) && !MustEquipForQuest(itemProto, bot) &&
-        !(held->IsBroken() && IsPlain(itemProto)))
+    // With empty hands EquipUpgradesAction makes the choice.
+    Item* const heldMain = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+    if (heldMain && HealsWithShield(bot) && !MustEquipForQuest(itemProto, bot) && !MustEquipForQuest(heldMain->GetProto(), bot))
     {
-        if (IsPlain(itemProto))
-            return ItemUsage::ITEM_USAGE_NONE;
-
-        const std::list<Item*> carried = ai->InventoryParseItems("all", IterateItemsMask::ITERATE_ITEMS_IN_BAGS);
+        Item* const heldOff = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
+        const bool isPart = IsShieldOrItsWeapon(bot, itemProto);
         const uint32 score = sRandomItemMgr.ItemStatWeight(bot, itemQualifier);
-        const bool isShield = itemProto->InventoryType == INVTYPE_SHIELD;
-        Item* own = nullptr;
-        for (Item* item : carried)
+        const auto weightOf = [&](Item* item) { return item ? sRandomItemMgr.ItemStatWeight(bot, item) : 0; };
+        Item* const mine = CurrentItem(itemProto, bot);
+        const ItemUsage wanted = mine && mine != heldMain && mine != heldOff && mine->IsBroken() ? ItemUsage::ITEM_USAGE_BROKEN_EQUIP : ItemUsage::ITEM_USAGE_EQUIP;
+
+        if (heldMain->GetProto()->InventoryType == INVTYPE_2HWEAPON)
         {
-            if (!own && item->GetEntry() == itemQualifier.GetId() && item->GetItemRandomPropertyId() == itemQualifier.GetRandomPropertyId())
-                own = item;
-            else if (!IsPlain(item->GetProto()) && IsShieldOrItsWeapon(bot, item->GetProto()) && (item->GetProto()->InventoryType == INVTYPE_SHIELD) == isShield &&
-                sRandomItemMgr.ItemStatWeight(bot, item) >= score)
-                return ItemUsage::ITEM_USAGE_NONE;
+            // The first of a weapon and a shield waits in the bags for the other: Dison gave up a rare axe for a green one and a common shield (2026-12-31).
+            if (isPart && !IsPlain(heldMain->GetProto()) && !(heldMain->IsBroken() && IsPlain(itemProto)))
+            {
+                if (IsPlain(itemProto))
+                    return ItemUsage::ITEM_USAGE_NONE;
+
+                std::list<Item*> carried = ai->InventoryParseItems("all", IterateItemsMask::ITERATE_ITEMS_IN_BAGS);
+                const bool isShield = itemProto->InventoryType == INVTYPE_SHIELD;
+                Item* own = nullptr;
+                uint32 other = 0;
+                for (Item* item : carried)
+                {
+                    if (!own && item->GetEntry() == itemQualifier.GetId() && item->GetItemRandomPropertyId() == itemQualifier.GetRandomPropertyId())
+                        own = item;
+                    else if (!IsPlain(item->GetProto()) && IsShieldOrItsWeapon(bot, item->GetProto()))
+                    {
+                        if ((item->GetProto()->InventoryType == INVTYPE_SHIELD) != isShield)
+                            other = std::max(other, weightOf(item));
+                        else if (weightOf(item) >= score)
+                            return ItemUsage::ITEM_USAGE_NONE;
+                    }
+                }
+
+                if (!own) // At 60 the two together have to beat a rare or epic two-hander
+                    return !CanReplaceShield(bot, heldMain->GetProto()) || score + (other ? other : score) > weightOf(heldMain) ? ItemUsage::ITEM_USAGE_EQUIP : ItemUsage::ITEM_USAGE_NONE;
+                if (own->IsBroken())
+                    return ItemUsage::ITEM_USAGE_BROKEN_EQUIP;
+
+                carried.push_back(heldMain);
+                const std::vector<Item*> arms = BestHealerArms(bot, carried, heldMain);
+                return std::find(arms.begin(), arms.end(), own) != arms.end() ? ItemUsage::ITEM_USAGE_EQUIP : ItemUsage::ITEM_USAGE_KEEP;
+            }
         }
-
-        if (!own)
-            return ItemUsage::ITEM_USAGE_EQUIP;
-        if (own->IsBroken())
-            return ItemUsage::ITEM_USAGE_BROKEN_EQUIP;
-
-        const std::vector<Item*> pair = BestWeaponAndShield(bot, carried, held);
-        return std::find(pair.begin(), pair.end(), own) != pair.end() ? ItemUsage::ITEM_USAGE_EQUIP : ItemUsage::ITEM_USAGE_KEEP;
+        else if (itemProto->InventoryType == INVTYPE_2HWEAPON && itemProto->Class == ITEM_CLASS_WEAPON && IsShieldOrItsWeapon(bot, heldMain->GetProto()) &&
+            !(IsPlain(heldMain->GetProto()) && !IsPlain(itemProto)))
+        {
+            return CanReplaceShield(bot, itemProto) && score > weightOf(heldMain) + weightOf(heldOff) ? wanted : ItemUsage::ITEM_USAGE_NONE;
+        }
+        else if (itemProto->InventoryType == INVTYPE_HOLDABLE && heldOff && heldOff->GetProto()->InventoryType == INVTYPE_SHIELD && !(IsPlain(heldOff->GetProto()) && !IsPlain(itemProto)))
+            return CanReplaceShield(bot, itemProto) && score > weightOf(heldOff) ? wanted : ItemUsage::ITEM_USAGE_NONE;
+        else if (itemProto->InventoryType == INVTYPE_SHIELD && heldOff && heldOff->GetProto()->InventoryType == INVTYPE_HOLDABLE && !(IsPlain(itemProto) && !IsPlain(heldOff->GetProto())))
+            return !CanReplaceShield(bot, heldOff->GetProto()) || score > weightOf(heldOff) ? wanted : ItemUsage::ITEM_USAGE_NONE;
     }
 
     uint16 dest;
@@ -2258,27 +2285,63 @@ bool ItemUsageValue::IsShieldOrItsWeapon(Player* bot, ItemPrototype const* proto
         sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), sRandomItemMgr.GetPlayerSpecId(bot), proto));
 }
 
-std::vector<Item*> ItemUsageValue::BestWeaponAndShield(Player* bot, std::list<Item*> const& items, Item* twoHander)
+bool ItemUsageValue::CanReplaceShield(Player* bot, ItemPrototype const* proto)
+{
+    return bot->GetLevel() >= 60 && proto->Quality >= ITEM_QUALITY_RARE && (proto->InventoryType == INVTYPE_2HWEAPON || proto->InventoryType == INVTYPE_HOLDABLE);
+}
+
+std::vector<Item*> ItemUsageValue::BestHealerArms(Player* bot, std::list<Item*> const& items, Item* held)
 {
     Item* weapon = nullptr;
     Item* shield = nullptr;
+    Item* offhand = nullptr;
+    Item* twoHander = nullptr;
     const auto weightOf = [&](Item* item) { return item ? sRandomItemMgr.ItemStatWeight(bot, item) : 0; };
+    const auto isBetterKind = [](Item* item) { return item && !IsPlain(item->GetProto()); };
+    const auto take = [&](Item*& best, Item* item)
+    {
+        if (!best || isBetterKind(item) > isBetterKind(best) || (isBetterKind(item) == isBetterKind(best) && weightOf(item) > weightOf(best)))
+            best = item;
+    };
     for (Item* item : items)
     {
-        if (IsPlain(item->GetProto()) || item->IsBroken() || !IsShieldOrItsWeapon(bot, item->GetProto()))
+        ItemPrototype const* proto = item->GetProto();
+        if (item->IsBroken() || bot->CanUseItem(proto) != EQUIP_ERR_OK)
             continue;
 
-        Item*& best = item->GetProto()->InventoryType == INVTYPE_SHIELD ? shield : weapon;
-        if (!best || weightOf(item) > weightOf(best))
-            best = item;
+        if (proto->InventoryType == INVTYPE_SHIELD)
+            take(shield, item);
+        else if (proto->InventoryType == INVTYPE_HOLDABLE)
+            take(offhand, item);
+        else if (proto->InventoryType == INVTYPE_2HWEAPON && proto->SubClass != ITEM_SUBCLASS_WEAPON_FISHING_POLE)
+            take(twoHander, item);
+        else if (IsShieldOrItsWeapon(bot, proto))
+            take(weapon, item);
     }
 
-    // One its spec has no use for makes way for any such pair.
-    const bool suits = sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), sRandomItemMgr.GetPlayerSpecId(bot), twoHander->GetProto());
-    if (!weapon || !shield || (suits && weightOf(weapon) + weightOf(shield) < weightOf(twoHander)))
-        return {};
+    Item* other = shield;
+    if (offhand && (!shield || (isBetterKind(offhand) && !isBetterKind(shield)) || (CanReplaceShield(bot, offhand->GetProto()) && weightOf(offhand) > weightOf(shield))))
+        other = offhand;
 
-    return { weapon, shield };
+    bool both = !weapon;
+    if (twoHander && weapon)
+    {
+        if (CanReplaceShield(bot, twoHander->GetProto()))
+            both = weightOf(twoHander) > weightOf(weapon) + weightOf(other);
+        else
+            both = isBetterKind(twoHander) && !isBetterKind(weapon);
+
+        if (held && !held->IsBroken() && isBetterKind(twoHander) && !(isBetterKind(weapon) && isBetterKind(other) && (other == shield || CanReplaceShield(bot, other->GetProto()))))
+            both = true;
+    }
+
+    std::vector<Item*> arms;
+    for (Item* item : both ? std::vector<Item*>{ twoHander } : std::vector<Item*>{ weapon, other })
+        if (item)
+            arms.push_back(item);
+    if (both && !twoHander && other)
+        arms.push_back(other);
+    return arms;
 }
 
 bool ItemUsageValue::KeepsPlaceFromPlain(Player* bot, Item* worn, uint32 plainScore)

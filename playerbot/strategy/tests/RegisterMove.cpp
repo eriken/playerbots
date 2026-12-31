@@ -5102,6 +5102,31 @@ void TestRegistry::RegisterMoveTests()
             gmVisible
         });
 
+    // Restoration shamans do the same. At 60 a rare or epic two-hander or off-hand item takes the shield's place if it scores more.
+    for (auto const& [name, who, spec, first, second, main, off] : std::vector<std::tuple<std::string, std::string, std::string, std::vector<std::string>, std::string, std::string, std::string>>{
+        { "shaman_prefers_shield", "level=34 class=shaman race=orc", "talents 2", { "4826", "3656" }, "16889", "4826", "3656" },
+        { "shaman_leaves_staff", "level=34 class=shaman race=orc", "talents 2", { "16889", "4826" }, "3656", "4826", "3656" },
+        { "paladin_60_green_two_hander", "level=60 class=paladin race=human", "premade talents pvp heal holy", { "3740", "2021" }, "1566", "3740", "2021" },
+        { "paladin_60_epic_two_hander", "level=60 class=paladin race=human", "premade talents pvp heal holy", { "18321", "14800" }, "18803", "18803", "" },
+        { "paladin_60_green_offhand", "level=60 class=paladin race=human", "premade talents pvp heal holy", { "18321", "14800" }, "15930", "18321", "14800" },
+        { "paladin_60_rare_offhand", "level=60 class=paladin race=human", "premade talents pvp heal holy", { "18321", "14800" }, "18695", "18321", "18695" } })
+    {
+        std::vector<std::string> script = {
+            gmInvisible,
+            needAlive,
+            "require bot is gear=empty " + who,
+            "monitor time > 30 => pass \"It holds what it should\"",
+            spec,
+            "learn 202", "learn 201", "learn 198", "learn 199", "learn 196", "learn 227" }; // Swords, maces, axes, staves
+        for (std::string const& item : first)
+            script.push_back("give " + item);
+        script.insert(script.end(), { "do equip upgrades", "wait 3", "require equip main hand=" + first[0], "give " + second, "do equip upgrades", "wait 3", "require equip main hand=" + main });
+        script.push_back(off.empty() ? "wait 1" : "require equip off hand=" + off);
+        script.push_back("observe");
+        script.push_back(gmVisible);
+        RegisterTest("gear_healer_" + name, script);
+    }
+
     RegisterTest("gear_holy_paladin_prefers_shield", {
         gmInvisible,
         needAlive,
@@ -5306,7 +5331,8 @@ void TestRegistry::RegisterMoveTests()
         "talents 1",
         "learn 197",
         "learn 198",
-        "nc -bg,-grind,-gather",
+        "take hearthstone", // It went to Orgrimmar for the repair
+        "nc -bg,-grind,-gather,-travel,-rpg",
         "money 50000",
         "teleport 1;-362;-2572;96.5;0", // By the smiths of the Crossroads: from farther off it may pick one a long walk away
         "give 12249",
@@ -5318,6 +5344,7 @@ void TestRegistry::RegisterMoveTests()
         "do equip upgrades",
         "wait 3",
         "require equip main hand=1815",
+        "nc +travel,+rpg",
         "monitor has item 12249 < 1 => fail \"It got rid of the broken axe\"",
         "monitor wears 12249 => pass \"It wields the repaired axe after <time elapsed>\"",
         "observe",

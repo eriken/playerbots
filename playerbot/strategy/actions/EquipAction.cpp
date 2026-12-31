@@ -537,39 +537,24 @@ bool EquipUpgradesAction::Execute(Event& event)
     };
     items.remove_if([&](Item* item) { return isPlainRival(item) && (worn == 2 || heldTwoHander || item->GetProto()->InventoryType == INVTYPE_2HWEAPON); });
 
-    // With both a weapon and a shield to take its place a healer puts the two-hander away, with one of them it does not.
-    if (heldTwoHander && mainKept && ItemUsageValue::HealsWithShield(bot) && !ItemUsageValue::MustEquipForQuest(oldMainhand->GetProto(), bot))
+    // Healers with a shield: by the scores Catherly's two-hander won for a point of stamina, and the shield came off (2026-12-31).
+    if (ItemUsageValue::HealsWithShield(bot) && std::none_of(items.begin(), items.end(), [&](Item* item) { return ItemUsageValue::MustEquipForQuest(item->GetProto(), bot); }))
     {
-        const std::vector<Item*> pair = ItemUsageValue::BestWeaponAndShield(bot, items, oldMainhand);
-        items.remove_if([&](Item* item)
-        {
-            if (ItemUsageValue::MustEquipForQuest(item->GetProto(), bot) || std::find(pair.begin(), pair.end(), item) != pair.end())
-                return false;
-
-            switch (item->GetProto()->InventoryType)
+        const std::vector<Item*> arms = ItemUsageValue::BestHealerArms(bot, items, heldTwoHander && mainKept ? oldMainhand : nullptr);
+        if (!arms.empty())
+            items.remove_if([&](Item* item)
             {
-                case INVTYPE_2HWEAPON: return !pair.empty();
-                case INVTYPE_WEAPON:
-                case INVTYPE_WEAPONMAINHAND:
-                case INVTYPE_WEAPONOFFHAND:
-                case INVTYPE_HOLDABLE:
-                case INVTYPE_SHIELD: return true;
-                default: return false;
-            }
-        });
-    }
-    // By the scores a holy paladin's two-hander won for a point of stamina, and the shield came off (Catherly, 2026-12-31). A weapon for one
-    // hand comes first, unless that one is common and the two-hander is not.
-    else if (bot->getClass() == CLASS_PALADIN && ItemUsageValue::HealsWithShield(bot))
-    {
-        const auto isTwoHander = [&](Item* item) { return item->GetProto()->InventoryType == INVTYPE_2HWEAPON && !ItemUsageValue::MustEquipForQuest(item->GetProto(), bot); };
-        const bool betterTwoHander = std::any_of(items.begin(), items.end(), [&](Item* item) { return isTwoHander(item) && isBetterKind(item) && !item->IsBroken(); });
-        const bool hasOneHander = std::any_of(items.begin(), items.end(), [&](Item* item)
-        {
-            return item->GetProto()->InventoryType != INVTYPE_SHIELD && !item->IsBroken() && ItemUsageValue::IsShieldOrItsWeapon(bot, item->GetProto()) && (isBetterKind(item) || !betterTwoHander);
-        });
-        if (hasOneHander)
-            items.remove_if(isTwoHander);
+                switch (item->GetProto()->InventoryType)
+                {
+                    case INVTYPE_2HWEAPON:
+                    case INVTYPE_WEAPON:
+                    case INVTYPE_WEAPONMAINHAND:
+                    case INVTYPE_WEAPONOFFHAND:
+                    case INVTYPE_HOLDABLE:
+                    case INVTYPE_SHIELD: return std::find(arms.begin(), arms.end(), item) == arms.end();
+                    default: return false;
+                }
+            });
     }
 
     // What is left of them goes after the one worn, and into the main hand first only where that one still has the other hand.
