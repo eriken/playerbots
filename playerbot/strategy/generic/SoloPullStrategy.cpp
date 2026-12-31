@@ -72,8 +72,8 @@ bool SoloPullAction::Execute(Event& event)
     if (!coming && target->GetVictim())
         return end("taken by another", false);
 
-    // Something else came upon the bot before it even began: that fight comes first.
-    if (pull.phase == Phase::approach && !coming && !bot->getAttackers().empty())
+    // Something else came upon the bot before it even began, or while it took aim: that fight comes first.
+    if ((pull.phase == Phase::approach || (pull.phase == Phase::shot && !target->IsInCombat())) && !coming && !bot->getAttackers().empty())
         return end("attacked by another", false);
 
     if (pull.phase == Phase::approach)

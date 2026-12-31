@@ -59,6 +59,16 @@ namespace ai
         std::string GetName() const override { return "wait group"; }
     };
 
+    // "ambush casting mob=<entry> level=<n> hp=<times>": as soon as the bot casts at the first creature the test spawned, another
+    // one comes upon it. "ambush closing in ...": as soon as it is on its way there.
+    class CommandFlowAmbush : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "ambush"; }
+    };
+
     class CommandFlowRepeat : public TestCommand
     {
     public:

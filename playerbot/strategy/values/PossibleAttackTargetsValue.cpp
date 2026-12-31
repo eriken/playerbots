@@ -169,6 +169,14 @@ Unit* PossibleAttackTargetsValue::AttackerAlone(PlayerbotAI* ai)
     return nearest;
 }
 
+Unit* PossibleAttackTargetsValue::AmbusherBefore(PlayerbotAI* ai, Unit* target)
+{
+    if (!target || !target->IsCreature() || ai->GetBot()->getAttackers().empty() || AttackersValue::InCombat(target, ai->GetBot(), false))
+        return nullptr;
+
+    return AttackerAlone(ai);
+}
+
 bool PossibleAttackTargetsValue::IsRootedButHitting(Unit* target, Player* player)
 {
     PlayerbotAI* ai = player->GetPlayerbotAI();

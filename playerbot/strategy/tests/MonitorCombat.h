@@ -117,6 +117,22 @@ namespace ai
         std::string GetName() const override { return "weapon imbued"; }
     };
 
+    // "second pulled": the first creature the test spawned is in the fight while the one of "ambush" still lives.
+    class MonitorSecondPulled : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "second pulled"; }
+    };
+
+    // "ambusher dead"
+    class MonitorAmbusherDead : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "ambusher dead"; }
+    };
+
     // "interrupts > <count>": the bot, a shaman, has stopped more casts than that.
     class MonitorInterrupts : public TestMonitor
     {

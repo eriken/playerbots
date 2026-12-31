@@ -16,6 +16,9 @@ namespace ai
         static bool HasBreakableCC(Unit* target, Player* player);
         // Alone, each creature on the bot hits until it is dead: it stays on the one it has begun with.
         static bool ShouldKeepAlone(PlayerbotAI* ai, Unit* target);
+
+        // For a bot alone that has yet to begin with the target: the creature that came upon it in the meantime, if any.
+        static Unit* AmbusherBefore(PlayerbotAI* ai, Unit* target);
         // The nearest creature that is on a bot without a group: no other fight is begun before that one is over.
         static Unit* AttackerAlone(PlayerbotAI* ai);
         // Polymorph, sap, shackle and so on, which last until somebody hits the target; not a frost nova.

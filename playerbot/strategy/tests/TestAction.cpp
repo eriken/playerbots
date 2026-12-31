@@ -126,6 +126,7 @@ void TestAction::RegisterCommands()
     commands.push_back(std::make_unique<CommandFlowMonitor>());
     commands.push_back(std::make_unique<CommandFlowWaitGroup>());
     commands.push_back(std::make_unique<CommandFlowWaitDestination>());
+    commands.push_back(std::make_unique<CommandFlowAmbush>());
     commands.push_back(std::make_unique<CommandFlowWait>());
     commands.push_back(std::make_unique<CommandFlowRepeat>());
     commands.push_back(std::make_unique<CommandSetValue>());
@@ -158,6 +159,8 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorMobHindered>());
     monitors.push_back(std::make_unique<MonitorCasts>());
     monitors.push_back(std::make_unique<MonitorInterrupts>());
+    monitors.push_back(std::make_unique<MonitorSecondPulled>());
+    monitors.push_back(std::make_unique<MonitorAmbusherDead>());
     monitors.push_back(std::make_unique<MonitorMobRunsFree>());
     monitors.push_back(std::make_unique<MonitorCombatWeaponImbued>());
     monitors.push_back(std::make_unique<MonitorCombatFrostShock>());

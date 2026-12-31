@@ -55,6 +55,7 @@ namespace ai
         uint32 focusMobEntry;                   
         ObjectGuid focusMobGuid;                
         std::vector<ObjectGuid> spawnedMobs; // by "spawn mob", gone when the test ends
+        std::shared_ptr<ObjectGuid> ambusher; // by "ambush", empty until it came
         bool focusMobKilled;                    
         bool focusMobPassive;                   
         std::vector<ObjectGuid> spawnedBots;    

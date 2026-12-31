@@ -31,6 +31,7 @@
 #include "playerbot/ServerFacade.h"
 #include "playerbot/TravelMgr.h"
 #include "playerbot/strategy/values/QuestValues.h"
+#include "playerbot/strategy/values/PossibleAttackTargetsValue.h"
 #include "Movement/MoveSplineInitArgs.h"
 #include "Maps/InstanceData.h"
 #include "ChatHelper.h"
@@ -442,6 +443,17 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
                 isCasting = false;
                 ResetAIInternalUpdateDelay();
             }
+
+    // The opening shot at a creature that has not noticed the bot yet, while another one is upon it: it would only bring a second.
+    if (isCasting && !bot->getAttackers().empty())
+        if (Spell const* opening = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL); opening && opening->getState() == SPELL_STATE_CASTING && !IsPositiveSpell(opening->m_spellInfo))
+            if (PossibleAttackTargetsValue::AmbusherBefore(this, opening->m_targets.getUnitTarget()))
+            {
+                InterruptSpell();
+                isCasting = false;
+                ResetAIInternalUpdateDelay();
+            }
+
     if (sServerFacade.IsInCombat(bot))
     {
         if (!inCombat && !isCasting && !isWaiting)

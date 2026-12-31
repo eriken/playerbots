@@ -352,6 +352,20 @@ void TestRegistry::RegisterMoveTests()
             spec == "restoration" ? "co +restoration,+elemental,+cc" : "co +" + spec + ",+cc", "teleport " + place + ";0", "wait 3",
             "spawn mob 450 dist=20 level=18 hp=8", "nc +grind", "observe" }); // Defias Renegade Mage
 
+    // A bot sets out for one creature and another comes upon it: that one first, and the cast at the other broken off.
+    for (auto const& [name, who, strategy, when, place] : std::vector<std::tuple<std::string, std::string, std::string, std::string, std::string>>{
+        { "elemental", "class=shaman race=orc", "+elemental", "casting", "1;172;-4700;19" },
+        { "mage", "class=mage race=troll", "+frost", "casting", "1;-600;-2550;92" },
+        { "warrior", "class=warrior race=orc", "+arms", "closing in", "1;-2179;84;40.5" },
+        { "tank", "class=warrior race=dwarf role=tank", "+protection", "closing in", "0;-9240;-2150;64" } })
+        RegisterTest("fight_ambushed_" + name, { needAlive,
+            "monitor second pulled => fail \"It pulled the first creature as well, after <time elapsed>\"",
+            "monitor ambusher dead => pass \"It dealt with the one that came upon it first, after <time elapsed>\"",
+            "monitor time > 120 => fail \"The creature that came upon it is still alive\"",
+            "require bot is level=22 " + who,
+            "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind," + strategy, "co " + strategy, "teleport " + place + ";0", "wait 3",
+            "spawn mob 3099 dist=30 level=17 still", "ambush " + when + " mob=3099 level=18 hp=2", "nc +grind", "observe" });
+
     // A wand shoots at any distance: a mage with a mob on it hit it with its staff (2026-12-28).
     RegisterTest("fight_mage_wands_close", {
         needAlive,

@@ -478,6 +478,23 @@ bool MonitorCombatWeaponImbued::IsConditionMet(const std::string& monitorStr, Pl
     return weapon && weapon->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT);
 }
 
+bool MonitorSecondPulled::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    if (ctx.spawnedMobs.empty() || !ctx.ambusher || !*ctx.ambusher)
+        return false;
+
+    PlayerbotAI* ai = bot->GetPlayerbotAI();
+    Unit* first = ai->GetUnit(ctx.spawnedMobs.front());
+    Unit* ambusher = ai->GetUnit(*ctx.ambusher);
+    return first && ambusher && ambusher->IsAlive() && (!first->IsAlive() || first->IsInCombat());
+}
+
+bool MonitorAmbusherDead::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    Unit* ambusher = ctx.ambusher && *ctx.ambusher ? bot->GetPlayerbotAI()->GetUnit(*ctx.ambusher) : nullptr;
+    return ambusher && !ambusher->IsAlive();
+}
+
 bool MonitorInterrupts::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     const size_t more = monitorStr.find('>');

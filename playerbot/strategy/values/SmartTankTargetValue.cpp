@@ -130,6 +130,8 @@ ObjectGuid SmartTankTargetValue::Calculate()
                 return unit->GetObjectGuid();
 
         Unit* next = FindTarget(&lone);
+        if (Unit* ambusher = PossibleAttackTargetsValue::AmbusherBefore(ai, next))
+            next = ambusher;
         return next ? next->GetObjectGuid() : ObjectGuid();
     }
 

@@ -1,5 +1,6 @@
 #include "playerbot/playerbot.h"
 #include "CommandFlow.h"
+#include "playerbot/ServerFacade.h"
 #include "TestAction.h"
 #include "TestRegistry.h"
 
@@ -46,6 +47,68 @@ TestResult CommandFlowWait::Execute(const std::string& params, Player* bot, Play
     }
     
     return TestResult::PENDING;
+}
+
+TestResult CommandFlowAmbush::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)
+{
+    const bool casting = params.find("casting") != std::string::npos;
+    auto number = [&](char const* key, uint32 otherwise)
+    {
+        const size_t at = params.find(key);
+        return at == std::string::npos ? otherwise : (uint32)atoi(params.c_str() + at + strlen(key));
+    };
+    const uint32 entry = number("mob=", 0), level = number("level=", bot->GetLevel()), times = number("hp=", 1);
+    if (ctx.spawnedMobs.empty() || !entry || !times)
+    {
+        message = "Needs a creature spawned before, and mob=<entry>: " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+
+    // Not a step that waits: those stand still while the bot casts. The event goes with the bot.
+    ctx.ambusher = std::make_shared<ObjectGuid>();
+    auto look = std::make_shared<std::function<void(Unit&)>>();
+    std::weak_ptr<std::function<void(Unit&)>> again = look;
+    *look = [=, first = ctx.spawnedMobs.front(), ambusher = ctx.ambusher](Unit& unit)
+    {
+        Player* bot = (Player*)&unit;
+        PlayerbotAI* ai = bot->GetPlayerbotAI();
+        Unit* prey = ai ? ai->GetUnit(first) : nullptr;
+        if (!prey || !prey->IsAlive() || prey->IsInCombat())
+            return;
+
+        bool now;
+        if (casting)
+        {
+            Spell const* spell = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+            now = spell && spell->getState() == SPELL_STATE_CASTING && spell->m_targets.getUnitTarget() == prey;
+        }
+        else
+        {
+            AiObjectContext* context = ai->GetAiObjectContext();
+            now = AI_VALUE(ObjectGuid, "current target") == first && sServerFacade.isMoving(bot);
+        }
+
+        if (!now)
+        {
+            if (auto next = again.lock())
+                bot->m_events.AddEvent(new UnitLambdaEvent(*bot, [next](Unit& unit) { (*next)(unit); }), bot->m_events.CalculateTime(50));
+            return;
+        }
+
+        TempSpawnSettings settings(bot, entry, bot->GetPositionX() - 4.0f, bot->GetPositionY(), bot->GetPositionZ(), 0.0f, TEMPSPAWN_TIMED_DESPAWN, 3 * MINUTE * IN_MILLISECONDS);
+        settings.level = level;
+        Creature* creature = WorldObject::SummonCreature(settings, bot->GetMap());
+        if (!creature || !creature->AI())
+            return;
+
+        creature->SetMaxHealth(creature->GetMaxHealth() * times);
+        creature->SetHealth(creature->GetMaxHealth());
+        creature->AI()->AttackStart(bot);
+        *ambusher = creature->GetObjectGuid();
+        sLog.outString("[TestAction] %s ambushed by %s, %.1f yd from its first target", bot->GetName(), creature->GetName(), bot->GetDistance(prey));
+    };
+    bot->m_events.AddEvent(new UnitLambdaEvent(*bot, [look](Unit& unit) { (*look)(unit); }), bot->m_events.CalculateTime(50));
+    return TestResult::PASS;
 }
 
 TestResult CommandFlowWaitDestination::Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message)

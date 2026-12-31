@@ -27,6 +27,11 @@ ObjectGuid DpsTargetValue::Calculate()
             if (Unit* kept = ai->GetUnit(AI_VALUE(ObjectGuid, name)); kept != target && PossibleAttackTargetsValue::ShouldKeepAlone(ai, kept))
                 return target->GetHealth() < kept->GetHealth() * 0.4f ? target->GetObjectGuid() : kept->GetObjectGuid();
 
+    // What the bot set out for is among the choices before it is in the fight. Intoseh went on with it while another creature that
+    // he had come too close to was hitting him, and then had two (2026-12-31).
+    if (Unit* ambusher = PossibleAttackTargetsValue::AmbusherBefore(ai, target))
+        return ambusher->GetObjectGuid();
+
     return target ? target->GetObjectGuid() : ObjectGuid();
 }
 

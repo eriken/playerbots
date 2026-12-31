@@ -1,5 +1,6 @@
 
 #include "playerbot/playerbot.h"
+#include "playerbot/strategy/values/PossibleAttackTargetsValue.h"
 #include "playerbot/strategy/Action.h"
 #include "playerbot/strategy/generic/PullStrategy.h"
 #include "PullTriggers.h"
@@ -23,6 +24,10 @@ bool PullEndTrigger::IsActive()
         {
             // Off to the surface: it fights up there, and has nothing to walk back to.
             if (ai->GetBreath().phase != Breath::Phase::none || ai->GetBreath().shore)
+                return true;
+
+            // Something else came upon the bot before the shot: each new try was broken off for that one, over and over.
+            if (PossibleAttackTargetsValue::AmbusherBefore(ai, target))
                 return true;
 
             // Check if the pull is taking too long
