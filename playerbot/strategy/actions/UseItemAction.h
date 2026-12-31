@@ -506,6 +506,10 @@ namespace ai
         bool Execute(Event& event) override;
         bool isUseful() override;
 
+        // On until it is done: the trigger looks once in four seconds, and a traveller who had stopped for it ran on before that, to stop
+        // again, and never made one (Redarist, 2026-12-31).
+        NextAction** getContinuers() override { return NextAction::merge(NextAction::array(0, new NextAction(getName(), 7.0f), NULL), Action::getContinuers()); }
+
     protected:
         virtual uint32 SpellToCast() { return ItemUsageValue::BandageToMake(bot); }
     };

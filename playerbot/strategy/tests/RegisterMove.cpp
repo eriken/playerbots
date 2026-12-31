@@ -3712,6 +3712,27 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Someone on the road stops once, makes them all and goes on.
+    RegisterTest("bot_makes_bandages_on_the_road", {
+        gmInvisible,
+        needAlive,
+        "monitor has item 1251 > 5 => pass \"The bot has six Linen Bandages after <time elapsed>\"",
+        "monitor time > 60 => fail \"The bot made too few bandages\"",
+        "require bot is level=20 class=warrior race=dwarf",
+        "learn 3273",
+        "learn 3275",
+        "unlearn 3276",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "take hearthstone",
+        "teleport 0;-4065.7;-2451.5;153;0",
+        "wait 2",
+        "set destination 0;-3753;-852;10;0",
+        "wait 5",
+        "give 2589 6",
+        "observe",
+        gmVisible
+    });
+
     // A wounded bot uses the bandage it has.
     RegisterTest("bot_uses_its_own_bandage", {
         needAlive,
