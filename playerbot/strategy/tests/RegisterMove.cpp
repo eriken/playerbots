@@ -1863,6 +1863,21 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
+    // High spots with no way up or down for the navigation mesh. In Westfall Mastal stood for half an hour while a smuggler
+    // threw knives at it, the ground is five yards below; in Thousand Needles Bernok did, ten yards up.
+    for (bool const needles : { false, true })
+        RegisterTest(needles ? "bot_jumps_off_high_ledge_to_enemy" : "bot_jumps_off_ledge_to_enemy", {
+        needAlive,
+        "monitor all spawned dead => pass \"The paladin got down and killed it after <time elapsed>\"",
+        "monitor time > 120 => fail \"The paladin stayed on its ledge\"",
+        "require bot is level=20 class=paladin race=human",
+        "nc -bg,-travel,-rpg,-wander,-gather,-grind",
+        needles ? "teleport 1;-5106.5;-2237.9;-39.5;0" : "teleport 0;-9869.54;1320.16;49.14;0",
+        "wait 3",
+        "spawn mob 95 dist=14 level=11 aggro",
+        "observe"
+    });
+
     // One in good health loots at once.
     RegisterTest("loot_at_once_when_healthy", {
         needAlive,

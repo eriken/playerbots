@@ -97,6 +97,10 @@ namespace ai
                         reachFails = 0;
                         reachTarget = ObjectGuid();
 
+                        // On a ledge with no way down it jumps. Mastal stood on one for half an hour while a smuggler threw knives at it.
+                        if (!isFriend && bot->IsStopped() && ai->DoSpecificAction("jump::off ledge", Event(), true))
+                            return true;
+
                         ai->SetStuckDroppedTarget(target->GetObjectGuid());
 
                         SET_AI_VALUE(ObjectGuid, "old target", target->GetObjectGuid());

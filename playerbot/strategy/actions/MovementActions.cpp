@@ -5246,6 +5246,10 @@ bool MoveToAction::Execute(Event& event)
 
 bool JumpAction::isUseful()
 {
+    // Off a ledge it cannot walk down from: also where nobody sees it.
+    if (getQualifier() == "off ledge")
+        return bot->IsInWorld() && bot->IsAlive() && !ai->IsJumping() && !bot->IsInWater() && !bot->GetTransport();
+
     return bot->IsInWorld() && ai->HasPlayerNearby() && !ai->IsJumping();
 }
 
@@ -5311,6 +5315,33 @@ bool JumpAction::Execute(ai::Event &event)
     {
         if (!jumpInPlace && !showLanding)
             return false;
+    }
+
+    // From where it stands to ground from which it can walk to its target
+    if (options == "off ledge")
+    {
+        Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
+        if (!target || !target->IsInWorld() || target->GetMapId() != bot->GetMapId())
+            return false;
+
+        const WorldPosition src(bot);
+        const WorldPosition dest(target);
+        if (CanWalkTo(src, dest, bot))
+            return false;
+
+        for (float const speed : { bot->GetSpeed(MOVE_WALK), bot->GetSpeedRate(MOVE_RUN) * sPlayerbotAIConfig.jumpHSpeed })
+        {
+            WorldPosition landing;
+            float angle = 0.0f;
+            if (!CanJumpTo(src, dest, landing, angle, bot, speed, sPlayerbotAIConfig.sightDistance))
+                continue;
+
+            sServerFacade.SetFacingTo(bot, src.getAngleTo(landing), true);
+            if (JumpTowards(src, landing, bot, speed, true))
+                return true;
+        }
+
+        return false;
     }
 
     // find jump position
