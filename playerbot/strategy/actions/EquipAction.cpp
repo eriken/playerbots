@@ -506,23 +506,103 @@ bool EquipUpgradesAction::Execute(Event& event)
     // went into the off hand, and back into the bags for the shield (Doriott and Usayau, 2026-12-28).
     const uint32 specId = sRandomItemMgr.GetPlayerSpecId(bot);
     const bool shieldOnly = bot->getClass() == CLASS_WARRIOR && sRandomItemMgr.GetPlayerSpecName(bot) == "prot";
+
+    // Poor and common weapons don't take the place of what it held of a better quality (the user's rule, 2026-12-31).
+    const auto isBetterKind = [](Item* item) { return item && !ItemUsageValue::IsPlain(item->GetProto()); };
+    uint32 bestPlain = 0;
+    for (Item* item : items)
+        if (item->GetProto()->Class == ITEM_CLASS_WEAPON && !item->GetProto()->IsRangedWeapon() && !isBetterKind(item))
+            bestPlain = std::max(bestPlain, sRandomItemMgr.ItemStatWeight(bot, item));
+    const bool mainKept = ItemUsageValue::KeepsPlaceFromPlain(bot, oldMainhand, bestPlain);
+    const bool offKept = ItemUsageValue::KeepsPlaceFromPlain(bot, oldOffhand, bestPlain);
+    const uint32 worn = mainKept + offKept;
+    const bool heldTwoHander = oldMainhand && oldMainhand->GetProto()->InventoryType == INVTYPE_2HWEAPON;
+    const auto isPlainRival = [&](Item* item)
+    {
+        ItemPrototype const* proto = item->GetProto();
+        if (!worn || !ItemUsageValue::IsPlain(proto) || ItemUsageValue::MustEquipForQuest(proto, bot))
+            return false;
+
+        switch (proto->InventoryType)
+        {
+            // Without these one built to tank could not carry a shield.
+            case INVTYPE_SHIELD: return !shieldOnly || (offKept && oldOffhand->GetProto()->InventoryType == INVTYPE_SHIELD);
+            case INVTYPE_WEAPON:
+            case INVTYPE_WEAPONMAINHAND: return !shieldOnly || !heldTwoHander;
+            case INVTYPE_WEAPONOFFHAND:
+            case INVTYPE_HOLDABLE:
+            case INVTYPE_2HWEAPON: return true;
+            default: return false;
+        }
+    };
+    items.remove_if([&](Item* item) { return isPlainRival(item) && (worn == 2 || heldTwoHander || item->GetProto()->InventoryType == INVTYPE_2HWEAPON); });
+
+    // With both a weapon and a shield to take its place a healer puts the two-hander away, with one of them it does not.
+    if (heldTwoHander && mainKept && ItemUsageValue::HealsWithShield(bot) && !ItemUsageValue::MustEquipForQuest(oldMainhand->GetProto(), bot))
+    {
+        const std::vector<Item*> pair = ItemUsageValue::BestWeaponAndShield(bot, items, oldMainhand);
+        items.remove_if([&](Item* item)
+        {
+            if (ItemUsageValue::MustEquipForQuest(item->GetProto(), bot) || std::find(pair.begin(), pair.end(), item) != pair.end())
+                return false;
+
+            switch (item->GetProto()->InventoryType)
+            {
+                case INVTYPE_2HWEAPON: return !pair.empty();
+                case INVTYPE_WEAPON:
+                case INVTYPE_WEAPONMAINHAND:
+                case INVTYPE_WEAPONOFFHAND:
+                case INVTYPE_HOLDABLE:
+                case INVTYPE_SHIELD: return true;
+                default: return false;
+            }
+        });
+    }
+    // By the scores a holy paladin's two-hander won for a point of stamina, and the shield came off (Catherly, 2026-12-31). A weapon for one
+    // hand comes first, unless that one is common and the two-hander is not.
+    else if (bot->getClass() == CLASS_PALADIN && ItemUsageValue::HealsWithShield(bot))
+    {
+        const auto isTwoHander = [&](Item* item) { return item->GetProto()->InventoryType == INVTYPE_2HWEAPON && !ItemUsageValue::MustEquipForQuest(item->GetProto(), bot); };
+        const bool betterTwoHander = std::any_of(items.begin(), items.end(), [&](Item* item) { return isTwoHander(item) && isBetterKind(item) && !item->IsBroken(); });
+        const bool hasOneHander = std::any_of(items.begin(), items.end(), [&](Item* item)
+        {
+            return item->GetProto()->InventoryType != INVTYPE_SHIELD && !item->IsBroken() && ItemUsageValue::IsShieldOrItsWeapon(bot, item->GetProto()) && (isBetterKind(item) || !betterTwoHander);
+        });
+        if (hasOneHander)
+            items.remove_if(isTwoHander);
+    }
+
+    // What is left of them goes after the one worn, and into the main hand first only where that one still has the other hand.
+    const uint32 wornWeight = worn == 1 ? sRandomItemMgr.ItemStatWeight(bot, mainKept ? oldMainhand : oldOffhand) : 0;
+    const uint32 betterOneHanders = std::count_if(items.begin(), items.end(), [&](Item* item) { return isBetterKind(item) && item->GetProto()->InventoryType == INVTYPE_WEAPON; });
+    const bool plainFirst = !mainKept || (bot->CanDualWield() && betterOneHanders < 2);
+    const auto weightOf = [&](Item* item)
+    {
+        const uint32 weight = sRandomItemMgr.ItemStatWeight(bot, item);
+        return isPlainRival(item) ? std::min(weight, wornWeight ? wornWeight - 1 : 0) : weight;
+    };
+
     uint32 bestRival = 0;
     for (Item* item : items)
         if (item->GetProto()->Class == ITEM_CLASS_WEAPON && !item->GetProto()->IsRangedWeapon() &&
             (item->GetProto()->InventoryType == INVTYPE_2HWEAPON || !sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), specId, item->GetProto())))
-            bestRival = std::max(bestRival, sRandomItemMgr.ItemStatWeight(bot, item));
+            bestRival = std::max(bestRival, weightOf(item));
 
-    items.sort([plr = bot, bestRival, shieldOnly](Item* i, Item* j) {
-        const auto goesFirst = [&](Item* item) { return !shieldOnly && item->GetProto()->InventoryType == INVTYPE_WEAPONMAINHAND && sRandomItemMgr.ItemStatWeight(plr, item) >= bestRival; };
+    items.sort([&, plr = bot](Item* i, Item* j) {
+        const auto goesFirst = [&](Item* item) { return !shieldOnly && item->GetProto()->InventoryType == INVTYPE_WEAPONMAINHAND && weightOf(item) >= bestRival && (plainFirst || !isPlainRival(item)); };
         const bool iMain = goesFirst(i);
         const bool jMain = goesFirst(j);
 
         if (iMain != jMain)
             return iMain; // mainhand comes first
 
-        const uint32 iWeight = sRandomItemMgr.ItemStatWeight(plr, i), jWeight = sRandomItemMgr.ItemStatWeight(plr, j);
+        const uint32 iWeight = weightOf(i), jWeight = weightOf(j);
         if (iWeight != jWeight)
             return iWeight > jWeight;
+
+        const uint32 iOwn = sRandomItemMgr.ItemStatWeight(plr, i), jOwn = sRandomItemMgr.ItemStatWeight(plr, j);
+        if (iOwn != jOwn)
+            return iOwn > jOwn;
 
         if (i->GetProto()->Quality != j->GetProto()->Quality)
             return i->GetProto()->Quality > j->GetProto()->Quality;
@@ -531,7 +611,7 @@ bool EquipUpgradesAction::Execute(Event& event)
 
     if (ItemUsageValue::WantsTwoWeapons(bot))
     {
-        const std::vector<Item*> arms = ItemUsageValue::BestArms(bot, items);
+        const std::vector<Item*> arms = ItemUsageValue::BestArms(bot, items, worn);
         const bool forQuest = std::any_of(items.begin(), items.end(), [&](Item* item) { return ItemUsageValue::MustEquipForQuest(item->GetProto(), bot); });
         if (!arms.empty() && !forQuest)
         {

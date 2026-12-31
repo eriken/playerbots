@@ -5028,6 +5028,81 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // A poor or common one never takes the place of an uncommon one, whatever its damage (Onjain's Stone Club, 2026-12-31). It fills an empty slot.
+    for (auto const& [name, who, worn, wears, found, main, off] : std::vector<std::tuple<std::string, std::string, std::string, std::string, std::string, std::string, std::string>>{
+        { "rogue_sword_over_club", "class=rogue", "3740", "main hand=3740", "3787", "main hand=3740", "main hand=3740" },
+        { "rogue_sword_and_blade", "class=rogue", "15213", "main hand=15213", "3787", "main hand=3787", "off hand=15213" },
+        { "warrior_axe_over_maul", "class=warrior", "12249", "main hand=12249", "2533", "main hand=12249", "main hand=12249" },
+        { "rogue_gloves", "class=rogue", "3058", "hands=3058", "2469", "hands=3058", "hands=3058" } })
+        RegisterTest("gear_plain_" + name, {
+            gmInvisible,
+            needAlive,
+            "require bot is level=40 gear=empty " + who,
+            "monitor time > 25 => pass \"It wears what it should\"",
+            "learn 201", "learn 198", "learn 197", "learn 199", "learn 674", // Swords, maces, two-handed axes and maces, two weapons
+            "give " + worn,
+            "do equip upgrades",
+            "wait 3",
+            "require equip " + wears,
+            "give " + found,
+            "do equip upgrades",
+            "wait 3",
+            "require equip " + main,
+            "require equip " + off,
+            "observe",
+            gmVisible
+        });
+
+    // A healer puts a two-hander of a better quality away for both a weapon and a shield of such, not for less.
+    for (auto const& [name, weapon, shield, wields] : std::vector<std::tuple<std::string, std::string, std::string, std::string>>{
+        { "both_green", "3740", "3656", "3740" },
+        { "common_shield", "3740", "2446", "13041" },
+        { "common_weapon", "925", "3656", "13041" },
+        { "no_shield", "3740", "", "13041" },
+        { "no_weapon", "", "3656", "13041" } })
+        RegisterTest("gear_holy_paladin_two_hander_" + name, {
+            gmInvisible,
+            needAlive,
+            "require bot is level=30 class=paladin race=human gear=empty",
+            "monitor time > 30 => pass \"It wields what it should\"",
+            "premade talents pvp heal holy",
+            "learn 202", "learn 201", "learn 198", // Swords for two hands and for one, maces
+            "give 13041", // Guardian Blade
+            "do equip upgrades",
+            "wait 3",
+            "require equip main hand=13041",
+            weapon.empty() ? "wait 1" : "give " + weapon,
+            shield.empty() ? "wait 1" : "give " + shield,
+            "do equip upgrades",
+            "wait 3",
+            "require equip main hand=" + wields,
+            wields == "13041" ? "wait 1" : "require equip off hand=" + shield,
+            weapon != "3740" ? "wait 1" : "monitor has item 3740 < 1 => fail \"It got rid of the sword\"",
+            "observe",
+            gmVisible
+        });
+
+    RegisterTest("gear_holy_paladin_prefers_shield", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=33 class=paladin race=human gear=empty",
+        "monitor time > 30 => pass \"It kept sword and shield\"",
+        "premade talents pvp heal holy",
+        "learn 202", "learn 201",
+        "give 3740", "give 3656",
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=3740",
+        "require equip off hand=3656",
+        "give 1566", // Edge of the People's Militia, for two hands, with stamina
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=3740",
+        "require equip off hand=3656",
+        "observe",
+        gmVisible
+    });
+
     // Fury wants two weapons, but not at any price: a grey mace took the place of a far better axe, which was then sold (Qumollo, 2026-12-27).
     RegisterTest("gear_fury_warrior_keeps_better_two_hander", {
         gmInvisible,

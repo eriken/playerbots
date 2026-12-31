@@ -798,6 +798,36 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
     if (IsIdleOffhand(itemProto, bot))
         return ItemUsage::ITEM_USAGE_NONE;
 
+    // The first of a weapon and a shield waits in the bags for the other: Dison gave up a rare axe for a green one and a common shield (2026-12-31).
+    if (Item* held = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND); held && held->GetProto()->InventoryType == INVTYPE_2HWEAPON &&
+        HealsWithShield(bot) && IsShieldOrItsWeapon(bot, itemProto) && !IsPlain(held->GetProto()) && !MustEquipForQuest(held->GetProto(), bot) && !MustEquipForQuest(itemProto, bot) &&
+        !(held->IsBroken() && IsPlain(itemProto)))
+    {
+        if (IsPlain(itemProto))
+            return ItemUsage::ITEM_USAGE_NONE;
+
+        const std::list<Item*> carried = ai->InventoryParseItems("all", IterateItemsMask::ITERATE_ITEMS_IN_BAGS);
+        const uint32 score = sRandomItemMgr.ItemStatWeight(bot, itemQualifier);
+        const bool isShield = itemProto->InventoryType == INVTYPE_SHIELD;
+        Item* own = nullptr;
+        for (Item* item : carried)
+        {
+            if (!own && item->GetEntry() == itemQualifier.GetId() && item->GetItemRandomPropertyId() == itemQualifier.GetRandomPropertyId())
+                own = item;
+            else if (!IsPlain(item->GetProto()) && IsShieldOrItsWeapon(bot, item->GetProto()) && (item->GetProto()->InventoryType == INVTYPE_SHIELD) == isShield &&
+                sRandomItemMgr.ItemStatWeight(bot, item) >= score)
+                return ItemUsage::ITEM_USAGE_NONE;
+        }
+
+        if (!own)
+            return ItemUsage::ITEM_USAGE_EQUIP;
+        if (own->IsBroken())
+            return ItemUsage::ITEM_USAGE_BROKEN_EQUIP;
+
+        const std::vector<Item*> pair = BestWeaponAndShield(bot, carried, held);
+        return std::find(pair.begin(), pair.end(), own) != pair.end() ? ItemUsage::ITEM_USAGE_EQUIP : ItemUsage::ITEM_USAGE_KEEP;
+    }
+
     uint16 dest;
 
     std::list<Item*> items = AI_VALUE2(std::list<Item*>, "inventory items", chat->formatItem(itemQualifier));
@@ -1007,6 +1037,14 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
 
     if (AI_VALUE2_EXISTS(ForceItemUsage, "force item usage", itemProto->ItemId, ForceItemUsage::FORCE_USAGE_NONE) == ForceItemUsage::FORCE_USAGE_EQUIP) //New item is forced. Always equip it.
         return ItemUsage::ITEM_USAGE_EQUIP;
+
+    // The user's rule: a poor club took the place of a green sword by its damage alone, and the sword was sold (Onjain, 2026-12-31).
+    if (IsPlain(itemProto))
+    {
+        Item* offHand = itemProto->InventoryType == INVTYPE_2HWEAPON ? bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND) : nullptr;
+        if (KeepsPlaceFromPlain(bot, oldItem, statWeight) || KeepsPlaceFromPlain(bot, offHand, statWeight))
+            return ItemUsage::ITEM_USAGE_NONE;
+    }
 
     bool existingShouldEquip = true;
     if (oldItemProto->Class == ITEM_CLASS_WEAPON && !oldStatWeight)
@@ -2202,6 +2240,55 @@ bool ItemUsageValue::IsFasterForTank(Player* bot, ItemPrototype const* proto, It
         proto->Delay < other->Delay && bot->HasSkill(SKILL_SHIELD) && sRandomItemMgr.GetPlayerSpecName(bot) == "prot";
 }
 
+bool ItemUsageValue::HealsWithShield(Player* bot)
+{
+    if (!bot->HasSkill(SKILL_SHIELD))
+        return false;
+
+    const std::string spec = sRandomItemMgr.GetPlayerSpecName(bot);
+    return (bot->getClass() == CLASS_PALADIN && spec == "holy") || (bot->getClass() == CLASS_SHAMAN && spec == "resto");
+}
+
+bool ItemUsageValue::IsShieldOrItsWeapon(Player* bot, ItemPrototype const* proto)
+{
+    if (bot->CanUseItem(proto) != EQUIP_ERR_OK)
+        return false;
+
+    return proto->InventoryType == INVTYPE_SHIELD || (proto->Class == ITEM_CLASS_WEAPON && (proto->InventoryType == INVTYPE_WEAPON || proto->InventoryType == INVTYPE_WEAPONMAINHAND) &&
+        sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), sRandomItemMgr.GetPlayerSpecId(bot), proto));
+}
+
+std::vector<Item*> ItemUsageValue::BestWeaponAndShield(Player* bot, std::list<Item*> const& items, Item* twoHander)
+{
+    Item* weapon = nullptr;
+    Item* shield = nullptr;
+    const auto weightOf = [&](Item* item) { return item ? sRandomItemMgr.ItemStatWeight(bot, item) : 0; };
+    for (Item* item : items)
+    {
+        if (IsPlain(item->GetProto()) || item->IsBroken() || !IsShieldOrItsWeapon(bot, item->GetProto()))
+            continue;
+
+        Item*& best = item->GetProto()->InventoryType == INVTYPE_SHIELD ? shield : weapon;
+        if (!best || weightOf(item) > weightOf(best))
+            best = item;
+    }
+
+    // One its spec has no use for makes way for any such pair.
+    const bool suits = sRandomItemMgr.ShouldEquipWeaponForSpec(bot->getClass(), sRandomItemMgr.GetPlayerSpecId(bot), twoHander->GetProto());
+    if (!weapon || !shield || (suits && weightOf(weapon) + weightOf(shield) < weightOf(twoHander)))
+        return {};
+
+    return { weapon, shield };
+}
+
+bool ItemUsageValue::KeepsPlaceFromPlain(Player* bot, Item* worn, uint32 plainScore)
+{
+    if (!worn || IsPlain(worn->GetProto()))
+        return false;
+
+    return !worn->IsBroken() || uint64(plainScore) * 11 >= uint64(sRandomItemMgr.ItemStatWeight(bot, worn)) * 10;
+}
+
 bool ItemUsageValue::MayBuyFromVendor(Player* bot, ItemPrototype const* proto)
 {
     if (proto->Class != ITEM_CLASS_WEAPON || proto->Quality > ITEM_QUALITY_NORMAL)
@@ -2259,12 +2346,17 @@ namespace
     }
 
     // The best score of a two-hander, of one weapon or of two together, and which they are. With "with" only what that one is part of.
-    uint32 BestSet(std::vector<Arm> const& arms, std::vector<size_t>* chosen = nullptr, int32 with = -1)
+    // A set with a poor or common one in it has to have as many better ones as were worn.
+    uint32 BestSet(std::vector<Arm> const& arms, uint32 worn, std::vector<size_t>* chosen = nullptr, int32 with = -1)
     {
         uint32 best = 0;
         const auto look = [&](uint32 score, std::vector<size_t> const& set)
         {
             if (score <= best || (with >= 0 && std::find(set.begin(), set.end(), size_t(with)) == set.end()))
+                return;
+
+            const size_t plain = std::count_if(set.begin(), set.end(), [&](size_t i) { return ItemUsageValue::IsPlain(arms[i].proto); });
+            if (plain && set.size() - plain < worn)
                 return;
 
             best = score;
@@ -2313,18 +2405,21 @@ namespace
             return ItemUsage::ITEM_USAGE_NONE;
 
         // The hands are empty for EquipUpgradesAction, which makes the choice.
-        const uint32 now = BestSet(wielded);
+        const uint32 worn = std::count_if(wielded.begin(), wielded.end(), [&](Arm const& arm) { return ItemUsageValue::KeepsPlaceFromPlain(bot, arm.item, score); });
+        const uint32 now = BestSet(wielded, worn);
         if (own && !now)
             return ItemUsage::ITEM_USAGE_EQUIP;
 
-        const uint32 without = BestSet(arms);
+        const uint32 without = BestSet(arms, worn);
         bool better = true; // than any other weapon for one hand
         for (Arm const& arm : arms)
             if (arm.proto->InventoryType != INVTYPE_2HWEAPON && arm.score >= score)
                 better = false;
 
         arms.push_back({ qualifier.GetProto(), score, own });
-        const uint32 with = BestSet(arms, nullptr, int32(arms.size()) - 1);
+        const uint32 with = BestSet(arms, worn, nullptr, int32(arms.size()) - 1);
+        if (!with)
+            return ItemUsage::ITEM_USAGE_NONE;
 
         if (own && IsBroken(own))
             return with > without ? ItemUsage::ITEM_USAGE_BROKEN_EQUIP : ItemUsage::ITEM_USAGE_NONE;
@@ -2342,7 +2437,7 @@ namespace
     }
 }
 
-std::vector<Item*> ItemUsageValue::BestArms(Player* bot, std::list<Item*> const& items)
+std::vector<Item*> ItemUsageValue::BestArms(Player* bot, std::list<Item*> const& items, uint32 worn)
 {
     std::vector<Arm> arms;
     for (Item* item : items)
@@ -2350,7 +2445,7 @@ std::vector<Item*> ItemUsageValue::BestArms(Player* bot, std::list<Item*> const&
             arms.push_back(ToArm(bot, item));
 
     std::vector<size_t> chosen;
-    BestSet(arms, &chosen);
+    BestSet(arms, worn, &chosen);
 
     std::vector<Item*> best;
     for (size_t i : chosen)

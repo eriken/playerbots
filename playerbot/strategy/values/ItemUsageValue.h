@@ -223,7 +223,17 @@ namespace ai
         static bool MayBuyFromVendor(Player* bot, ItemPrototype const* proto);
         static bool MustEquipForQuest(ItemPrototype const* proto, Player* bot);
         // What such a warrior should wield of these: the two-hander, or main hand and off hand in that order. Empty if there is no weapon.
-        static std::vector<Item*> BestArms(Player* bot, std::list<Item*> const& items);
+        // "worn" is how many of the weapons it held before were uncommon or better: common ones don't take their place.
+        static std::vector<Item*> BestArms(Player* bot, std::list<Item*> const& items, uint32 worn);
+        // Holy paladins and restoration shamans give up a two-hander of a better quality only for both a weapon and a shield of such.
+        static bool HealsWithShield(Player* bot);
+        static bool IsShieldOrItsWeapon(Player* bot, ItemPrototype const* proto);
+        // Which of these make the best such pair. None if the two-hander scores more.
+        static std::vector<Item*> BestWeaponAndShield(Player* bot, std::list<Item*> const& items, Item* twoHander);
+        // A broken one makes way for one that scores lower, and so comes back once it is repaired.
+        static bool KeepsPlaceFromPlain(Player* bot, Item* worn, uint32 plainScore);
+        // A poor or common weapon or piece of armor. It goes into an empty slot only, not in the place of an uncommon or better one.
+        static bool IsPlain(ItemPrototype const* proto) { return proto->Quality <= ITEM_QUALITY_NORMAL && (proto->Class == ITEM_CLASS_WEAPON || proto->Class == ITEM_CLASS_ARMOR); }
         // The weapon master's lesson for the best weapon in the bags that beats what the bot wields, if only it had the skill.
         // With an item, only for that one. 0 when there is none.
         static uint32 WeaponLessonWanted(Player* bot, ItemQualifier* only = nullptr);
