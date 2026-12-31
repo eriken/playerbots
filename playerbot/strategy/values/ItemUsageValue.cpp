@@ -288,7 +288,8 @@ ItemUsage ItemUsageValue::Calculate()
     {
         Item const* best = FindBandage(bot);
         const bool isBest = !best || best->GetProto()->RequiredSkillRank <= proto->RequiredSkillRank;
-        if (isBest ? bot->GetItemCount(proto->ItemId) <= 40 : bot->GetItemCount(best->GetEntry()) < 10)
+        // Of the lesser as well: with six of the best, a paladin kept 309 of them, 16 places in its bags (2026-12-31).
+        if (bot->GetItemCount(proto->ItemId) <= 40 && (isBest || bot->GetItemCount(best->GetEntry()) < 10))
             return ItemUsage::ITEM_USAGE_KEEP;
     }
 
