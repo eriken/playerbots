@@ -509,6 +509,10 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
             land << bot->m_movementInfo;
             QueuePacket(land);
 
+            // The stop must not say it still jumps: the server takes its flags over, and the bot counted as falling ever after.
+            bot->m_movementInfo.SetMovementFlags(MOVEFLAG_NONE);
+            bot->m_movementInfo.jump = MovementInfo::JumpInfo();
+
             WorldPacket stop(MSG_MOVE_STOP);
 #ifdef MANGOSBOT_TWO
             stop << bot->GetObjectGuid().WriteAsPacked();
@@ -516,8 +520,6 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
             stop << bot->m_movementInfo;
             QueuePacket(stop);
 
-            bot->m_movementInfo.SetMovementFlags(MOVEFLAG_NONE);
-            bot->m_movementInfo.jump = MovementInfo::JumpInfo();
             sLog.outDetail("%s: Jump: Landed, landTime: %u", bot->GetName(), curTime);
 
             jumpTime = 0;
