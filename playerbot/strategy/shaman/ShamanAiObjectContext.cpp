@@ -271,6 +271,7 @@ namespace ai
                 creators["party member cleanse spirit disease"] = [](PlayerbotAI* ai) { return new PartyMemberCleanseSpiritDiseaseTrigger(ai); };
                 creators["shock"] = [](PlayerbotAI* ai) { return new ShockTrigger(ai); };
                 creators["flame shock"] = [](PlayerbotAI* ai) { return new FlameShockTrigger(ai); };
+                creators["earth shock after stormstrike"] = [](PlayerbotAI* ai) { return new EarthShockAfterStormstrikeTrigger(ai); };
                 creators["shock while flame shock burns"] = [](PlayerbotAI* ai) { return new ShockWhileFlameShockBurnsTrigger(ai); };
                 creators["enemy far off for bolt"] = [](PlayerbotAI* ai) { return new EnemyFarOffForBoltTrigger(ai); };
                 creators["earthbind before frost shock"] = [](PlayerbotAI* ai) { return new EarthbindBeforeFrostShockTrigger(ai); };

@@ -77,6 +77,12 @@ bool FlameShockTrigger::IsActive()
     if (KeepsShockForCast(ai, GetTarget()))
         return false;
 
+#ifdef MANGOSBOT_ZERO
+    // Most of what it does comes over twelve seconds, which a creature nearly dead does not have.
+    if (Unit* target = GetTarget(); target && target->IsCreature() && target->GetHealthPercent() < 25.0f && target->GetHealth() < bot->GetMaxHealth() / 2)
+        return false;
+#endif
+
     return SpellTrigger::IsActive() && !ai->HasAnyAuraOf(GetTarget(), "flame shock", NULL) && !HasMaxDebuffs();
 }
 
@@ -86,13 +92,24 @@ bool LightningShieldTrigger::IsActive()
     return AI_VALUE2(uint8, "mana", "self target") >= sPlayerbotAIConfig.mediumMana && BuffTrigger::IsActive();
 }
 
+bool EarthShockAfterStormstrikeTrigger::IsActive()
+{
+    Unit* target = GetTarget();
+    if (!target || !target->IsAlive() || !ai->HasMyAura("stormstrike", target) || KeepsShockForCast(ai, target))
+        return false;
+
+    return !AI_VALUE2(uint32, "spell id", "frost shock") || !SnareTargetValue::IsAboutToRun(target, SnareTargetValue::SAVE_AHEAD);
+}
+
 bool ShockWhileFlameShockBurnsTrigger::IsActive()
 {
     Unit* target = GetTarget();
     if (!target || !target->IsAlive() || KeepsShockForCast(ai, target))
         return false;
 
-    return ai->HasMyAura("flame shock", target) || !AI_VALUE2(uint32, "spell id", "flame shock") || target->IsImmuneToDamage(SPELL_SCHOOL_MASK_FIRE);
+    // A second shock while the first burns cost more mana than that one, for less damage. For a creature that will run or that casts there
+    // are rules of their own (2026-12-31, the user's choice).
+    return (target->IsPlayer() && ai->HasMyAura("flame shock", target)) || !AI_VALUE2(uint32, "spell id", "flame shock") || target->IsImmuneToDamage(SPELL_SCHOOL_MASK_FIRE);
 }
 
 bool EnemyFarOffForBoltTrigger::IsActive()

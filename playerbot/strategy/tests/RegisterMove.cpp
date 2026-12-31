@@ -312,9 +312,9 @@ void TestRegistry::RegisterMoveTests()
 
     // Elemental and restoration shamans fight as an enhancement shaman does, up close: they stood before the mob between bolts,
     // and with their mana gone did nothing at all (2026-12-26). Lightning Bolt is for a mob that is far off.
-    for (auto const& [spec, place] : std::vector<std::pair<std::string, std::string>>{ { "elemental", "172;-4700;19" }, { "restoration", "-600;-2550;92" } })
+    for (auto const& [spec, place] : std::vector<std::pair<std::string, std::string>>{ { "elemental", "172;-4700;19" }, { "restoration", "-600;-2550;92" }, { "enhancement", "-2254;-818;-4.2" } })
     {
-        const std::string strategies = spec == "restoration" ? "co +restoration,+elemental" : "co +elemental"; // Healers on their own fight as elemental
+        const std::string strategies = spec == "restoration" ? "co +restoration,+elemental" : "co +" + spec; // Healers on their own fight as elemental
         auto fight = [&, spec = spec, place = place](std::vector<std::string> steps, std::vector<std::string> const& after, std::string const& dist = "30")
         {
             steps.insert(steps.end(), { "require bot is level=20 class=shaman race=orc role=" + std::string(spec == "restoration" ? "healer" : "dps"),
@@ -330,20 +330,35 @@ void TestRegistry::RegisterMoveTests()
             "monitor fights close > 8 => pass \"The shaman swings its weapon, after <time elapsed>\"",
             "monitor time > 120 => fail \"The shaman does not swing its weapon\"" }, {}));
         RegisterTest("fight_shaman_shocks_" + spec, fight({ needAlive,
-            "monitor frost shock without flame shock => fail \"Frost Shock without Flame Shock on the mob, after <time elapsed>\"",
-            "monitor frost shock with flame shock => pass \"Flame Shock, then Frost Shock, after <time elapsed>\"",
-            "monitor time > 150 => fail \"Not both shocks\"" }, {}));
+            "monitor casts flame shock => pass \"Flame Shock, after <time elapsed>\"",
+            "monitor casts frost shock => fail \"Frost Shock came first, after <time elapsed>\"",
+            "monitor casts earth shock => fail \"Earth Shock came first, after <time elapsed>\"",
+            "monitor time > 60 => fail \"No Flame Shock\"" }, {}));
+        // No other shock while it burns: that took more than half of the mana (2026-12-31).
+        RegisterTest("fight_shaman_spares_shocks_" + spec, fight({ needAlive,
+            "monitor casts frost shock => fail \"A Frost Shock at a creature that neither runs nor casts, after <time elapsed>\"",
+            "monitor casts earth shock => fail \"An Earth Shock at a creature that neither runs nor casts, after <time elapsed>\"",
+            "monitor time > 50 => pass \"No other shock than Flame Shock\"" }, {}));
         RegisterTest("fight_shaman_no_mana_" + spec, fight({ needAlive,
             "monitor fights close > 8 => pass \"The shaman swings its weapon, after <time elapsed>\"",
             "monitor time > 120 => fail \"The shaman does not swing its weapon\"" }, { "wait 12", "set mana 0" }));
-        RegisterTest("fight_shaman_bolts_far_" + spec, fight({ needAlive,
+        if (spec != "enhancement")
+            RegisterTest("fight_shaman_bolts_far_" + spec, fight({ needAlive,
             "monitor bolts far => pass \"A bolt at the mob from afar, after <time elapsed>\"",
             "monitor time > 120 => fail \"No bolt at the mob from afar\"" }, {}, "40"));
     }
 
+    // Stormstrike makes Earth Shock worth its mana.
+    RegisterTest("fight_shaman_shocks_after_stormstrike", { needAlive,
+        "monitor casts earth shock => pass \"Earth Shock after Stormstrike, after <time elapsed>\"",
+        "monitor time > 90 => fail \"No Earth Shock\"",
+        "require bot is level=42 class=shaman race=orc role=dps", "learn 17364",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,+enhancement", "co +enhancement", "teleport 1;-2544;12;10.5;0", "wait 3",
+        "spawn mob 3099 dist=20 level=40 hp=5", "nc +grind", "observe" });
+
     // Earth Shock stops a cast. Shamans never did so: the rule was for Wind Shear, which came much later (2026-12-31).
     for (auto const& [spec, place] : std::vector<std::pair<std::string, std::string>>{ { "elemental", "1;172;-4700;19" }, { "enhancement", "1;-600;-2550;92" },
-        { "restoration", "1;3313;-1437;175" } })
+        { "restoration", "1;-1974;-14;-0.9" } })
         RegisterTest("fight_shaman_interrupts_" + spec, { needAlive,
             "monitor interrupts > 1 => pass \"The shaman stopped two spells, after <time elapsed>\"",
             "monitor time > 90 => fail \"The shaman did not stop two spells\"",

@@ -505,7 +505,6 @@ namespace ai
         virtual bool IsActive() override;
     };
 
-    // The shock between two Flame Shocks: while its burn lasts, or where there is none to be had.
     // For a creature about to run for help, until the shaman knows Frost Shock at 20
     class EarthbindBeforeFrostShockTrigger : public Trigger
     {
@@ -514,6 +513,15 @@ namespace ai
         bool IsActive() override;
     };
 
+    // Stormstrike has its target take 20% more nature damage, twice within twelve seconds: worth an Earth Shock.
+    class EarthShockAfterStormstrikeTrigger : public DebuffTrigger
+    {
+    public:
+        EarthShockAfterStormstrikeTrigger(PlayerbotAI* ai) : DebuffTrigger(ai, "earth shock") {}
+        virtual bool IsActive() override;
+    };
+
+    // Another shock than Flame Shock: where there is none to be had, or at a player while it burns.
     class ShockWhileFlameShockBurnsTrigger : public DebuffTrigger
     {
     public:
