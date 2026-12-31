@@ -872,6 +872,15 @@ namespace ai
         virtual bool IsActive() override { return ItemUsageValue::BandageToMake(bot); }
     };
 
+    // Better gear in the bags than what is worn. Most is put on as it comes, but not what comes without word, or what a change of talents
+    // makes better: three warriors turned fury went on with their two-handers (2026-12-31).
+    class BetterGearInBagsTrigger : public Trigger
+    {
+    public:
+        BetterGearInBagsTrigger(PlayerbotAI* ai) : Trigger(ai, "better gear in bags", 60) {}
+        virtual bool IsActive() override;
+    };
+
     // The same for a rogue's poison.
     class CanBrewPoisonTrigger : public Trigger
     {

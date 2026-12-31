@@ -50,6 +50,7 @@ namespace ai
             creators["pocket to pick"] = [](PlayerbotAI* ai) { return new PocketToPickTrigger(ai); };
             creators["quest taker to win over"] = [](PlayerbotAI* ai) { return new QuestTakerToWinOverTrigger(ai); };
             creators["can make bandage"] = [](PlayerbotAI* ai) { return new CanMakeBandageTrigger(ai); };
+            creators["better gear in bags"] = [](PlayerbotAI* ai) { return new BetterGearInBagsTrigger(ai); };
             creators["timer"] = [](PlayerbotAI* ai) { return new TimerTrigger(ai); };
             creators["random"] = [](PlayerbotAI* ai) { return new RandomTrigger(ai, "random", 20); };
             creators["seldom"] = [](PlayerbotAI* ai) { return new RandomTrigger(ai, "seldom", 300); };

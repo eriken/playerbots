@@ -1206,3 +1206,24 @@ bool AtWarTrigger::IsActive()
 
     return false;
 }
+
+bool BetterGearInBagsTrigger::IsActive()
+{
+    if (bot->IsInCombat())
+        return false;
+
+    // Someone who fishes takes its weapon back when it is done.
+    Item const* weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+    if (weapon && weapon->GetProto()->Class == ITEM_CLASS_WEAPON && weapon->GetProto()->SubClass == ITEM_SUBCLASS_WEAPON_FISHING_POLE)
+        return false;
+
+    for (Item* item : ai->InventoryParseItems("all", IterateItemsMask::ITERATE_ITEMS_IN_BAGS))
+    {
+        const uint32 type = item->GetProto()->Class;
+        if ((type == ITEM_CLASS_WEAPON || type == ITEM_CLASS_ARMOR) &&
+            AI_VALUE2(ItemUsage, "item usage", ItemQualifier(item).GetQualifier()) == ItemUsage::ITEM_USAGE_EQUIP)
+            return true;
+    }
+
+    return false;
+}

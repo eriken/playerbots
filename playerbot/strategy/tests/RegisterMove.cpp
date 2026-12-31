@@ -4773,6 +4773,28 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Nobody tells it to change: what lay in the bags stayed there until the next loot, level or repair (2026-12-31).
+    RegisterTest("gear_fury_warrior_changes_unasked", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=32 class=warrior gear=empty",
+        "monitor wears 4568 => pass \"It took the axes from its bags\"",
+        "monitor time > 100 => fail \"The axes are still in its bags\"",
+        "talents 1",
+        "learn 674",
+        "learn 196",
+        "learn 197",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "give 12249",
+        "do equip upgrades",
+        "wait 3",
+        "require equip main hand=12249",
+        "give 4568",
+        "give 4568",
+        "observe",
+        gmVisible
+    });
+
     // But two bad ones don't make up for a good two-hander.
     RegisterTest("gear_fury_warrior_keeps_axe_over_two_maces", {
         gmInvisible,
