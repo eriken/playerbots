@@ -4,6 +4,18 @@
 
 using namespace ai;
 
+bool CastWindShearAction::Execute(Event& event)
+{
+    Unit* target = GetTarget();
+    const bool wasCasting = target && target->IsNonMeleeSpellCasted(true);
+    if (!CastSpellAction::Execute(event))
+        return false;
+
+    if (wasCasting && !target->IsNonMeleeSpellCasted(true))
+        ai->castWatch.interrupted++;
+    return true;
+}
+
 bool CastLightningBoltFromAfarAction::HasToStop()
 {
     Unit* target = GetTarget();

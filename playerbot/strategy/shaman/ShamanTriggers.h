@@ -3,6 +3,13 @@
 
 namespace ai
 {
+    // The spell a shaman interrupts with: until Wind Shear came, that was Earth Shock.
+#ifdef MANGOSBOT_TWO
+    inline const std::string SHAMAN_INTERRUPT = "wind shear";
+#else
+    inline const std::string SHAMAN_INTERRUPT = "earth shock";
+#endif
+
     class ShamanWeaponTrigger : public BuffTrigger 
     {
     public:
@@ -325,7 +332,8 @@ namespace ai
     class WindShearInterruptSpellTrigger : public InterruptSpellTrigger
     {
     public:
-        WindShearInterruptSpellTrigger(PlayerbotAI* ai) : InterruptSpellTrigger(ai, "wind shear") {}
+        WindShearInterruptSpellTrigger(PlayerbotAI* ai) : InterruptSpellTrigger(ai, SHAMAN_INTERRUPT) {}
+        bool IsActive() override;
     };
 
     class WaterShieldTrigger : public BuffTrigger
@@ -548,7 +556,7 @@ namespace ai
     class WindShearInterruptEnemyHealerSpellTrigger : public InterruptEnemyHealerTrigger
     {
     public:
-        WindShearInterruptEnemyHealerSpellTrigger(PlayerbotAI* ai) : InterruptEnemyHealerTrigger(ai, "wind shear") {}
+        WindShearInterruptEnemyHealerSpellTrigger(PlayerbotAI* ai) : InterruptEnemyHealerTrigger(ai, SHAMAN_INTERRUPT) {}
     };
 
     class CurePoisonTrigger : public NeedCureTrigger

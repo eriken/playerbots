@@ -157,6 +157,7 @@ void TestAction::RegisterMonitors()
     monitors.push_back(std::make_unique<MonitorCombatBolts>());
     monitors.push_back(std::make_unique<MonitorMobHindered>());
     monitors.push_back(std::make_unique<MonitorCasts>());
+    monitors.push_back(std::make_unique<MonitorInterrupts>());
     monitors.push_back(std::make_unique<MonitorMobRunsFree>());
     monitors.push_back(std::make_unique<MonitorCombatWeaponImbued>());
     monitors.push_back(std::make_unique<MonitorCombatFrostShock>());

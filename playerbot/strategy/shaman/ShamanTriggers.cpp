@@ -39,8 +39,32 @@ bool ShamanWeaponTrigger::IsActive()
     return false;
 }
 
+bool WindShearInterruptSpellTrigger::IsActive()
+{
+    if (!InterruptSpellTrigger::IsActive())
+        return false;
+
+    ai->castWatch.who = GetTarget()->GetObjectGuid();
+    ai->castWatch.seenAt = time(nullptr);
+    return true;
+}
+
+// All shocks share a cooldown of six seconds, and casters begin a new spell every four or so. Earth Shock hurts as much when it
+// stops one of them, so it is worth the wait.
+static bool KeepsShockForCast(PlayerbotAI* ai, Unit* target)
+{
+#ifdef MANGOSBOT_TWO
+    return false;
+#else
+    return target && ai->castWatch.who == target->GetObjectGuid() && time(nullptr) - ai->castWatch.seenAt < 10;
+#endif
+}
+
 bool ShockTrigger::IsActive()
 {
+    if (KeepsShockForCast(ai, GetTarget()))
+        return false;
+
     // They share a cooldown: Frost Shock is for the creature that will run.
     if (AI_VALUE2(uint32, "spell id", "frost shock") && SnareTargetValue::IsAboutToRun(GetTarget(), SnareTargetValue::SAVE_AHEAD))
         return false;
@@ -50,6 +74,9 @@ bool ShockTrigger::IsActive()
 
 bool FlameShockTrigger::IsActive()
 {
+    if (KeepsShockForCast(ai, GetTarget()))
+        return false;
+
     return SpellTrigger::IsActive() && !ai->HasAnyAuraOf(GetTarget(), "flame shock", NULL) && !HasMaxDebuffs();
 }
 
@@ -62,7 +89,7 @@ bool LightningShieldTrigger::IsActive()
 bool ShockWhileFlameShockBurnsTrigger::IsActive()
 {
     Unit* target = GetTarget();
-    if (!target || !target->IsAlive())
+    if (!target || !target->IsAlive() || KeepsShockForCast(ai, target))
         return false;
 
     return ai->HasMyAura("flame shock", target) || !AI_VALUE2(uint32, "spell id", "flame shock") || target->IsImmuneToDamage(SPELL_SCHOOL_MASK_FIRE);

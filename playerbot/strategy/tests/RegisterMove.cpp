@@ -341,6 +341,17 @@ void TestRegistry::RegisterMoveTests()
             "monitor time > 120 => fail \"No bolt at the mob from afar\"" }, {}, "40"));
     }
 
+    // Earth Shock stops a cast. Shamans never did so: the rule was for Wind Shear, which came much later (2026-12-31).
+    for (auto const& [spec, place] : std::vector<std::pair<std::string, std::string>>{ { "elemental", "1;172;-4700;19" }, { "enhancement", "1;-600;-2550;92" },
+        { "restoration", "1;3313;-1437;175" } })
+        RegisterTest("fight_shaman_interrupts_" + spec, { needAlive,
+            "monitor interrupts > 1 => pass \"The shaman stopped two spells, after <time elapsed>\"",
+            "monitor time > 90 => fail \"The shaman did not stop two spells\"",
+            "require bot is level=20 class=shaman race=orc role=" + std::string(spec == "restoration" ? "healer" : "dps"),
+            "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,+" + spec,
+            spec == "restoration" ? "co +restoration,+elemental,+cc" : "co +" + spec + ",+cc", "teleport " + place + ";0", "wait 3",
+            "spawn mob 450 dist=20 level=18 hp=8", "nc +grind", "observe" }); // Defias Renegade Mage
+
     // A wand shoots at any distance: a mage with a mob on it hit it with its staff (2026-12-28).
     RegisterTest("fight_mage_wands_close", {
         needAlive,

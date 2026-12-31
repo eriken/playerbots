@@ -2,6 +2,7 @@
 
 #include "playerbot/strategy/actions/GenericActions.h"
 #include "playerbot/strategy/actions/ChangeStrategyAction.h"
+#include "ShamanTriggers.h"
 
 namespace ai
 {
@@ -342,7 +343,8 @@ namespace ai
     class CastWindShearAction : public CastSpellAction 
     {
     public:
-        CastWindShearAction(PlayerbotAI* ai) : CastSpellAction(ai, "wind shear") {}
+        CastWindShearAction(PlayerbotAI* ai) : CastSpellAction(ai, SHAMAN_INTERRUPT) {}
+        bool Execute(Event& event) override;
     };
 
 	class CastAncestralSpiritAction : public ResurrectPartyMemberAction
@@ -494,7 +496,7 @@ namespace ai
     class CastWindShearOnEnemyHealerAction : public CastSpellOnEnemyHealerAction
     {
     public:
-        CastWindShearOnEnemyHealerAction(PlayerbotAI* ai) : CastSpellOnEnemyHealerAction(ai, "wind shear") {}
+        CastWindShearOnEnemyHealerAction(PlayerbotAI* ai) : CastSpellOnEnemyHealerAction(ai, SHAMAN_INTERRUPT) {}
     };
 
     class CastCurePoisonAction : public CastCureSpellAction

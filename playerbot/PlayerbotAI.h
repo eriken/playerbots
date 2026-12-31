@@ -803,6 +803,15 @@ public:
         bool toBody = false; // Well again, and the body lies by the graveyard
     };
     GhostPlan ghostPlan;
+
+    // The enemy last seen with a spell that can be interrupted: a shaman keeps its shock for the next one.
+    struct CastWatch
+    {
+        ObjectGuid who;
+        time_t seenAt = 0;
+        uint32 interrupted = 0; // How many casts the bot has stopped, for the tests
+    };
+    CastWatch castWatch;
     ai::DeadlyGoals deadlyGoals; // Where it keeps dying, to stay away from for a while
     void OnResurrected();
     void LogKillEvents();

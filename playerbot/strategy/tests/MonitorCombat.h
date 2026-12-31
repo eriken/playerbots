@@ -117,6 +117,14 @@ namespace ai
         std::string GetName() const override { return "weapon imbued"; }
     };
 
+    // "interrupts > <count>": the bot, a shaman, has stopped more casts than that.
+    class MonitorInterrupts : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "interrupts"; }
+    };
+
     // "casts <spell>": the bot has cast it.
     class MonitorCasts : public TestMonitor
     {

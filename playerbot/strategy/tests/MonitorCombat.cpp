@@ -478,6 +478,12 @@ bool MonitorCombatWeaponImbued::IsConditionMet(const std::string& monitorStr, Pl
     return weapon && weapon->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT);
 }
 
+bool MonitorInterrupts::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    const size_t more = monitorStr.find('>');
+    return more != std::string::npos && bot->GetPlayerbotAI()->castWatch.interrupted > uint32(atoi(monitorStr.c_str() + more + 1));
+}
+
 bool MonitorCasts::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     PlayerbotAI* ai = bot->GetPlayerbotAI();
