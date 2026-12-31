@@ -1171,6 +1171,28 @@ std::vector<WorldPosition> WorldPosition::getPathStepFrom(const WorldPosition& s
 
     std::vector<WorldPosition> retvec = fromPointsArray(points);
 
+    // On the bed of a stream, two yards down, the mesh ends at the bank: a party stood in one in Hillsbrad for good (2026-12-31).
+    // The way out begins at the surface.
+    if (type != PATHFIND_NORMAL && bot && !bot->GetTransport() && start.isInWater())
+    {
+        WorldPosition surface(start);
+        surface.setZ(start.getWaterLevel());
+        const float depth = surface.getZ() - start.getZ();
+        if (depth > 0.5f && depth < 5.0f)
+        {
+            pathfinder->calculate(surface.getVector3(), end.getVector3(), false);
+            const PathType fromSurface = pathfinder->getPathType();
+            std::vector<WorldPosition> way = fromPointsArray(pathfinder->getPath());
+            if (way.size() > 1 && (fromSurface == PATHFIND_NORMAL ||
+                (fromSurface == PATHFIND_INCOMPLETE && (type != PATHFIND_INCOMPLETE || retvec.empty() || way.back().distance(end) + 5.0f < retvec.back().distance(end)))))
+            {
+                way.front() = start;
+                retvec = way;
+                type = fromSurface;
+            }
+        }
+    }
+
     if (type == PATHFIND_INCOMPLETE && !retvec.empty())
     {
         WorldPosition lastPoint = retvec.back();

@@ -2557,6 +2557,17 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // From the bed of a stream south-east of Tarren Mill no way was found: a help party stood in it for good (2026-12-31).
+    RegisterTest("walks_out_of_stream_bed", {
+        "monitor arrived 0;158;-1240;39;0 < 25 => pass \"Out of the stream after <time elapsed>\"",
+        "monitor time > 120 => fail \"Still at <current position>\"",
+        "require bot is level=40 class=warrior race=orc",
+        "nc -bg,-grind",
+        "teleport 0;114.06;-1153.49;35.3;0",
+        "set destination 0;250.84;-1470.58;55.45;0",
+        "observe"
+    });
+
     // On its own a warrior leaves it.
     RegisterTest("quest_warrior_waits_for_party_1713", {
         "monitor quest active 1713 => fail \"The warrior took the quest on its own after <time elapsed>\"",
