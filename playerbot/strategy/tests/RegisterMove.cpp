@@ -5082,6 +5082,26 @@ void TestRegistry::RegisterMoveTests()
             gmVisible
         });
 
+    // An orb is for a caster's other hand, and for no fighter's.
+    for (auto const& [name, who, holds] : std::vector<std::tuple<std::string, std::string, bool>>{
+        { "mage", "class=mage", true }, { "priest", "class=priest", true }, { "rogue", "class=rogue", false }, { "warrior", "class=warrior", false } })
+        RegisterTest("gear_orb_" + name, {
+            gmInvisible,
+            needAlive,
+            holds ? "monitor time > 25 => fail \"The orb stays in the bags\"" : "monitor time > 25 => pass \"It does not hold the orb\"",
+            std::string("monitor wears 15930 => ") + (holds ? "pass \"It holds the orb\"" : "fail \"It holds the orb\""),
+            "require bot is level=60 gear=empty " + who,
+            "learn 1180", // Daggers
+            "give 2266",
+            "do equip upgrades",
+            "wait 3",
+            "require equip main hand=2266",
+            "give 15930", // Imperial Red Scepter
+            "do equip upgrades",
+            "observe",
+            gmVisible
+        });
+
     RegisterTest("gear_holy_paladin_prefers_shield", {
         gmInvisible,
         needAlive,

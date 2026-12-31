@@ -546,6 +546,10 @@ bool RandomItemMgr::ShouldEquipArmorForSpec(uint8 playerclass, uint8 spec, ItemP
     }
     }
 
+    // Those with no use for one were sent off above. An orb is of no armor class, and so nobody but druids held any (2026-12-31).
+    if (proto->InventoryType == INVTYPE_HOLDABLE)
+        return true;
+
     return resultArmorSubClass.find(proto->SubClass) != resultArmorSubClass.end();
 }
 
