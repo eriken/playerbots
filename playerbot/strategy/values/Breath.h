@@ -8,7 +8,7 @@ namespace ai
     // Where a bot under water gets its next breath, and whether it is on the way there. See BreathStrategy.
     struct Breath
     {
-        enum class Phase { none, air, fight };
+        enum class Phase { none, air, fight, rest }; // rest: until it is well again, at the surface
 
         Phase phase = Phase::none;
         uint32 since = 0;                 // ms, the phase

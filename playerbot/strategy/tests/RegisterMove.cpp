@@ -2641,6 +2641,36 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Hungry on the bottom, it goes up first and eats there.
+    RegisterTest("breath_eats_at_the_surface", {
+        needAlive,
+        "monitor under water > 25 => fail \"The bot stays down with its wounds\"",
+        "monitor time > 100 => fail \"The bot did not recover\"",
+        "require bot is level=60 class=warrior race=human",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "give 8952 5", // Roasted Quail
+        "teleport 0;-5220;-3320;251;1.5",
+        "wait 2",
+        "wound 40",
+        "monitor value uint8 health::self target > 74 => pass \"The bot came up and ate, well after <time elapsed>\"",
+        "observe"
+    });
+
+    // Without food it waits up there too.
+    RegisterTest("breath_rests_at_the_surface", {
+        needAlive,
+        "monitor time > 60 => pass \"The bot waited at the surface\"",
+        "require bot is level=60 class=warrior race=human",
+        "nc -bg,-rpg,-grind,-wander,-travel,-loot,-gather",
+        "take food",
+        "teleport 0;-5220;-3320;251;1.5",
+        "wait 2",
+        "wound 30",
+        "wait 25",
+        "monitor under water > 1 => fail \"The bot is under water with its wounds\"",
+        "observe"
+    });
+
     // With Water Breathing it needs none.
     RegisterTest("breath_not_needed", {
         needAlive,

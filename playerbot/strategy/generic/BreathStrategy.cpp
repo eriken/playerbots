@@ -2,7 +2,9 @@
 #include "BreathStrategy.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/actions/AttackAction.h"
+#include "playerbot/strategy/values/ItemUsageValue.h"
 #include "playerbot/strategy/values/LastMovementValue.h"
+#include "playerbot/strategy/values/MaintenanceValues.h"
 #include "playerbot/TravelMgr.h"
 
 using namespace ai;
@@ -54,6 +56,18 @@ float BreathMultiplier::GetValue(Action* action)
     return dynamic_cast<MovementAction*>(action) && !dynamic_cast<AttackAction*>(action) ? 0.0f : 1.0f;
 }
 
+// It has to eat, to drink or to wait for its health. Not for mana alone without a drink, which can take minutes.
+static bool NeedsRest(PlayerbotAI* ai)
+{
+    Player* bot = ai->GetBot();
+    AiObjectContext* context = ai->GetAiObjectContext();
+    if (bot->IsInCombat())
+        return false;
+    if (bot->GetHealthPercent() < EAT_BELOW_HEALTH && AI_VALUE(bool, "should eat"))
+        return true;
+    return bot->GetPower(POWER_MANA) * 100 < bot->GetMaxPower(POWER_MANA) * DRINK_BELOW_MANA && AI_VALUE(bool, "should drink") && ItemUsageValue::FindMeal(bot, true);
+}
+
 bool SurfaceTrigger::IsActive()
 {
     Breath& breath = ai->GetBreath();
@@ -79,6 +93,8 @@ bool SurfaceTrigger::IsActive()
         breath.End();
     if (breath.phase == Breath::Phase::air)
         return true;
+    if (breath.phase == Breath::Phase::rest && !NeedsRest(ai))
+        breath.End();
     if (!bot->IsUnderwater())
         return breath.phase != Breath::Phase::none;
 
@@ -98,6 +114,20 @@ bool SurfaceTrigger::IsActive()
 
     if (breath.phase == Breath::Phase::fight)
         return true;
+
+    // Up first, then eat: they sat down to it on the bottom, and were short of air soon after (Vilysia, 2026-12-31).
+    if (breath.phase == Breath::Phase::rest)
+        return true;
+    if (NeedsRest(ai) && !bot->HasAura(SPELL_AIR_BUBBLES))
+    {
+        WorldPosition next;
+        float distance = 0.0f;
+        if (breath.FindAir(bot, next, distance))
+        {
+            breath.Begin(Breath::Phase::rest);
+            return true;
+        }
+    }
 
     // Something is at the bot: fight it up there, where air is no concern. Not with breath for minutes, as the undead have,
     // and not for the last blow.
@@ -275,7 +305,8 @@ bool SurfaceAction::Execute(Event& event)
         return false;
 
     const uint32 now = WorldTimer::getMSTime();
-    const bool forAir = breath.phase == Breath::Phase::air;
+    const bool forRest = breath.phase == Breath::Phase::rest;
+    const bool forAir = breath.phase == Breath::Phase::air || forRest;
     Unit* target = forAir ? nullptr : ai->GetUnit(breath.target);
     if (!forAir && (!target || !target->IsAlive() || target->GetVictim() != bot))
     {
@@ -321,6 +352,9 @@ bool SurfaceAction::Execute(Event& event)
         breath.surfacedAt = now;
         ai->StopMoving();
     }
+
+    if (forRest)
+        return false; // Now it may eat, or wait, but it doesn't dive: see the multiplier.
 
     if (forAir)
     {
