@@ -274,7 +274,7 @@ Creature* NeedQuestObjectiveValue::SummonedFoe(Player* bot)
 	// One made visible by the cantation. It is far below most of the mages and doesn't always attack by itself.
 	if (CatchesRiftSpawn(bot))
 		for (Unit* spawn : RiftSpawnsNear(bot, 30.0f))
-			if (spawn->HasAura(RIFT_SEEN) && !spawn->HasAura(RIFT_STUNNED) && (!spawn->GetVictim() || spawn->GetVictim() == bot) && bot->IsWithinLOSInMap(spawn))
+			if (spawn->HasAura(RIFT_SEEN) && !spawn->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_UNINTERACTIBLE) && (!spawn->GetVictim() || spawn->GetVictim() == bot) && bot->IsWithinLOSInMap(spawn))
 				return static_cast<Creature*>(spawn);
 
 	// The elite that came to a help party: the leader attacks it, and the others help.
@@ -1860,7 +1860,7 @@ static CanUseItemOn::ItemUse RiftItemUse(PlayerbotAI* ai)
 	{
 		if (spawn->HasAura(Need::RIFT_SEEN))
 		{
-			if (bot->IsWithinLOSInMap(spawn))
+			if (bot->IsWithinLOSInMap(spawn) && !spawn->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_UNINTERACTIBLE)) // Beaten: it is gone in half a minute
 				return result;
 			continue;
 		}
