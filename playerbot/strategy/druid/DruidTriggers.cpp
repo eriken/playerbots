@@ -6,6 +6,26 @@
 
 using namespace ai;
 
+// Most of what these do comes over twelve seconds, which a creature nearly dead does not have.
+static bool DiesBeforeItBurns(Player* bot, Unit* target)
+{
+#ifdef MANGOSBOT_ZERO
+    return target && target->IsCreature() && target->GetHealthPercent() < 25.0f && target->GetHealth() < bot->GetMaxHealth() / 2;
+#else
+    return false;
+#endif
+}
+
+bool InsectSwarmTrigger::IsActive()
+{
+    return !DiesBeforeItBurns(bot, GetTarget()) && DebuffTrigger::IsActive();
+}
+
+bool MoonfireTrigger::IsActive()
+{
+    return !DiesBeforeItBurns(bot, GetTarget()) && DebuffTrigger::IsActive() && !GetTarget()->IsRooted();
+}
+
 bool EntanglingRootsKiteTrigger::IsActive() 
 { 
 	if (!DebuffTrigger::IsActive())

@@ -81,13 +81,14 @@ namespace ai
     {
     public:
         InsectSwarmTrigger(PlayerbotAI* ai) : DebuffTrigger(ai, "insect swarm") {}
+        virtual bool IsActive() override;
     };
 
     class MoonfireTrigger : public DebuffTrigger
     {
     public:
         MoonfireTrigger(PlayerbotAI* ai) : DebuffTrigger(ai, "moonfire") {}
-        virtual bool IsActive() override { return DebuffTrigger::IsActive() && !GetTarget()->IsRooted(); }
+        virtual bool IsActive() override;
     };
 
     class FaerieFireTrigger : public DebuffTrigger
