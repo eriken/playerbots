@@ -60,7 +60,22 @@ bool OpenLootAction::Execute(Event& event)
         const uint32 mana = bot->GetMaxPower(POWER_MANA) ? bot->GetPower(POWER_MANA) * 100 / bot->GetMaxPower(POWER_MANA) : 100;
         SET_AI_VALUE2(int, "manual int", "strength at last loot", std::max(1u, std::min(mana, (uint32)bot->GetHealthPercent())));
 
-        AI_VALUE(LootObjectStack*, "available loot")->Remove(lootObject.guid);
+        // A vein gives ore several times, and an attempt at it or at a herb often fails. It was forgotten after each, to be noticed
+        // again by chance: half a minute for each ore, and on a journey the bot was gone by then. Miners stood at a skill of 24 on
+        // average, herbalists at 145 (2027-01-01). One that is used up drops out by itself.
+        static constexpr uint32 MOST_GATHERINGS = 20;
+        if (lootObject.guid.IsGameObject() && (lootObject.skillId == SKILL_MINING || lootObject.skillId == SKILL_HERBALISM))
+        {
+            gatherings = lootObject.guid == gathering ? gatherings + 1 : 1;
+            gathering = lootObject.guid;
+            if (gatherings >= MOST_GATHERINGS)
+            {
+                AI_VALUE(LootObjectStack*, "available loot")->GiveUp(lootObject.guid);
+                gatherings = 0;
+            }
+        }
+        else
+            AI_VALUE(LootObjectStack*, "available loot")->Remove(lootObject.guid);
         context->GetValue<LootObject>("loot target")->Set(LootObject());
     }
     else if (!lootObject.IsEmpty())
