@@ -320,8 +320,8 @@ void TestRegistry::RegisterMoveTests()
             "monitor time > 200 => fail \"No spirit is caught, the warlock is at <current position>\"", "require bot is level=42 class=warlock race=" + race, "nc -bg,-rpg,-wander,-grind,-travel",
             "accept quest " + quest, "give 4544 20", "give 1645 20", "give 6265 5", "teleport " + place, "wait 45", "spawn mob " + demon + " dist=28 level=38", "nc +grind", "observe" });
     RegisterTest("quest_warrior_bends_shinbones_1846", { needAlive, "monitor quest complete 1846 => pass \"Eight hold after <time elapsed>\"",
-        "monitor time > 1500 => fail \"Not enough of them hold, the warrior is at <current position>\"", "require bot is level=38 class=warrior race=orc", "nc -bg,-rpg,-wander",
-        "accept quest 1846", "give 4544 20", "give 4544 20", "teleport 0;-3404.9;-2290;51.9;0", "observe" });
+        "monitor time > 800 => fail \"Not enough of them hold, the warrior is at <current position>\"", "require bot is level=38 class=warrior race=orc", "nc -bg,-rpg,-wander,-travel",
+        "accept quest 1846", "give 7134 5", "take hearthstone", "give 4544 20", "give 4544 20", "teleport 0;-3404.9;-2290;51.9;0", "observe" });
 
     // The Symbol of Life comes with the step before, and again from who gave that.
     RegisterTest("quest_paladin_raises_henze", { needAlive,
