@@ -6626,6 +6626,10 @@ bool PlayerbotAI::PaysReagents(SpellEntry const* spell)
         if (ItemUsageValue::IsShamanTotem(totem))
             return true;
 
+    // Pick Lock and Disarm Trap: seven of nineteen rogues picked locks with no tools (2027-01-01).
+    if (spell->Totem[0] == ItemUsageValue::THIEVES_TOOLS)
+        return true;
+
     return ItemUsageValue::MakesBandage(spell) || ItemUsageValue::MakesPoison(spell) || ItemUsageValue::IsEnchantingRecipe(spell);
 }
 

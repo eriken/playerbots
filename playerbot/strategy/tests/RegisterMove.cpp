@@ -4250,6 +4250,15 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Not without Thieves' Tools, which it buys.
+    RegisterTest("rogue_picks_no_lock_without_tools", { needAlive, "monitor has item 7871 > 0 => fail \"It opened the box without tools\"",
+        "monitor time > 60 => pass \"It left the box alone\"", "require bot is level=24 class=rogue race=human", "money 0", "learn 1804",
+        "accept quest 2282", "take item 5060", "nc -bg,-travel,-rpg,-grind,-wander", "teleport 0;-9228;-2700;89.2;0", "observe" });
+    RegisterTest("rogue_shops_for_thieves_tools", { needAlive, "monitor has item 5060 > 0 => pass \"The rogue has its tools after <time elapsed>\"",
+        "monitor time > 400 => fail \"The rogue has no tools, it is at <current position>\"", "require bot is level=20 class=rogue race=orc",
+        "money 20000", "nc -bg", "learn 1804", "take item 5060", "set skill 633 1", "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20",
+        "teleport 1;-437;-2640;96;0", "observe" });
+
     // A new bot's outfit: four Traveler's Backpacks (and 4 gold).
     RegisterTest("new_bot_outfit", {
         needAlive,

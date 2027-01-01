@@ -225,8 +225,8 @@ uint32 NeedQuestObjectiveValue::LockAbove(Player* bot, uint32 objectEntry)
 	LockEntry const* lock = object ? sLockStore.LookupEntry(object->GetLockId()) : nullptr;
 	if (lock)
 		for (uint32 i = 0; i < 8; ++i)
-			if (lock->Type[i] == LOCK_KEY_SKILL && SkillByLockType(LockType(lock->Index[i])) == SKILL_LOCKPICKING && bot->GetSkillValue(SKILL_LOCKPICKING) < lock->Skill[i])
-				return lock->Skill[i];
+			if (lock->Type[i] == LOCK_KEY_SKILL && SkillByLockType(LockType(lock->Index[i])) == SKILL_LOCKPICKING && (bot->GetSkillValue(SKILL_LOCKPICKING) < lock->Skill[i] || !bot->HasItemCount(ItemUsageValue::THIEVES_TOOLS, 1)))
+				return std::max(1u, uint32(lock->Skill[i]));
 	return 0;
 }
 
@@ -2182,7 +2182,7 @@ WorldPosition NeedsLockPracticeValue::Boxes(Player* bot)
 bool NeedsLockPracticeValue::Calculate()
 {
 	static constexpr uint32 PICK_LOCK = 1804;
-	if (bot->getClass() != CLASS_ROGUE || !bot->HasSpell(PICK_LOCK) || bot->GetSkillValue(SKILL_LOCKPICKING) >= ENOUGH || !Boxes(bot))
+	if (bot->getClass() != CLASS_ROGUE || !bot->HasSpell(PICK_LOCK) || !bot->HasItemCount(ItemUsageValue::THIEVES_TOOLS, 1) || bot->GetSkillValue(SKILL_LOCKPICKING) >= ENOUGH || !Boxes(bot))
 		return practising = false;
 
 	if (practising)

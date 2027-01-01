@@ -184,6 +184,10 @@ std::vector<int32> AmmoVendorsValue::Calculate()
         if (std::find(entries.begin(), entries.end(), vendor) == entries.end())
             entries.push_back(vendor);
 
+    for (int32 vendor : ForLocks())
+        if (std::find(entries.begin(), entries.end(), vendor) == entries.end())
+            entries.push_back(vendor);
+
     for (int32 vendor : ForRod())
         if (std::find(entries.begin(), entries.end(), vendor) == entries.end())
             entries.push_back(vendor);
@@ -220,6 +224,19 @@ std::vector<int32> AmmoVendorsValue::ForPoison()
         if (count == lacks)
             entries.push_back(vendor);
 
+    return entries;
+}
+
+// A rogue who can pick locks gets the tools for it.
+std::vector<int32> AmmoVendorsValue::ForLocks()
+{
+    ItemPrototype const* tools = bot->HasSpell(1804) ? sObjectMgr.GetItemPrototype(ItemUsageValue::THIEVES_TOOLS) : nullptr;
+    if (!tools || bot->HasItemCount(tools->ItemId, 1) || AI_VALUE2(uint32, "free money for", (uint32)NeedMoneyFor::ammo) < tools->BuyPrice)
+        return {};
+
+    std::vector<int32> entries;
+    for (int32 vendor : GAI_VALUE2(std::list<int32>, "item vendor list", tools->ItemId))
+        entries.push_back(vendor);
     return entries;
 }
 
@@ -377,8 +394,8 @@ bool VendorHasUsefulItemValue::Calculate()
                     continue;
                 }
 
-        // The rod is paid for like ammo (BuyAction).
-        if (proto->ItemId == ItemUsageValue::COPPER_ROD && usage == ItemUsage::ITEM_USAGE_SKILL && proto->BuyPrice <= freeMoney[ItemUsage::ITEM_USAGE_AMMO])
+        // Such a tool is paid for like ammo (BuyAction).
+        if (ItemUsageValue::IsToolToBuy(proto->ItemId) && usage == ItemUsage::ITEM_USAGE_SKILL && proto->BuyPrice <= freeMoney[ItemUsage::ITEM_USAGE_AMMO])
             return true;
 
         if (freeMoney.find(usage) == freeMoney.end() || proto->BuyPrice > freeMoney[usage])

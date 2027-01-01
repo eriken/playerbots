@@ -1,5 +1,6 @@
 #include "playerbot/playerbot.h"
 #include "LockedDoors.h"
+#include "playerbot/strategy/values/ItemUsageValue.h"
 
 #include <cmath>
 #include <map>
@@ -57,7 +58,7 @@ namespace
         for (uint32 key : door.keys)
             if (player->HasItemCount(key, 1))
                 return true;
-        return door.pickSkill && player->GetSkillValue(SKILL_LOCKPICKING) >= door.pickSkill;
+        return door.pickSkill && player->HasItemCount(ai::ItemUsageValue::THIEVES_TOOLS, 1) && player->GetSkillValue(SKILL_LOCKPICKING) >= door.pickSkill;
     }
 
     // Behind both gates of the Stonewrought Pass, however it came there: it may walk out.

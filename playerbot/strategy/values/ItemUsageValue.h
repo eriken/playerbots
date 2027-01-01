@@ -193,6 +193,9 @@ namespace ai
         // Enchanting takes real materials and a runed rod since 2026-12-28. Of the rods only copper can be bought; nobody sells, drops or
         // smiths the better ones, so any runed rod serves a bot for every enchant. The recipe for one, when it lacks a rod and has all it takes.
         static constexpr uint32 COPPER_ROD = 6217;
+        static constexpr uint32 THIEVES_TOOLS = 5060;
+        // Bought out of the money for ammo and food: without it there is no using a skill at all.
+        static bool IsToolToBuy(uint32 itemId) { return itemId == COPPER_ROD || itemId == THIEVES_TOOLS; }
         static constexpr uint32 RUNED_COPPER_ROD_RECIPE = 7421;
         static bool IsEnchantingRecipe(SpellEntry const* spell);
         // Earth, Fire, Water and Air Totem: every totem spell takes its own in the bags.

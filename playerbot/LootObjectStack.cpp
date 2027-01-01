@@ -333,6 +333,9 @@ bool LootObject::IsLootPossible(Player* bot)
             if (go->GetGoType() == GAMEOBJECT_TYPE_CHEST && !go->GetGOInfo()->GetLootId())
                 return false;
 
+    if (skillId == SKILL_LOCKPICKING && !bot->HasItemCount(ItemUsageValue::THIEVES_TOOLS, 1))
+        return false;
+
     if (skillId == SKILL_MINING && !bot->HasItemCount(2901, 1))
         return false;
 

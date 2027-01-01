@@ -79,6 +79,7 @@ namespace ai
         std::vector<int32> ForMeals();
         std::vector<int32> ForPoison();
         std::vector<int32> ForRod();
+        std::vector<int32> ForLocks();
         std::vector<int32> ForWeapon();
     };
 

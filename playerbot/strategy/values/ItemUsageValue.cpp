@@ -1411,6 +1411,8 @@ bool ItemUsageValue::IsItemNeededForSkill(ItemPrototype const* proto)
 {
     switch (proto->ItemId)
     {
+    case THIEVES_TOOLS:
+        return bot->HasSpell(1804); // Pick Lock
     case 2901: //Mining pick
         return ai->HasSkill(SKILL_MINING);
     case 5956: //Blacksmith Hammer
