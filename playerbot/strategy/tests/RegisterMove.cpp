@@ -313,12 +313,15 @@ void TestRegistry::RegisterMoveTests()
             "monitor time > 900 => fail \"They are not caught, the mage is at <current position>\"", "require bot is " + who, "nc -bg",
             "accept quest " + quest, "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", "teleport " + place + ";0", "observe" });
 
-    // A gem channelled on a demon that is about to die.
+    // A gem channelled on a demon that is about to die, and bones to bend until eight hold.
     for (auto const& [quest, race, demon, place] : std::vector<std::array<std::string, 4>>{
         { "4962", "orc", "4681", "1;-600;-2550;92;0" }, { "4963", "human", "4676", "1;172;-4700;19;0" } })
         RegisterTest("quest_warlock_catches_spirit_" + quest, { needAlive, "monitor quest complete " + quest + " => pass \"The spirit is caught after <time elapsed>\"",
             "monitor time > 200 => fail \"No spirit is caught, the warlock is at <current position>\"", "require bot is level=42 class=warlock race=" + race, "nc -bg,-rpg,-wander,-grind,-travel",
             "accept quest " + quest, "give 4544 20", "give 1645 20", "give 6265 5", "teleport " + place, "wait 45", "spawn mob " + demon + " dist=28 level=38", "nc +grind", "observe" });
+    RegisterTest("quest_warrior_bends_shinbones_1846", { needAlive, "monitor quest complete 1846 => pass \"Eight hold after <time elapsed>\"",
+        "monitor time > 1500 => fail \"Not enough of them hold, the warrior is at <current position>\"", "require bot is level=38 class=warrior race=orc", "nc -bg,-rpg,-wander",
+        "accept quest 1846", "give 4544 20", "give 4544 20", "teleport 0;-3404.9;-2290;51.9;0", "observe" });
 
     // The Symbol of Life comes with the step before, and again from who gave that.
     RegisterTest("quest_paladin_raises_henze", { needAlive,

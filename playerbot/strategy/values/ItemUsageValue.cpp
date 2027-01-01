@@ -1276,7 +1276,8 @@ bool ItemUsageValue::IsNeededForQuest(Player* player, uint32 itemId, bool ignore
         if (qData.m_status != QUEST_STATUS_INCOMPLETE && qData.m_status != QUEST_STATUS_COMPLETE)
             continue;
 
-        if (qData.m_status == QUEST_STATUS_INCOMPLETE && NeedQuestObjectiveValue::IsFetchedItem(entry, itemId) && (ignoreInventory || !player->HasItemCount(itemId, 1)))
+        if (qData.m_status == QUEST_STATUS_INCOMPLETE && NeedQuestObjectiveValue::IsFetchedItem(entry, itemId) &&
+            (ignoreInventory || !player->HasItemCount(itemId, 1) || NeedQuestObjectiveValue::IsUsedUp(entry, itemId)))
             return true;
 
         // What came with a quest still to do, such as the flask to fill at Mirror Lake: that was for the auction house (2027-01-01).

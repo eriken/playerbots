@@ -735,6 +735,16 @@ const std::map<uint32, std::map<uint32, std::vector<NeedQuestObjectiveValue::Fet
 			for (uint32 objective = 0; objective < 3; objective++)
 			{
 				const uint32 itemId = quest->ReqSourceId[objective];
+
+				// Dragonmaw Shinbones: each is bent, and one in five turns out sturdy. All twelve warriors of the Horde were stuck (2027-01-01).
+				ItemPrototype const* source = itemId ? sObjectMgr.GetItemPrototype(itemId) : nullptr;
+				if (source && source->Spells[0].SpellId == BENDING_SHINBONE && quest->ReqItemId[objective])
+				{
+					std::list<int32> sources = GAI_VALUE2(std::list<int32>, "item drop list", itemId);
+					found[questId][objective].push_back({ itemId, std::set<int32>(sources.begin(), sources.end()), false, true });
+					continue;
+				}
+
 				if (!itemId && !quest->GetSrcItemId() && quest->ReqCreatureOrGOId[objective] > 0 && quest->ReqSpell[objective])
 				{
 					FetchedItem given = GivenItem(quest, quest->ReqSpell[objective]);
@@ -782,7 +792,7 @@ NeedQuestObjectiveValue::FetchedItem const* NeedQuestObjectiveValue::ItemToFetch
 		return nullptr;
 
 	for (FetchedItem const& item : items->second)
-		if (!bot->HasItemCount(item.itemId, 1))
+		if (item.usedUp || !bot->HasItemCount(item.itemId, 1))
 			return &item;
 
 	return nullptr;
@@ -795,7 +805,7 @@ bool NeedQuestObjectiveValue::IsSourceToFetch(Player* bot, uint32 questId, int32
 		for (auto& [objective, items] : quest->second)
 			if (ItemToFetch(bot, questId, objective))
 				for (FetchedItem const& item : items)
-					if (item.sources.count(entry) && !bot->HasItemCount(item.itemId, 1))
+					if (item.sources.count(entry) && (item.usedUp || !bot->HasItemCount(item.itemId, 1)))
 						return true;
 
 	return false;
@@ -1325,6 +1335,18 @@ std::list<GuidPosition> ActiveQuestObjectivesValue::Calculate()
 	}
 
 	return retQuestObjectives;
+}
+
+bool NeedQuestObjectiveValue::IsUsedUp(uint32 questId, uint32 itemId)
+{
+	auto quest = FetchQuests().find(questId);
+	if (quest != FetchQuests().end())
+		for (auto& [objective, items] : quest->second)
+			for (FetchedItem const& item : items)
+				if (item.usedUp && item.itemId == itemId)
+					return true;
+
+	return false;
 }
 
 uint32 NeedQuestObjectiveValue::SpiritCatcher(Quest const* quest, uint32 objective)
@@ -1930,6 +1952,22 @@ static CanUseItemOn::ItemUse SpiritItemUse(PlayerbotAI* ai)
 	return result;
 }
 
+// What is used up one by one for a quest, wherever the bot is: shinbones to bend.
+static Item* ItemToUseUp(Player* bot)
+{
+	if (bot->IsInCombat() || bot->GetLootGuid() || bot->IsNonMeleeSpellCasted(true))
+		return nullptr;
+
+	for (auto& [questId, objectives] : NeedQuestObjectiveValue::FetchQuests())
+		for (auto& [objective, items] : objectives)
+			for (auto& item : items)
+				if (item.usedUp && NeedQuestObjectiveValue::ItemToFetch(bot, questId, objective))
+					if (Item* found = bot->GetItemByEntry(item.itemId))
+						return found;
+
+	return nullptr;
+}
+
 // On the way to something else, past the place where an item is used up to call a creature or the like. A druid short of food
 // called Lunaclaw as it passed the Moonkin Stone and walked on to the shop: the lunardust was gone (2026-12-30).
 static bool IsPassingBy(PlayerbotAI* ai, ItemPrototype const* proto, SpellEntry const* spellInfo)
@@ -1978,6 +2016,12 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 	result = SpiritItemUse(ai);
 	if (result.item)
 		return result;
+
+	if (Item* toUseUp = ItemToUseUp(bot))
+	{
+		result.item = toUseUp;
+		return result;
+	}
 
 	if (!inCombat)
 		if (Item* sapta = SaptaToDrink(ai))

@@ -271,6 +271,7 @@ namespace ai
             uint32 itemId = 0;
             std::set<int32> sources; // What drops it. Travelled to as the fourth objective, which these quests leave free.
             bool given = false;      // Or who gives it, again and again, for a repeatable quest that asks for nothing.
+            bool usedUp = false;     // Used up one by one, wherever the bot is: more of them are wanted until the objective is done.
         };
         // Quest -> objective -> the items to fetch for it.
         static const std::map<uint32, std::map<uint32, std::vector<FetchedItem>>>& FetchQuests();
@@ -335,6 +336,8 @@ namespace ai
         // The mages' Investigate the Blue Recluse and its Undercity twin: invisible creatures, seen after the cantation, beaten until
         // they are stunned, and caught in a coffer. No mage had done either (2027-01-01).
         static constexpr uint32 RIFT_SPAWN = 6492, MANA_RIFT = 103708, COFFERS = 7247, CANTATION = 7308, EMPTY_COFFER = 122088, FILLED_COFFER = 103574;
+        static bool IsUsedUp(uint32 questId, uint32 itemId);
+        static constexpr uint32 BENDING_SHINBONE = 8856;
         // An item channelled on a dying creature, as Drain Soul is, puts what this objective asks for in the bags. The quest's own item or 0.
         static uint32 SpiritCatcher(Quest const* quest, uint32 objective);
         static constexpr uint32 RIFT_SEEN = 9095, RIFT_STUNNED = 9032; // The cantation leaves its aura on them.
