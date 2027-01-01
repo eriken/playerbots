@@ -132,7 +132,7 @@ bool RpgRepeatQuestTrigger::IsActive()
 {
     GuidPosition guidP(getGuidP());
 
-    if (AI_VALUE(uint8, "free quest log slots") < 10)
+    if (AI_VALUE(uint8, "free quest log slots") < 10 && !(guidP.IsCreature() && NeedQuestObjectiveValue::GivesAwaitedItem(bot, guidP.GetEntry())))
         return false;
 
     if (!guidP.IsCreature() && !guidP.IsGameObject())

@@ -270,6 +270,7 @@ namespace ai
         {
             uint32 itemId = 0;
             std::set<int32> sources; // What drops it. Travelled to as the fourth objective, which these quests leave free.
+            bool given = false;      // Or who gives it, again and again, for a repeatable quest that asks for nothing.
         };
         // Quest -> objective -> the items to fetch for it.
         static const std::map<uint32, std::map<uint32, std::vector<FetchedItem>>>& FetchQuests();
@@ -285,6 +286,10 @@ namespace ai
         static bool IsSourceToFetch(Player* bot, uint32 questId, int32 entry);
         // An item this objective still waits for, or nullptr.
         static FetchedItem const* ItemToFetch(Player* bot, uint32 questId, uint32 objective);
+        // Whether this is somebody who gives such an item: nobody to kill.
+        static bool IsGiverToFetch(uint32 questId, int32 entry);
+        // Whether a quest in the log waits for what this one gives.
+        static bool GivesAwaitedItem(Player* bot, int32 entry);
         // Whether the item is one of those, for this quest.
         static bool IsFetchedItem(uint32 questId, uint32 itemId);
         // A creature the bot still has to use an event quest's start item on (a Taming Rod on its beast): not to be killed.

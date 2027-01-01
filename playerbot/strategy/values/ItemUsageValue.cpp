@@ -1354,6 +1354,11 @@ bool ItemUsageValue::IsQuestLeftover(Player* player, ItemPrototype const* proto)
                 quests[itemId].insert(questId);
             quests[quest->GetSrcItemId()].insert(questId);
         }
+        // And what is used for one without being named by it, as the Symbol of Life from the step before.
+        for (auto const& [questId, objectives] : NeedQuestObjectiveValue::FetchQuests())
+            for (auto const& [objective, items] : objectives)
+                for (auto const& item : items)
+                    quests[item.itemId].insert(questId);
         quests.erase(0);
 
         // What is put together into such an item, as the claws and the heart into the Silver Totem of Aquementas.

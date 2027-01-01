@@ -290,6 +290,10 @@ bool QuestObjectiveTravelDestination::IsPossible(const PlayerTravelInfo& info) c
         if (IsGossipEvent()) //A creature to talk to, not to fight.
             skipKillableCheck = true;
 
+        // One who gives an item to use elsewhere.
+        if (GetObjective() == 3 && NeedQuestObjectiveValue::IsGiverToFetch(GetQuestId(), GetEntry()))
+            skipKillableCheck = true;
+
         // One to steal from, not to fight.
         if (NeedQuestObjectiveValue::PocketQuests().count(GetEntry()) && GetQuestTemplate()->ReqCreatureOrGOId[GetObjective()] != GetEntry())
             skipKillableCheck = true;
@@ -442,6 +446,10 @@ bool QuestObjectiveTravelDestination::IsActive(Player* bot, const PlayerTravelIn
     // among the possible targets below: near one, the destination went inactive and the bot turned away.
     if (!skipKillableCheck && GetEntry() > 0)
         skipKillableCheck = NeedQuestObjectiveValue::IsStartItemTarget(bot, GetEntry());
+
+    // One who gives an item to use elsewhere.
+    if (GetObjective() == 3 && GetEntry() > 0 && NeedQuestObjectiveValue::IsGiverToFetch(GetQuestId(), GetEntry()))
+        skipKillableCheck = true;
 
     // One whose pocket is picked: not to be killed, and of no use to anybody else, or with the item already in the bags.
     if (GetEntry() > 0 && NeedQuestObjectiveValue::PocketQuests().count(GetEntry()) && GetQuestTemplate()->ReqCreatureOrGOId[GetObjective()] != GetEntry())

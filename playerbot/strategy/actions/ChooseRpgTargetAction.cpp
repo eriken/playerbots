@@ -271,13 +271,16 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
         //Nor does any bot pass by a flight master who can teach it a flight point.
         const bool flightHere = guidP.HasNpcFlag(UNIT_NPC_FLAG_FLIGHTMASTER) && FlightPoints::NewFrom(bot, guidP.GetEntry());
 
-        if (potionsHere || shootingHere || flightHere || mountHere)
+        //Nor by who gives an item that a quest of its own waits for.
+        const bool questItemHere = guidP.IsCreature() && NeedQuestObjectiveValue::GivesAwaitedItem(bot, guidP.GetEntry());
+
+        if (potionsHere || shootingHere || flightHere || mountHere || questItemHere)
             relevance *= 100.0f;
 
         //If this rpg target is our travel target increase the relevance by 50% to make it more likely to be picked.
         if (isTravelTarget)
         {
-            if (needsRepairHere || flightHere || handsInHere || learnsHere || mountHere)
+            if (needsRepairHere || flightHere || handsInHere || learnsHere || mountHere || questItemHere)
                 relevance *= 1000.0f;
             else if (focusList.empty() && !travelHasQuest && !buysHere)
                 relevance *= 1.5f;

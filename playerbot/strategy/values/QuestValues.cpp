@@ -565,6 +565,38 @@ const std::map<uint32, std::map<uint32, NeedQuestObjectiveValue::CombinedItem>>&
 	return quests;
 }
 
+// An item to use on a creature that comes with another quest, and again from a repeatable one that asks for nothing. Human and dwarf
+// paladins had the Symbol of Life from the step before, and threw it out as no quest of theirs named it: all six were stuck (2027-01-01).
+static NeedQuestObjectiveValue::FetchedItem GivenItem(Quest const* quest, uint32 spellId)
+{
+	for (auto& [otherId, other] : sObjectMgr.GetQuestTemplates())
+	{
+		if (!other->IsRepeatable() || !other->IsAutoComplete() || !other->RewItemId[0] || other->GetRequiredClasses() != quest->GetRequiredClasses() ||
+			other->GetRequiredRaces() != quest->GetRequiredRaces() || other->ReqItemId[0] || other->ReqCreatureOrGOId[0])
+			continue;
+
+		ItemPrototype const* proto = sObjectMgr.GetItemPrototype(other->RewItemId[0]);
+		if (!proto || proto->Class != ITEM_CLASS_QUEST || proto->Spells[0].SpellId != spellId)
+			continue;
+
+		NeedQuestObjectiveValue::FetchedItem item;
+		item.itemId = proto->ItemId;
+		item.given = true;
+		for (uint32 entry = 1; entry < sCreatureStorage.GetMaxEntry(); ++entry)
+		{
+			auto bounds = sObjectMgr.GetCreatureQuestInvolvedRelationsMapBounds(entry);
+			for (auto itr = bounds.first; itr != bounds.second; ++itr)
+				if (itr->second == otherId)
+					item.sources.insert(entry);
+		}
+
+		if (!item.sources.empty())
+			return item;
+	}
+
+	return {};
+}
+
 const std::map<uint32, std::map<uint32, std::vector<NeedQuestObjectiveValue::FetchedItem>>>& NeedQuestObjectiveValue::FetchQuests()
 {
 	static const std::map<uint32, std::map<uint32, std::vector<FetchedItem>>> quests = []()
@@ -623,6 +655,13 @@ const std::map<uint32, std::map<uint32, std::vector<NeedQuestObjectiveValue::Fet
 			for (uint32 objective = 0; objective < 3; objective++)
 			{
 				const uint32 itemId = quest->ReqSourceId[objective];
+				if (!itemId && !quest->GetSrcItemId() && quest->ReqCreatureOrGOId[objective] > 0 && quest->ReqSpell[objective])
+				{
+					FetchedItem given = GivenItem(quest, quest->ReqSpell[objective]);
+					if (given.itemId)
+						found[questId][objective].push_back(given);
+				}
+
 				if (!itemId || itemId == quest->GetSrcItemId() || !quest->ReqCreatureOrGOId[objective] || !quest->ReqSpell[objective])
 					continue;
 
@@ -678,6 +717,28 @@ bool NeedQuestObjectiveValue::IsSourceToFetch(Player* bot, uint32 questId, int32
 				for (FetchedItem const& item : items)
 					if (item.sources.count(entry) && !bot->HasItemCount(item.itemId, 1))
 						return true;
+
+	return false;
+}
+
+bool NeedQuestObjectiveValue::IsGiverToFetch(uint32 questId, int32 entry)
+{
+	auto quest = FetchQuests().find(questId);
+	if (quest != FetchQuests().end())
+		for (auto& [objective, items] : quest->second)
+			for (FetchedItem const& item : items)
+				if (item.given && item.sources.count(entry))
+					return true;
+
+	return false;
+}
+
+bool NeedQuestObjectiveValue::GivesAwaitedItem(Player* bot, int32 entry)
+{
+	for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+		if (const uint32 questId = bot->GetQuestSlotQuestId(slot))
+			if (IsGiverToFetch(questId, entry) && IsSourceToFetch(bot, questId, entry))
+				return true;
 
 	return false;
 }

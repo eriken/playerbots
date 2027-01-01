@@ -293,6 +293,21 @@ void TestRegistry::RegisterMoveTests()
             "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", // No shopping trip for a meal
             "teleport " + place + ";0", "wait 3", "set destination " + water + ";0", "observe" });
 
+    // The Symbol of Life comes with the step before, and again from who gave that.
+    RegisterTest("quest_paladin_raises_henze", { needAlive,
+        "monitor quest complete 1786 => pass \"Henze lives, after <time elapsed>\"",
+        "monitor time > 200 => fail \"Henze is still dead, the paladin is at <current position>\"",
+        "require bot is level=20 class=paladin race=human", "nc -bg,-rpg,-grind,-gather", "money 0", "accept quest 1786", "give 6866",
+        "give 4541 20", "give 1179 20", "teleport 0;-9090.9;-951.9;69.5;0", "observe" });
+    RegisterTest("quest_paladin_fetches_symbol", { needAlive,
+        "monitor has item 6866 > 0 => pass \"The paladin has a Symbol of Life again after <time elapsed>\"",
+        "monitor time > 200 => fail \"The paladin has no Symbol of Life, it is at <current position>\"",
+        "require bot is level=20 class=paladin race=human", "nc -bg,-grind,-gather,-travel", "money 0", "accept quest 1786",
+        // A log as full as that of the six who waited for it
+        "accept quest 62", "accept quest 60", "accept quest 47", "accept quest 40", "accept quest 85", "accept quest 106", "accept quest 176", "accept quest 46",
+        "accept quest 109", "accept quest 12", "accept quest 9",
+        "give 4541 20", "give 1179 20", "teleport 0;-8565;825;106.6;0", "wait 3", "set destination 0;-8545.8;845.8;106.6;0", "observe" });
+
     // The same for a healer, which on its own has to fight as well: three restoration shamans stood before the spirit.
     RegisterTest("quest_shaman_healer_fights_alone", {
         needAlive,
