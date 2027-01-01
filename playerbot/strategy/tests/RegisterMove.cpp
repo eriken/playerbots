@@ -5066,6 +5066,23 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Channis put the Robes of Arcana on, which a quest asks for, and the enchanters would have taken them apart (2027-01-01).
+    RegisterTest("gear_warlock_keeps_quest_robe", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=32 class=warlock gear=empty",
+        "monitor wears 5770 => fail \"It put on the robe for its quest\"",
+        "monitor has item 5770 < 1 => fail \"The robe is gone\"",
+        "monitor time > 40 => pass \"It keeps the robe for its quest\"",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "give 5770",
+        "accept quest 1796",
+        "learn 7411",
+        "do equip upgrades",
+        "observe",
+        gmVisible
+    });
+
     // A chance on hit is nothing for those who never hit. Wistine, a mage, had Flesh Piercer, as it beat another weapon without stats by its level.
     struct ProcWeapon { std::string name, who, worn, found, wields; };
     for (ProcWeapon const& c : { ProcWeapon{ "mage_turns_down_chance_on_hit", "class=mage", "3227", "3336", "3227" }, // Nightbane Staff

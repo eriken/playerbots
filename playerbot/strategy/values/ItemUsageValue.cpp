@@ -495,6 +495,11 @@ ItemUsage ItemUsageValue::Calculate()
             return hasSameMount ? ItemUsage::ITEM_USAGE_KEEP : ItemUsage::ITEM_USAGE_EQUIP;
     }
 
+    // What a quest asks for is neither put on nor disenchanted: the warlocks' Robes of Arcana, for Components for the Enchanted Gold
+    // Bloodrobe, were an upgrade to wear, and something to disenchant for who knows how (2027-01-01).
+    if ((proto->Class == ITEM_CLASS_ARMOR || proto->Class == ITEM_CLASS_WEAPON) && IsNeededForQuest(bot, itemId, true))
+        return IsNeededForQuest(bot, itemId) ? ItemUsage::ITEM_USAGE_QUEST : ItemUsage::ITEM_USAGE_KEEP;
+
     ItemUsage equip = QueryItemUsageForEquip(itemQualifier, bot);
     if (equip != ItemUsage::ITEM_USAGE_NONE)
         return equip;

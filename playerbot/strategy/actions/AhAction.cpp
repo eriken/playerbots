@@ -252,7 +252,8 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
             if (!proto || !auction->itemCount)
                 continue;
 
-            if (ItemUsageValue::IsPotion(proto) || proto->InventoryType != INVTYPE_NON_EQUIP)
+            // Gear is BuyGear's, but not what a quest asks for, such as the warlocks' Robes of Arcana.
+            if (ItemUsageValue::IsPotion(proto) || (proto->InventoryType != INVTYPE_NON_EQUIP && !ItemUsageValue::IsNeededForQuest(bot, proto->ItemId)))
                 continue;
 
             uint32 totalCost = std::min(auction->buyout, uint32(std::max(auction->bid, auction->startbid) * frand(1.05f, 1.25f)));
