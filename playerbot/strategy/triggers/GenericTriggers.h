@@ -3,6 +3,7 @@
 #include "playerbot/strategy/Trigger.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/ServerFacade.h"
+#include "playerbot/TradeWork.h"
 #include "Spells/SpellAuraDefines.h"
 #include "DungeonTriggers.h"
 
@@ -895,6 +896,21 @@ namespace ai
     public:
         CanMakeEnchantingRodTrigger(PlayerbotAI* ai) : Trigger(ai, "can make enchanting rod", 4) {}
         virtual bool IsActive() override { return ItemUsageValue::RodToMake(bot); }
+    };
+
+    // A tailor's cloth, and a miner's ore with a forge at hand.
+    class CanPractiseTradeTrigger : public Trigger
+    {
+    public:
+        CanPractiseTradeTrigger(PlayerbotAI* ai) : Trigger(ai, "can practise trade", 4) {}
+        virtual bool IsActive() override { return TradeWork::SpellToMake(bot); }
+    };
+
+    class CanSmeltTrigger : public Trigger
+    {
+    public:
+        CanSmeltTrigger(PlayerbotAI* ai) : Trigger(ai, "can smelt", 4) {}
+        virtual bool IsActive() override { return TradeWork::SpellToSmelt(bot) && TradeWork::ForgeNear(bot); }
     };
 
     // Its class quest wants an elite, see HelpParty.

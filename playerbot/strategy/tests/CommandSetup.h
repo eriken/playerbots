@@ -178,6 +178,24 @@ namespace ai
         std::string GetName() const override { return "set skill"; }
     };
 
+    // spawn object <entry> [dist=<yards>]: a vein, herb or chest beside the bot, for a minute and a half
+    class CommandSpawnObject : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "spawn object"; }
+    };
+
+    // trade hour: time for a tailor or a miner to see to its trade
+    class CommandTradeHour : public TestCommand
+    {
+    public:
+        TestResult Execute(const std::string& params, Player* bot, PlayerbotAI* ai, TestContext& ctx, std::string& message) override;
+    protected:
+        std::string GetName() const override { return "trade hour"; }
+    };
+
     // break weapon: wears the main hand weapon down to nothing, as many fights would.
     class CommandBreakWeapon : public TestCommand
     {

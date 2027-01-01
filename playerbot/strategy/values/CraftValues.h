@@ -1,6 +1,7 @@
 #pragma once
 #include "playerbot/strategy/Value.h"
 #include "playerbot/strategy/NamedObjectContext.h"
+#include "playerbot/TradeWork.h"
 
 namespace ai
 {
@@ -87,6 +88,38 @@ namespace ai
     public:
         EnchantingWantedValue(PlayerbotAI* ai) : CalculatedValue<ItemCounts>(ai, "enchanting wanted", 10) {}
         virtual ItemCounts Calculate() override;
+    };
+
+    // The same for a tailor, see TradeWork
+    class TradeMaterialsValue : public CalculatedValue<ItemCounts>
+    {
+    public:
+        TradeMaterialsValue(PlayerbotAI* ai) : CalculatedValue<ItemCounts>(ai, "trade materials", 10) {}
+        virtual ItemCounts Calculate() override { return TradeWork::MaterialsWanted(bot); }
+        virtual std::string Format() override
+        {
+            std::ostringstream out;
+            for (auto const& [item, count] : value)
+                out << item << "x" << count << " ";
+            return out.str();
+        }
+    };
+
+    // Where a tailor or a miner goes for its trade now, if anywhere
+    class TradePlanValue : public CalculatedValue<TradeWork::Plan>
+    {
+    public:
+        TradePlanValue(PlayerbotAI* ai) : CalculatedValue<TradeWork::Plan>(ai, "trade plan", 30) {}
+        virtual TradeWork::Plan Calculate() override { return TradeWork::PlanOf(bot); }
+        virtual std::string Format() override
+        {
+            static char const* const names[] = { "none", "lesson", "vendor", "forge", "mine", "hunt" };
+            std::ostringstream out;
+            out << names[uint8(value.errand)];
+            for (int32 entry : value.entries)
+                out << " " << entry;
+            return out.str();
+        }
     };
 
     class HasReagentsForValue : public Uint32CalculatedValue, public Qualified //Does the bot have reagents to cast this craft spell?

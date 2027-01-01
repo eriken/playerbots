@@ -49,6 +49,8 @@ namespace ai
             creators["in help party"] = [](PlayerbotAI* ai) { return new InHelpPartyTrigger(ai); };
             creators["pocket to pick"] = [](PlayerbotAI* ai) { return new PocketToPickTrigger(ai); };
             creators["quest taker to win over"] = [](PlayerbotAI* ai) { return new QuestTakerToWinOverTrigger(ai); };
+            creators["can practise trade"] = [](PlayerbotAI* ai) { return new CanPractiseTradeTrigger(ai); };
+            creators["can smelt"] = [](PlayerbotAI* ai) { return new CanSmeltTrigger(ai); };
             creators["can make bandage"] = [](PlayerbotAI* ai) { return new CanMakeBandageTrigger(ai); };
             creators["better gear in bags"] = [](PlayerbotAI* ai) { return new BetterGearInBagsTrigger(ai); };
             creators["timer"] = [](PlayerbotAI* ai) { return new TimerTrigger(ai); };

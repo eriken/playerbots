@@ -1774,3 +1774,18 @@ bool MakeBandageAction::Execute(Event& event)
     SetDuration(duration);
     return true;
 }
+
+bool SmeltAction::Execute(Event& event)
+{
+    const WorldPosition forge = TradeWork::ForgeNear(bot);
+    if (!forge)
+        return false;
+
+    if (forge.distance(WorldPosition(bot)) > 6.0f)
+        return MoveNear(forge.getMapId(), forge.getX(), forge.getY(), forge.getZ(), 3.0f);
+
+    if (!work.Execute(event))
+        return false;
+    SetDuration(work.GetDuration());
+    return true;
+}

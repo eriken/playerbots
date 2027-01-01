@@ -2,6 +2,7 @@
 #include "TravelValues.h"
 #include "QuestValues.h"
 #include "playerbot/TripDanger.h"
+#include "playerbot/TradeWork.h"
 #include "SharedValueContext.h"
 #include "BudgetValues.h"
 #include "GuildValues.h"
@@ -502,6 +503,10 @@ bool ShouldTravelNamedValue::Calculate()
     else if (name == "ammo vendor")
     {
         return !AI_VALUE(std::vector<int32>, "ammo vendors").empty();
+    }
+    else if (name == "trade errand")
+    {
+        return AI_VALUE(TradeWork::Plan, "trade plan").errand != TradeWork::Errand::None;
     }
     else if (name == "ranged vendor")
     {

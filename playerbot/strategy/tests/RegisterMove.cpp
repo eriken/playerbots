@@ -5083,6 +5083,133 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Nobody made anything of cloth, and all tailors stood at a skill of 1 (2027-01-01).
+    RegisterTest("trade_tailor_weaves", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=20 class=warrior race=human",
+        "monitor has item 2996 > 4 => pass \"It wove the linen in <time elapsed>\"",
+        "monitor time > 120 => fail \"It did not weave\"",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 0;215;-1420;50;0",
+        "learn 3908",
+        "give 2589 20",
+        "wait 2",
+        "observe",
+        gmVisible
+    });
+
+    RegisterTest("trade_tailor_buys_thread", {
+        needAlive,
+        "require bot is level=20 class=warrior race=human",
+        "monitor has item 2320 > 0 => pass \"It went for its lessons and bought thread in <time elapsed>\"",
+        "monitor time > 900 => fail \"It bought no thread\"",
+        "nc -bg,-grind,-gather,-travel",
+        "money 50000",
+        "learn 3908",
+        "set skill 197 52",
+        "give 2996 10",
+        "teleport 0;-9460;40;56.5;0",
+        "wait 2",
+        "trade hour",
+        "do action request named travel target::trade errand",
+        "nc +travel",
+        "observe"
+    });
+
+    // The warlocks' robes: the pattern learnt, the silk woven, and the finished robe for sale and not for its maker.
+    RegisterTest("trade_tailor_makes_robe", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=32 class=warrior race=human gear=empty",
+        "monitor has item 5770 > 0 => pass \"It made the robe in <time elapsed>\"",
+        "monitor time > 240 => fail \"It made no robe\"",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 0;-9240;-2150;64;0",
+        "unlearn 3273", // No bandages of the silk while it has not learnt the pattern yet
+        "unlearn 3274",
+        "unlearn 7924",
+        "learn 3908",
+        "set skill 197 150",
+        "learn 3839",
+        "give 5773",
+        "give 4306 20",
+        "give 2321 4",
+        "give 3182 4",
+        "observe",
+        gmVisible
+    });
+
+    // Without gmInvisible: to a game master nothing is hostile.
+    RegisterTest("trade_tailor_hunts_cloth", {
+        needAlive,
+        "require bot is level=24 class=warrior race=human",
+        "monitor has item 2589 > 3 => pass \"It got linen in <time elapsed>\"",
+        "monitor has item 2996 > 0 => pass \"It wove the linen it got in <time elapsed>\"",
+        "monitor time > 900 => fail \"It got no linen\"",
+        "nc -bg,-gather,-rpg,-travel",
+        "money 0",
+        "unlearn 2575", // Some are miners too, and take turns
+        "learn 3908",
+        "teleport 0;-9460;40;56.5;0",
+        "wait 2",
+        "trade hour",
+        "do action request named travel target::trade errand",
+        "nc +travel",
+        "observe"
+    });
+
+    RegisterTest("trade_miner_smelts", {
+        gmInvisible,
+        needAlive,
+        "require bot is level=20 class=warrior race=dwarf",
+        "monitor has item 2840 > 9 => pass \"It smelted its ore in <time elapsed>\"",
+        "monitor time > 120 => fail \"It did not smelt\"",
+        "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+        "teleport 0;-5588;-440;398;0",
+        "learn 2575",
+        "give 2770 10",
+        "wait 15",
+        "monitor has item 2770 > 9 => fail \"The bars cost no ore\"",
+        "observe",
+        gmVisible
+    });
+
+    // Miners stood at 24 on average, herbalists at 145 (2027-01-01).
+    for (auto const& [name, object, skill] : { std::make_tuple("trade_miner_mines_copper", "1731", "2575"), std::make_tuple("trade_herbalist_picks_herb", "1618", "2366") })
+        RegisterTest(name, {
+            needAlive,
+            "require bot is level=20 class=warrior race=orc",
+            std::string("monitor has item ") + (skill == std::string("2575") ? "2770 > 1" : "2447 > 0") + " => pass \"It took it in <time elapsed>\"",
+            "monitor time > 120 => fail \"It left it there\"",
+            "nc -bg,-travel,-rpg,-grind,-wander",
+            skill == std::string("2575") ? "teleport 1;172;-4700;19;0" : "teleport 1;-600;-2550;92;0",
+            std::string("learn ") + skill,
+            "give 2901",
+            std::string("spawn object ") + object,
+            "observe"
+        });
+
+    RegisterTest("trade_miner_finds_vein", {
+        needAlive,
+        "require bot is level=28 class=warrior race=orc gear=empty",
+        "monitor has item 2770 > 0 => pass \"It mined copper in <time elapsed>\"",
+        "monitor time > 900 => fail \"It mined nothing\"",
+        "nc -bg,-travel",
+        "learn 2575",
+        "set skill 186 1", // Some are miners at the top of their skill already
+        "take item 2901", // Some have one already, and sell the spare one, and with it the other
+        "give 2901",
+        "teleport 1;340;-4690;16;0",
+        "give 935", // Without any gear it looks for a repairer
+        "do equip upgrades",
+        "wait 2",
+        "trade hour",
+        "do action request named travel target::trade errand",
+        "nc +travel",
+        "observe"
+    });
+
     // A chance on hit is nothing for those who never hit. Wistine, a mage, had Flesh Piercer, as it beat another weapon without stats by its level.
     struct ProcWeapon { std::string name, who, worn, found, wields; };
     for (ProcWeapon const& c : { ProcWeapon{ "mage_turns_down_chance_on_hit", "class=mage", "3227", "3336", "3227" }, // Nightbane Staff

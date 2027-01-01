@@ -1,6 +1,7 @@
 #pragma once
 #include "GenericActions.h"
 #include "playerbot/ServerFacade.h"
+#include "playerbot/TradeWork.h"
 #include "playerbot/RandomItemMgr.h"
 
 namespace ai
@@ -530,6 +531,35 @@ namespace ai
 
     protected:
         uint32 SpellToCast() override { return ItemUsageValue::RodToMake(bot); }
+    };
+
+    class PractiseTradeAction : public MakeBandageAction
+    {
+    public:
+        PractiseTradeAction(PlayerbotAI* ai) : MakeBandageAction(ai, "practise trade") {}
+
+    protected:
+        uint32 SpellToCast() override { return TradeWork::SpellToMake(bot); }
+    };
+
+    // Walks up to the forge first.
+    class SmeltAction : public MovementAction
+    {
+    public:
+        SmeltAction(PlayerbotAI* ai) : MovementAction(ai, "smelt"), work(ai) {}
+        bool Execute(Event& event) override;
+        bool isUseful() override { return work.isUseful(); }
+
+    private:
+        class Work : public MakeBandageAction
+        {
+        public:
+            Work(PlayerbotAI* ai) : MakeBandageAction(ai, "smelt at forge") {}
+
+        protected:
+            uint32 SpellToCast() override { return TradeWork::ForgeNear(bot) ? TradeWork::SpellToSmelt(bot) : 0; }
+        };
+        Work work;
     };
 
     class ThrowGrenadeAction : public UseTargetedItemIdAction

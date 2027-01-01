@@ -11,6 +11,7 @@
 #include "RpgSubActions.h"
 #include "playerbot/strategy/values/ItemUsageValue.h"
 #include "playerbot/strategy/values/MountValues.h"
+#include "playerbot/TradeWork.h"
 #include "playerbot/strategy/values/PositionValue.h"
 #include "playerbot/strategy/values/TravelValues.h"
 #include "playerbot/strategy/values/FreeMoveValues.h"
@@ -245,6 +246,9 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
         //Nor does one that has the money for riding or a mount: Ohjosh strolled around Sen'jin for minutes with it (2026-12-30).
         const bool mountHere = guidP.IsCreature() && (guidP.HasNpcFlag(UNIT_NPC_FLAG_TRAINER) || guidP.HasNpcFlag(UNIT_NPC_FLAG_VENDOR)) && !MountValue::ErrandAt(ai, guidP.GetEntry()).empty();
 
+        //Nor a tailor or miner who came for a lesson or for thread: among the hundred people around it in Stormwind the trainer was never picked.
+        const bool tradeHere = guidP.IsCreature() && !TradeWork::ActionAt(bot, guidP.GetEntry()).empty();
+
         //Short of potions near an auctioneer, or potions waiting in the mailbox: that before looking around.
         const bool potionsHere = (guidP.HasNpcFlag(UNIT_NPC_FLAG_AUCTIONEER) && (AI_VALUE(bool, "should buy potions") || AI_VALUE(bool, "can top up potions"))) ||
             (guidP.isGoType(GAMEOBJECT_TYPE_MAILBOX) && AI_VALUE(bool, "potions in mail"));
@@ -274,13 +278,13 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
         //Nor by who gives an item that a quest of its own waits for.
         const bool questItemHere = guidP.IsCreature() && NeedQuestObjectiveValue::GivesAwaitedItem(bot, guidP.GetEntry());
 
-        if (potionsHere || shootingHere || flightHere || mountHere || questItemHere)
+        if (potionsHere || shootingHere || flightHere || mountHere || tradeHere || questItemHere)
             relevance *= 100.0f;
 
         //If this rpg target is our travel target increase the relevance by 50% to make it more likely to be picked.
         if (isTravelTarget)
         {
-            if (needsRepairHere || flightHere || handsInHere || learnsHere || mountHere || questItemHere)
+            if (needsRepairHere || flightHere || handsInHere || learnsHere || mountHere || tradeHere || questItemHere)
                 relevance *= 1000.0f;
             else if (focusList.empty() && !travelHasQuest && !buysHere)
                 relevance *= 1.5f;
@@ -296,7 +300,7 @@ std::unordered_map<ObjectGuid, float> ChooseRpgTargetAction::GetTargets(Player* 
             //Scale relevance based on distance
             hasGoodRelevance = true;
 
-            bool skipDistanceScaling = needsRepairHere || learnsHere || mountHere || (isTravelTarget && flightHere) || (isTravelTarget && (!focusList.empty() || travelHasQuest || buysHere));
+            bool skipDistanceScaling = needsRepairHere || learnsHere || mountHere || tradeHere || (isTravelTarget && flightHere) || (isTravelTarget && (!focusList.empty() || travelHasQuest || buysHere));
             if (!skipDistanceScaling)
             {
                 newRelevance = newRelevance / (1 + sqrt(guidP.sqDistance(bot)) / 30);

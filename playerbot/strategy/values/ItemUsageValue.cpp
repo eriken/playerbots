@@ -4,6 +4,7 @@
 #include "Entities/Bag.h"
 #include "Mails/Mail.h"
 #include "ItemUsageValue.h"
+#include "playerbot/TradeWork.h"
 #include "CraftValues.h"
 #include "MountValues.h"
 #include "BudgetValues.h"
@@ -190,6 +191,18 @@ ItemUsage ItemUsageValue::Calculate()
 
         if (wanted && count == wanted)
             return ItemUsage::ITEM_USAGE_KEEP;
+    }
+
+    // And for a tailor's or a miner's.
+    if (!ai->HasActivePlayerMaster())
+    {
+        if (bot->GetItemCount(itemId) < TradeWork::Wanted(bot, itemId))
+            return ItemUsage::ITEM_USAGE_SKILL;
+        if (TradeWork::IsKept(bot, itemId))
+            return ItemUsage::ITEM_USAGE_KEEP;
+        // Made for the warlocks who need it, not for a disenchanter.
+        if (itemId == TradeWork::ROBES_OF_ARCANA && bot->HasSkill(SKILL_TAILORING) && !IsNeededForQuest(bot, itemId, true))
+            return ItemUsage::ITEM_USAGE_AH;
     }
 
     if (ai->HasActivePlayerMaster())
@@ -706,7 +719,7 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
             uint32 minimumSellPrice = bot->GetMoney() / 1000;
 
             // What it has already is for sale: bots with 30 gold carried 600 Light Leather about (2026-12-28).
-            if (maxSellPrice < minimumSellPrice && !bot->HasItemCount(itemId, 1)) //Do not loot items less than 0.1% of bot's gold per stack.
+            if (maxSellPrice < minimumSellPrice && !bot->HasItemCount(itemId, 1) && !TradeWork::IsCloth(itemId)) //Do not loot items less than 0.1% of bot's gold per stack.
                 sellUsage = ItemUsage::ITEM_USAGE_NONE;
         }
 
@@ -749,7 +762,7 @@ if ((proto->Class == ITEM_CLASS_PROJECTILE ||
         if (ahPrice - depositCost < sellPrice)
             return sellUsage; //It costs more to AH then sell.
 
-        if (ahPrice - depositCost - sellPrice < bot->GetMoney() / 500)
+        if (ahPrice - depositCost - sellPrice < bot->GetMoney() / 500 && !TradeWork::IsForAuction(itemId))
             return sellUsage; //Do not move to AH for items with less than 0.2% of bots gold markup.
 
         if(depositCost > ahMoney && AI_VALUE(uint8, "bag space") > 80) 
@@ -2019,6 +2032,11 @@ uint32 ItemUsageValue::BandageToMake(Player* bot)
         // The Tome of Divinity, and made hundreds of bandages (2026-12-31).
         if (IsNeededForQuest(bot, spell->Reagent[0], true))
             continue;
+
+        // A tailor has another use for it, as long as it has bandages.
+        if (TradeWork::Wanted(bot, spell->Reagent[0]))
+            if (Item const* bandage = FindBandage(bot); bandage && bot->GetItemCount(bandage->GetEntry()) >= 5)
+                continue;
 
         ItemPrototype const* made = sObjectMgr.GetItemPrototype(spell->EffectItemType[0]);
         const uint32 rank = made->RequiredSkillRank;

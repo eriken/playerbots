@@ -268,6 +268,8 @@ namespace ai
             creators["bg banner"] = [](PlayerbotAI* ai) { return new UseBgBannerAction(ai); };
             creators["make enchanting rod"] = [](PlayerbotAI* ai) { return new MakeEnchantingRodAction(ai); };
             creators["brew poison"] = [](PlayerbotAI* ai) { return new BrewPoisonAction(ai); };
+            creators["practise trade"] = [](PlayerbotAI* ai) { return new PractiseTradeAction(ai); };
+            creators["smelt"] = [](PlayerbotAI* ai) { return new SmeltAction(ai); };
             creators["make bandage"] = [](PlayerbotAI* ai) { return new MakeBandageAction(ai); };
             creators["use bandage"] = [](PlayerbotAI* ai) { return new UseBandageAction(ai); };
             creators["rocket boots"] = [](PlayerbotAI* ai) { return new UseRocketBootsAction(ai); };

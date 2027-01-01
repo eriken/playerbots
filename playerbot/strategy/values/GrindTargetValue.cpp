@@ -3,6 +3,7 @@
 #include "GrindTargetValue.h"
 #include "PullRiskValue.h"
 #include "playerbot/TripDanger.h"
+#include "playerbot/TradeWork.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/RandomPlayerbotMgr.h"
 #include "playerbot/ServerFacade.h"
@@ -278,7 +279,7 @@ Unit* GrindTargetValue::FindTargetForGrinding(int assistCount)
             }
             else
             {
-                needForQuest = AI_VALUE2(bool, "need for quest", std::to_string(entry));
+                needForQuest = AI_VALUE2(bool, "need for quest", std::to_string(entry)) || TradeWork::IsHunted(bot, entry);
                 needForQuestCache[entry] = needForQuest;
             }
         }

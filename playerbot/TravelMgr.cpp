@@ -1,5 +1,6 @@
 #include "playerbot/TravelMgr.h"
 #include "TripDanger.h"
+#include "playerbot/TradeWork.h"
 #include <sstream>
 #include <ctime>
 #include <cstdio>
@@ -827,6 +828,10 @@ bool GrindTravelDestination::IsActive(Player* bot, const PlayerTravelInfo& info)
 {
     PlayerbotAI* ai = bot->GetPlayerbotAI();
     AiObjectContext* context = ai->GetAiObjectContext();
+
+    // For cloth, which may give no experience.
+    if (TradeWork::IsHunted(bot, GetEntry()))
+        return GuidPosition(bot).IsHostileTo(GuidPosition(HIGHGUID_UNIT, GetEntry()), bot->GetInstanceId());
 
     if (!IsPossible(info))
         return false;

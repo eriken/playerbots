@@ -1,5 +1,6 @@
 #include "PlayerbotMgr.h"
 #include "playerbot/TripDanger.h"
+#include "playerbot/TradeWork.h"
 #include "playerbot/playerbot.h"
 #include <regex>
 #include <stdarg.h>
@@ -6630,7 +6631,7 @@ bool PlayerbotAI::PaysReagents(SpellEntry const* spell)
     if (spell->Totem[0] == ItemUsageValue::THIEVES_TOOLS)
         return true;
 
-    return ItemUsageValue::MakesBandage(spell) || ItemUsageValue::MakesPoison(spell) || ItemUsageValue::IsEnchantingRecipe(spell);
+    return ItemUsageValue::MakesBandage(spell) || ItemUsageValue::MakesPoison(spell) || ItemUsageValue::IsEnchantingRecipe(spell) || TradeWork::IsRecipe(spell);
 }
 
 bool PlayerbotAI::HasToolLike(uint32 itemId) const

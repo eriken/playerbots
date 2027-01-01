@@ -100,6 +100,8 @@ void TravelStrategy::InitNonCombatTriggers(std::list<TriggerNode*>& triggers)
         // And with the skill but no weapon, to a vendor nearby who sells one.
         {"val::should travel named::ranged vendor","request named travel target::ranged vendor", 6.884f},    //100%
         //{"val::should travel named::trainer pet","request named travel target::trainer pet", 6.88f},        // 25%
+        // A tailor's or a miner's hour for its trade (2027-01-01), see TradeWork.
+        {"val::should travel named::trade errand","request named travel target::trade errand", 6.883f},    //100%
         // Class quests (a druid's Bear Form, a hunter's pet) before errands such as fishing, gathering or grinding.
         {"val::and::{has strategy::rpg quest,has class quest work}","request quest travel target", 6.88f},    //100%
         // Then a pet for a hunter that has learned Tame Beast and found none nearby (2026-12-21).

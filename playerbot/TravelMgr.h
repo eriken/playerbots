@@ -347,8 +347,9 @@ namespace ai
 	{
 	public:
 		GatherTravelDestination() : EntryTravelDestination(TravelDestinationPurpose::GatherFishing, 0) {}
-		// Fishing stops after 2 minutes instead of 5: enough to keep the skill up, not an afternoon at the pond.
-		GatherTravelDestination(TravelDestinationPurpose purpose, uint32 /*id*/, int32 entry) : EntryTravelDestination(purpose, entry) { if (purpose == TravelDestinationPurpose::GatherFishing) SetExpireShort(); }
+		// Fishing stops after 2 minutes instead of 5: enough to keep the skill up, not an afternoon at the pond. Where a vein or an
+		// herb is missing, or taken, there is nothing to stay for.
+		GatherTravelDestination(TravelDestinationPurpose purpose, uint32 /*id*/, int32 entry) : EntryTravelDestination(purpose, entry) { if (purpose == TravelDestinationPurpose::GatherFishing) SetExpireShort(); else SetCooldownShort(); }
 
 		virtual bool IsPossible(const PlayerTravelInfo& info) const override;
 		virtual bool IsActive(Player* bot, const PlayerTravelInfo& info) const override;

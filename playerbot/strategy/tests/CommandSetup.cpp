@@ -1,5 +1,6 @@
 #include "playerbot/playerbot.h"
 #include "CommandSetup.h"
+#include "playerbot/TradeWork.h"
 #include "playerbot/strategy/generic/PullStrategy.h"
 #include "playerbot/strategy/values/ItemUsageValue.h"
 #include "playerbot/AiFactory.h"
@@ -1170,6 +1171,34 @@ TestResult CommandPremadeTalents::Execute(const std::string& params, Player* bot
 
     message = "No premade spec " + params;
     return TestResult::IMPOSSIBLE;
+}
+
+TestResult CommandSpawnObject::Execute(const std::string& params, Player* bot, PlayerbotAI* /*ai*/, TestContext& /*ctx*/, std::string& message)
+{
+    const uint32 entry = atoi(params.c_str());
+    const size_t at = params.find("dist=");
+    float x = bot->GetPositionX() + (at == std::string::npos ? 10.0f : atof(params.c_str() + at + 5)), y = bot->GetPositionY(), z = bot->GetPositionZ() + 2.0f;
+    bot->UpdateAllowedPositionZ(x, y, z);
+
+    Map* map = bot->GetMap();
+    GameObject* object = ObjectMgr::GetGameObjectInfo(entry) ? GameObject::CreateGameObject(entry) : nullptr;
+    if (!object || !object->Create(0, map->GenerateLocalLowGuid(HIGHGUID_GAMEOBJECT), entry, map, x, y, z, 0.0f))
+    {
+        delete object;
+        message = "No such object: " + params;
+        return TestResult::IMPOSSIBLE;
+    }
+    map->Add(object);
+    object->ForcedDespawn(115 * IN_MILLISECONDS); // Gone for the next test
+    return TestResult::PASS;
+}
+
+TestResult CommandTradeHour::Execute(const std::string& /*params*/, Player* /*bot*/, PlayerbotAI* ai, TestContext& /*ctx*/, std::string& /*message*/)
+{
+    AiObjectContext* context = ai->GetAiObjectContext();
+    SET_AI_VALUE2(bool, "manual bool", "trade hour", true);
+    RESET_AI_VALUE(TradeWork::Plan, "trade plan");
+    return TestResult::PASS;
 }
 
 TestResult CommandSetSkill::Execute(const std::string& params, Player* bot,

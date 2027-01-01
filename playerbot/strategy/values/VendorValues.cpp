@@ -1,5 +1,6 @@
 #include "VendorValues.h"
 #include "ItemUsageValue.h"
+#include "playerbot/TradeWork.h"
 #include "BudgetValues.h"
 #include "TrainerValues.h"
 #include "playerbot/PlayerbotAI.h"
@@ -395,7 +396,7 @@ bool VendorHasUsefulItemValue::Calculate()
                 }
 
         // Such a tool is paid for like ammo (BuyAction).
-        if (ItemUsageValue::IsToolToBuy(proto->ItemId) && usage == ItemUsage::ITEM_USAGE_SKILL && proto->BuyPrice <= freeMoney[ItemUsage::ITEM_USAGE_AMMO])
+        if ((ItemUsageValue::IsToolToBuy(proto->ItemId) || TradeWork::Wanted(bot, proto->ItemId)) && usage == ItemUsage::ITEM_USAGE_SKILL && proto->BuyPrice <= freeMoney[ItemUsage::ITEM_USAGE_AMMO])
             return true;
 
         if (freeMoney.find(usage) == freeMoney.end() || proto->BuyPrice > freeMoney[usage])

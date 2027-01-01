@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "BuyAction.h"
+#include "playerbot/TradeWork.h"
 #include "playerbot/strategy/ItemVisitors.h"
 #include "playerbot/strategy/values/ItemCountValue.h"
 #include "playerbot/strategy/values/BudgetValues.h"
@@ -104,7 +105,7 @@ bool BuyAction::Execute(Event& event)
                                     moneyKey = (uint32)NeedMoneyFor::ammo;
                             break;
                         case ItemUsage::ITEM_USAGE_SKILL:
-                            moneyKey = (uint32)(ItemUsageValue::IsToolToBuy(proto->ItemId) ? NeedMoneyFor::ammo : NeedMoneyFor::tradeskill);
+                            moneyKey = (uint32)(ItemUsageValue::IsToolToBuy(proto->ItemId) || TradeWork::Wanted(bot, proto->ItemId) ? NeedMoneyFor::ammo : NeedMoneyFor::tradeskill);
                             break;
                         case ItemUsage::ITEM_USAGE_AMMO: moneyKey = (uint32)NeedMoneyFor::ammo; break;
                         case ItemUsage::ITEM_USAGE_QUEST:

@@ -17,6 +17,7 @@
 #include "playerbot/strategy/values/VendorValues.h"
 #include "Entities/Pet.h"
 #include "playerbot/TripDanger.h"
+#include "playerbot/TradeWork.h"
 
 using namespace ai;
 
@@ -1442,6 +1443,41 @@ bool RequestNamedTravelTargetAction::Execute(Event& event)
                 return list;
             });
     }
+    else if (travelName == "trade errand")
+    {
+        const TradeWork::Plan plan = AI_VALUE(TradeWork::Plan, "trade plan");
+        if (plan.entries.empty())
+            return false;
+
+        const TravelDestinationPurpose purpose = plan.errand == TradeWork::Errand::Lesson ? TravelDestinationPurpose::Trainer :
+            plan.errand == TradeWork::Errand::Vendor ? TravelDestinationPurpose::Vendor : plan.errand == TradeWork::Errand::Forge ? TravelDestinationPurpose::GenericRpg :
+            plan.errand == TradeWork::Errand::Mine ? TravelDestinationPurpose::GatherMining : TravelDestinationPurpose::Grind;
+        // What Find Minerals shows a player on the minimap: the veins around that are really there.
+        static constexpr float MINIMAP = 100.0f;
+        std::vector<WorldPosition> veins;
+        if (plan.errand == TradeWork::Errand::Mine)
+            veins = TradeWork::VeinsNear(bot, plan.entries, MINIMAP);
+
+        *AI_VALUE(FutureDestinations*, "future travel destinations") = std::async(std::launch::async, [entries = plan.entries, partitions = travelPartitions, travelInfo = PlayerTravelInfo(bot), center, purpose, veins]()
+            {
+                PartitionedTravelList list = sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)purpose, entries, false);
+
+                if (purpose != TravelDestinationPurpose::GatherMining)
+                    return list;
+
+                // A vein grows now here and now there: not to a place close by where there is none.
+                for (auto& [partition, points] : list)
+                    points.erase(std::remove_if(points.begin(), points.end(), [](TravelPoint const& point) { return std::get<2>(point) < MINIMAP; }), points.end());
+
+                PartitionedTravelList near;
+                for (TravelDestination* destination : sTravelMgr.GetDestinations(travelInfo, (uint32)purpose, entries, false, 0))
+                    for (WorldPosition* spot : destination->GetPoints())
+                        for (WorldPosition const& vein : veins)
+                            if (spot->getMapId() == vein.getMapId() && spot->distance(vein) < 3.0f)
+                                near[partitions.front()].emplace_back(destination, spot, spot->distance(center));
+                return near.empty() ? list : near;
+            });
+    }
     else if (travelName == "pet food vendor")
     {
         // Vendors that sell food the hunter's pet eats and still gains happiness from.
@@ -1616,7 +1652,7 @@ bool RequestNamedTravelTargetAction::isAllowed() const
     }
     else if (name == "guild meeting")
         return true;
-    else if (name == "reagent vendor" || name == "ranged vendor" || name == "ammo vendor" || name == "pet food vendor" || name == "tame beast" || name == "flight master")
+    else if (name == "reagent vendor" || name == "ranged vendor" || name == "ammo vendor" || name == "pet food vendor" || name == "tame beast" || name == "flight master" || name == "trade errand")
         return true;
     else if (name == "guild order")
         return true;
