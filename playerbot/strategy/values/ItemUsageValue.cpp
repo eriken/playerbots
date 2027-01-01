@@ -534,6 +534,9 @@ ItemUsage ItemUsageValue::Calculate()
         }
     }
 
+    if (bot->getClass() == CLASS_SHAMAN && IsShamanTotem(itemId))
+        return ItemUsage::ITEM_USAGE_KEEP;
+
     //QUEST
     if (!ai->GetMaster() || !sPlayerbotAIConfig.syncQuestWithPlayer || !IsNeededForQuest(ai->GetMaster(), itemId))
     {

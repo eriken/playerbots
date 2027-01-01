@@ -6621,6 +6621,11 @@ bool PlayerbotAI::PaysReagents(SpellEntry const* spell)
             spell->Reagent[i] == ItemUsageValue::SOUL_SHARD || spell->Reagent[i] == ItemUsageValue::BLINDING_POWDER)
             return true;
 
+    // A shaman's totems: twelve had no Water Totem, as they were stuck in Call of Water, and cast Mana Spring all the same (2027-01-01).
+    for (uint32 totem : spell->Totem)
+        if (ItemUsageValue::IsShamanTotem(totem))
+            return true;
+
     return ItemUsageValue::MakesBandage(spell) || ItemUsageValue::MakesPoison(spell) || ItemUsageValue::IsEnchantingRecipe(spell);
 }
 

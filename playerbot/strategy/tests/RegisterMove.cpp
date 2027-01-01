@@ -315,6 +315,17 @@ void TestRegistry::RegisterMoveTests()
         "accept quest 109", "accept quest 12", "accept quest 9",
         "give 4541 20", "give 1179 20", "teleport 0;-8565;825;106.6;0", "wait 3", "set destination 0;-8545.8;845.8;106.6;0", "observe" });
 
+    // Mana Spring takes the Water Totem, and the shaman fights on without it.
+    for (bool has : { false, true })
+        RegisterTest(has ? "fight_shaman_with_water_totem" : "fight_shaman_without_water_totem", { needAlive,
+            has ? "monitor casts mana spring totem => pass \"Mana Spring after <time elapsed>\"" : "monitor casts mana spring totem => fail \"Mana Spring without a Water Totem, after <time elapsed>\"",
+            has ? "monitor time > 150 => fail \"No Mana Spring\"" : "monitor mob 3099 is dead => pass \"It won without, after <time elapsed>\"",
+            "monitor time > 180 => fail \"The creature still lives\"",
+            "require bot is level=30 class=shaman race=orc", "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,+elemental", "co +elemental",
+            "learn 5675", has ? "wait 1" : // It has the totem for the spells of its level
+                 "take item 5177", has ? "teleport 1;-1974;-14;-0.9;0" : "teleport 1;-1519;-350;-40.2;0", "wait 3",
+            "set mana 50", "spawn mob 3099 dist=28 level=28 hp=3", "nc +grind", "observe" });
+
     // The same for a healer, which on its own has to fight as well: three restoration shamans stood before the spirit.
     RegisterTest("quest_shaman_healer_fights_alone", {
         needAlive,

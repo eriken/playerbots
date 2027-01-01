@@ -195,6 +195,8 @@ namespace ai
         static constexpr uint32 COPPER_ROD = 6217;
         static constexpr uint32 RUNED_COPPER_ROD_RECIPE = 7421;
         static bool IsEnchantingRecipe(SpellEntry const* spell);
+        // Earth, Fire, Water and Air Totem: every totem spell takes its own in the bags.
+        static bool IsShamanTotem(uint32 itemId) { return itemId >= 5175 && itemId <= 5178; }
         static bool IsRunedRod(uint32 itemId) { return itemId == 6218 || itemId == 6339 || itemId == 11130 || itemId == 11145 || itemId == 16207; }
         static bool HasRunedRod(Player const* bot);
         static uint32 RodToMake(Player* bot);
