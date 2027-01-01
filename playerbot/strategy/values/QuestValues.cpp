@@ -539,7 +539,12 @@ const std::map<uint32, std::map<uint32, NeedQuestObjectiveValue::CombinedItem>>&
 				if (!quest->ReqItemId[objective] || !GAI_VALUE2(std::list<int32>, "item drop list", quest->ReqItemId[objective]).empty())
 					continue;
 
-				for (uint32 itemId : quest->ReqSourceId)
+				// Also the item that comes with the quest. Twelve shamans had an empty waterskin for the Call of Water, and no world bot had
+				// done any quest like it: druids' samplers, mages' flasks, the phials of Teldrassil (2027-01-01).
+				std::set<uint32> makers(std::begin(quest->ReqSourceId), std::end(quest->ReqSourceId));
+				makers.insert(quest->GetSrcItemId());
+
+				for (uint32 itemId : makers)
 				{
 					ItemPrototype const* proto = itemId ? sObjectMgr.GetItemPrototype(itemId) : nullptr;
 					SpellEntry const* spellInfo = proto && proto->Spells[0].SpellId ? sServerFacade.LookupSpellInfo(proto->Spells[0].SpellId) : nullptr;

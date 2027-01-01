@@ -277,6 +277,22 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Quests with an item to fill somewhere, which comes with the quest. No world bot had done any of them (2027-01-01).
+    for (auto const& [name, quest, who, place, water] : std::vector<std::array<std::string, 5>>{
+        { "brown_waterskin", "1535", "level=24 class=shaman race=orc", "1;-3617;-1776;136.5", "1;-3573.2;-1864.4;82.5" }, // By Brine, who gives it
+        { "red_waterskin", "1536", "level=24 class=shaman race=troll", "0;-19;-977;55.9", "0;-43.4;-923.2;55.9" },
+        { "blue_waterskin", "1534", "level=30 class=shaman race=tauren", "1;2009.7;-368.2;99.8", "1;2079.4;-234.6;98.9" },
+        { "dreadmist_sampler", "6127", "level=24 class=druid race=tauren", "1;281;-2318;213.5", "1;336.6;-2281.5;239.4" },
+        { "cliffspring_sampler", "6122", "level=26 class=druid race=night_elf", "1;6845.4;-699.3;83.5", "1;6878.8;-655.5;84.5" },
+        { "jenneas_flask", "1861", "level=20 class=mage race=human", "0;-9433.2;482.5;54", "0;-9360.5;543.8;48.4" },
+        { "deinos_flask", "1944", "level=36 class=mage race=undead", "1;3042.5;-2797.4;197.5", "1;3078.2;-2699.4;208.8" } })
+        RegisterTest("quest_fills_" + name, { needAlive,
+            "monitor quest complete " + quest + " => pass \"It is filled, after <time elapsed>\"",
+            "monitor time > 240 => fail \"It is still empty, the bot is at <current position>\"",
+            "require bot is " + who, gmInvisible, "nc -bg,-rpg,-grind,-gather,-travel,-wander", "money 0", "accept quest " + quest,
+            "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", // No shopping trip for a meal
+            "teleport " + place + ";0", "wait 3", "set destination " + water + ";0", "observe" });
+
     // The same for a healer, which on its own has to fight as well: three restoration shamans stood before the spirit.
     RegisterTest("quest_shaman_healer_fights_alone", {
         needAlive,
