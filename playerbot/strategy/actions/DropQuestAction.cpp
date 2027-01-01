@@ -120,7 +120,10 @@ bool CleanQuestLogAction::Execute(Event& event)
     for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
     {
         const uint32 questId = bot->GetQuestSlotQuestId(slot);
-        if (!questId || bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE || !NeedQuestObjectiveValue::IsAtCalledObject(questId))
+        // Nor was the spirit that takes a step of the Call of Water to be found by who had walked off (2027-01-01).
+        const bool calledObject = questId && bot->GetQuestStatus(questId) == QUEST_STATUS_INCOMPLETE && NeedQuestObjectiveValue::IsAtCalledObject(questId);
+        const bool calledTaker = questId && bot->GetQuestStatus(questId) == QUEST_STATUS_COMPLETE && NeedQuestObjectiveValue::TakerComesWhenCalled(questId);
+        if (!calledObject && !calledTaker)
             continue;
 
         std::string const since = "quest at called object since::" + std::to_string(questId);
@@ -139,7 +142,7 @@ bool CleanQuestLogAction::Execute(Event& event)
         bot->TakeQuestSourceItem(questId, false);
         bot->SetQuestStatus(questId, QUEST_STATUS_NONE);
         bot->getQuestStatusMap()[questId].m_rewarded = false;
-        sLog.outString("%s dropped quest %u: the place to use its item is gone", bot->GetName(), questId);
+        sLog.outString("%s dropped quest %u: what came when it took it is gone", bot->GetName(), questId);
     }
 
     // Those it took before it knew that there is no way to do them. They only fill the log.

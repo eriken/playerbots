@@ -293,6 +293,13 @@ void TestRegistry::RegisterMoveTests()
             "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", // No shopping trip for a meal
             "teleport " + place + ";0", "wait 3", "set destination " + water + ";0", "observe" });
 
+    // The steps of Call of Water after the three waterskins: a spirit only seen after the sapta, and the one that comes at the brazier.
+    RegisterTest("quest_shaman_call_of_water_63", { needAlive,
+        "monitor has item 7813 > 0 => pass \"The shaman has the Shard of Water after <time elapsed>\"", // For who gives the totem
+        "monitor time > 300 => fail \"The shaman has no Shard of Water, it is at <current position>\"",
+        "require bot is level=25 class=shaman race=orc", "nc -bg", "accept quest 63", "give 6637",
+        "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", "teleport 0;424;1860;13;0", "observe" });
+
     // The Symbol of Life comes with the step before, and again from who gave that.
     RegisterTest("quest_paladin_raises_henze", { needAlive,
         "monitor quest complete 1786 => pass \"Henze lives, after <time elapsed>\"",

@@ -3,6 +3,8 @@
 #include "QuestAction.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/ServerFacade.h"
+#include "playerbot/TravelMgr.h"
+#include "playerbot/strategy/values/QuestValues.h"
 
 using namespace ai;
 
@@ -285,6 +287,15 @@ bool QuestAction::AcceptQuest(Player* requester, Quest const* quest, uint64 ques
             sPlayerbotAIConfig.logEvent(ai, "AcceptQuestAction", quest->GetTitle(), std::to_string(quest->GetQuestId()));
             outputMessage = BOT_TEXT2("quest_accepted", args);
             success = true;
+
+            // Who takes it comes a moment later: no setting out until then.
+            if (NeedQuestObjectiveValue::TakerComesWhenCalled(quest->GetQuestId()) && !bot->GetGroup())
+            {
+                TravelTarget* travelTarget = AI_VALUE(TravelTarget*, "travel target");
+                travelTarget->SetStatus(TravelStatus::TRAVEL_STATUS_COOLDOWN);
+                travelTarget->SetExpireIn(45 * IN_MILLISECONDS);
+                RESET_AI_VALUE(bool, "travel target traveling");
+            }
         }
     }
 

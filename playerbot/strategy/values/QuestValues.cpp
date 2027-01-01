@@ -292,6 +292,41 @@ bool NeedQuestObjectiveValue::IsAtCalledObject(uint32 questId)
 	return quests.count(questId);
 }
 
+bool NeedQuestObjectiveValue::TakerComesWhenCalled(uint32 questId)
+{
+	static const std::set<uint32> quests = []()
+	{
+		std::map<uint32, bool> standing; // Quest -> whether anybody who takes it stands somewhere
+		for (uint32 entry = 1; entry < sCreatureStorage.GetMaxEntry(); ++entry)
+		{
+			auto bounds = sObjectMgr.GetCreatureQuestInvolvedRelationsMapBounds(entry);
+			for (auto itr = bounds.first; itr != bounds.second; ++itr)
+			{
+				Quest const* quest = sObjectMgr.GetQuestTemplate(itr->second);
+				if (!quest || !quest->IsActive() || !quest->GetQuestStartScript())
+					continue;
+
+				bool& stands = standing[itr->second];
+				stands = stands || !WorldPosition().getCreaturesNear(0, entry).empty();
+			}
+		}
+
+		for (uint32 entry = 1; entry < sGOStorage.GetMaxEntry(); ++entry)
+		{
+			auto bounds = sObjectMgr.GetGOQuestInvolvedRelationsMapBounds(entry);
+			for (auto itr = bounds.first; itr != bounds.second; ++itr)
+				standing.erase(itr->second);
+		}
+
+		std::set<uint32> found;
+		for (auto& [questId, stands] : standing)
+			if (!stands)
+				found.insert(questId);
+		return found;
+	}();
+	return quests.count(questId);
+}
+
 uint32 NeedQuestObjectiveValue::KeyToAllSources(uint32 itemId)
 {
 	uint32 keyId = 0;
@@ -786,8 +821,17 @@ Creature* NeedQuestObjectiveValue::SummonedGossipCreature(PlayerbotAI* ai)
 	for (ObjectGuid const& guid : AI_VALUE(std::list<ObjectGuid>, "nearest npcs"))
 	{
 		Creature* creature = ai->GetCreature(guid);
-		if (creature && creature->IsTemporarySummon() && creature->IsAlive() && creature->isGossip() && NeededGossipEventQuest(ai->GetBot(), creature->GetEntry()))
+		if (!creature || !creature->IsTemporarySummon() || !creature->IsAlive())
+			continue;
+
+		if (creature->isGossip() && NeededGossipEventQuest(ai->GetBot(), creature->GetEntry()))
 			return creature;
+
+		// Or who came to take a quest, as the Minor Manifestation of Water.
+		auto bounds = sObjectMgr.GetCreatureQuestInvolvedRelationsMapBounds(creature->GetEntry());
+		for (auto itr = bounds.first; itr != bounds.second; ++itr)
+			if (TakerComesWhenCalled(itr->second) && ai->GetBot()->GetQuestStatus(itr->second) == QUEST_STATUS_COMPLETE && !ai->GetBot()->GetQuestRewardStatus(itr->second))
+				return creature;
 	}
 
 	return nullptr;
