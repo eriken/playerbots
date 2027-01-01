@@ -454,6 +454,7 @@ namespace ai
 
 		uint32 startTime = WorldTimer::getMSTime();
 		uint32 statusTime = 0;
+		uint32 lastPrey = 0; // When a tailor last had something to kill for cloth here
 
 		bool forced = false;
 		bool visitor = true;

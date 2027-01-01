@@ -5150,6 +5150,9 @@ void TestRegistry::RegisterMoveTests()
         "nc -bg,-gather,-rpg,-travel",
         "money 0",
         "unlearn 2575", // Some are miners too, and take turns
+        "unlearn 3273", // Its first linen would go into bandages
+        "unlearn 3274",
+        "unlearn 7924",
         "learn 3908",
         "teleport 0;-9460;40;56.5;0",
         "wait 2",

@@ -497,6 +497,16 @@ std::string TradeWork::ActionAt(Player* bot, uint32 entry)
     return plan.errand == Errand::Lesson ? "rpg train" : "rpg buy";
 }
 
+bool TradeWork::HuntedInSight(Player* bot)
+{
+    PlayerbotAI* ai = bot->GetPlayerbotAI();
+    AiObjectContext* context = ai->GetAiObjectContext();
+    for (ObjectGuid const& guid : AI_VALUE(std::list<ObjectGuid>, "possible targets"))
+        if (Unit* unit = guid.IsCreature() && IsHunted(bot, guid.GetEntry()) ? ai->GetUnit(guid) : nullptr; unit && unit->IsAlive())
+            return true;
+    return false;
+}
+
 bool TradeWork::IsHunted(Player* bot, uint32 entry)
 {
     if (!bot->HasSkill(SKILL_TAILORING))

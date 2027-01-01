@@ -1135,6 +1135,7 @@ void TravelTarget::SetStatus(TravelStatus status) {
         break;
     case TravelStatus::TRAVEL_STATUS_WORK:
         statusTime = tDestination->GetExpireDelay();
+        lastPrey = startTime;
         break;
     case TravelStatus::TRAVEL_STATUS_COOLDOWN:
         // Others wait for the leader of a help party. For a minute after each goal it stood in the tower, and those below came back.
@@ -1260,6 +1261,23 @@ void TravelTarget::CheckStatus()
             return;
         }
         else if(IsForced()) return; //While traveling do not go into cooldown
+    }
+
+    // Where it has killed all there was to kill for cloth, a tailor does not wait for more: one stood at an empty spot for the rest of
+    // its five minutes (2027-01-01).
+    if (GetStatus() == TravelStatus::TRAVEL_STATUS_WORK && !IsForced() && GetEntry() > 0 && tDestination->GetPurpose() == TravelDestinationPurpose::Grind &&
+        TradeWork::IsHunted(bot, GetEntry()))
+    {
+        static constexpr uint32 WAIT_FOR_PREY = 15 * IN_MILLISECONDS;
+        const uint32 now = WorldTimer::getMSTime();
+        if (bot->IsInCombat() || TradeWork::HuntedInSight(bot) || AI_VALUE(bool, "has available loot"))
+            lastPrey = now;
+        else if (WorldTimer::getMSTimeDiff(lastPrey, now) > WAIT_FOR_PREY)
+        {
+            SetStatus(TravelStatus::TRAVEL_STATUS_EXPIRED);
+            ai->GetAiObjectContext()->ClearValues("no active travel destinations");
+            return;
+        }
     }
 
     // Whatever draws a bot away from the flight master or the quest taker it came for, it goes back, three times at most: one

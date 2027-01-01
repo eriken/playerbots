@@ -53,5 +53,6 @@ namespace ai
         static std::string ActionAt(Player* bot, uint32 entry);
         // A creature it kills for cloth or the pattern, whether that gives experience or not.
         static bool IsHunted(Player* bot, uint32 entry);
+        static bool HuntedInSight(Player* bot);
     };
 }

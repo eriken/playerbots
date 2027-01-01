@@ -1458,16 +1458,19 @@ bool RequestNamedTravelTargetAction::Execute(Event& event)
         if (plan.errand == TradeWork::Errand::Mine)
             veins = TradeWork::VeinsNear(bot, plan.entries, MINIMAP);
 
-        *AI_VALUE(FutureDestinations*, "future travel destinations") = std::async(std::launch::async, [entries = plan.entries, partitions = travelPartitions, travelInfo = PlayerTravelInfo(bot), center, purpose, veins]()
+        // None left here to kill for cloth: on to another place.
+        const bool huntedOut = plan.errand == TradeWork::Errand::Hunt && !TradeWork::HuntedInSight(bot);
+
+        *AI_VALUE(FutureDestinations*, "future travel destinations") = std::async(std::launch::async, [entries = plan.entries, partitions = travelPartitions, travelInfo = PlayerTravelInfo(bot), center, purpose, veins, huntedOut]()
             {
                 PartitionedTravelList list = sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)purpose, entries, false);
 
-                if (purpose != TravelDestinationPurpose::GatherMining)
+                if (purpose != TravelDestinationPurpose::GatherMining && !huntedOut)
                     return list;
 
-                // A vein grows now here and now there: not to a place close by where there is none.
+                // A vein grows now here and now there: not to a place close by where there is none. Nor where there is nothing left to hunt.
                 for (auto& [partition, points] : list)
-                    points.erase(std::remove_if(points.begin(), points.end(), [](TravelPoint const& point) { return std::get<2>(point) < MINIMAP; }), points.end());
+                    points.erase(std::remove_if(points.begin(), points.end(), [range = huntedOut ? sPlayerbotAIConfig.sightDistance : MINIMAP](TravelPoint const& point) { return std::get<2>(point) < range; }), points.end());
 
                 PartitionedTravelList near;
                 for (TravelDestination* destination : sTravelMgr.GetDestinations(travelInfo, (uint32)purpose, entries, false, 0))
