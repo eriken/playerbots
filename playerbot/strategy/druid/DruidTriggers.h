@@ -141,6 +141,14 @@ namespace ai
         virtual bool IsActive() override;
     };
 
+    // A restoration druid on its own begins the fight with it, to cast at the creature from afar.
+    class EntanglingRootsOpenerTrigger : public DebuffTrigger
+    {
+    public:
+        EntanglingRootsOpenerTrigger(PlayerbotAI* ai) : DebuffTrigger(ai, "entangling roots") {}
+        virtual bool IsActive() override;
+    };
+
     class EntanglingRootsSnareTrigger : public SnareTargetTrigger
     {
     public:

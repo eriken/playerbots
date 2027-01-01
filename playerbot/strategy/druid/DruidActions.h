@@ -161,6 +161,14 @@ namespace ai
 		CastEntanglingRootsAction(PlayerbotAI* ai) : CastSpellAction(ai, "entangling roots") {}
 	};
 
+    // Comes to a stop for it. A cast begun on the move fails, and the next spell on the list went out instead.
+    class CastEntanglingRootsOpenerAction : public CastEntanglingRootsAction
+    {
+    public:
+        CastEntanglingRootsOpenerAction(PlayerbotAI* ai) : CastEntanglingRootsAction(ai) {}
+        virtual bool Execute(Event& event) override;
+    };
+
     class CastEntanglingRootsCcAction : public CastCrowdControlSpellAction
     {
     public:

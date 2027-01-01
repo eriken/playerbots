@@ -489,6 +489,16 @@ bool MonitorSecondPulled::IsConditionMet(const std::string& monitorStr, Player* 
     return first && ambusher && ambusher->IsAlive() && (!first->IsAlive() || first->IsInCombat());
 }
 
+bool MonitorWastedDot::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
+{
+    for (ObjectGuid const& guid : ctx.spawnedMobs)
+        if (Creature* mob = bot->GetMap()->GetCreature(guid); mob && mob->IsAlive() && mob->GetHealthPercent() < 20.0f)
+            for (char const* spell : { "insect swarm", "moonfire" })
+                if (Aura* aura = bot->GetPlayerbotAI()->GetAura(spell, mob); aura && aura->GetHolder()->GetAuraDuration() > 10500)
+                    return true;
+    return false;
+}
+
 bool MonitorAmbusherDead::IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const
 {
     Unit* ambusher = ctx.ambusher && *ctx.ambusher ? bot->GetPlayerbotAI()->GetUnit(*ctx.ambusher) : nullptr;

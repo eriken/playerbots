@@ -4,6 +4,8 @@
 #include "DruidActions.h"
 #include "playerbot/LootObjectStack.h"
 
+#include "playerbot/AiFactory.h"
+
 using namespace ai;
 
 // Most of what these do comes over twelve seconds, which a creature nearly dead does not have.
@@ -24,6 +26,17 @@ bool InsectSwarmTrigger::IsActive()
 bool MoonfireTrigger::IsActive()
 {
     return !DiesBeforeItBurns(bot, GetTarget()) && DebuffTrigger::IsActive() && !GetTarget()->IsRooted();
+}
+
+bool EntanglingRootsOpenerTrigger::IsActive()
+{
+    Unit* target = GetTarget();
+    if (!target || !target->IsCreature() || bot->GetGroup() || target->GetHealthPercent() < 95.0f ||
+        AiFactory::GetPlayerSpecTab(bot) != 2) // Restoration
+        return false;
+
+    // One that already comes is there before the cast of a second and a half is done.
+    return bot->GetDistance(target) > (target->IsInCombat() ? 12.0f : 8.0f) && DebuffTrigger::IsActive();
 }
 
 bool EntanglingRootsKiteTrigger::IsActive() 

@@ -367,6 +367,19 @@ void TestRegistry::RegisterMoveTests()
             spec == "restoration" ? "co +restoration,+elemental,+cc" : "co +" + spec + ",+cc", "teleport " + place + ";0", "wait 3",
             "spawn mob 450 dist=20 level=18 hp=8", "nc +grind", "observe" }); // Defias Renegade Mage
 
+    // A restoration druid on its own roots the creature first, which has no mana: only those that have were rooted until 2027-01-01.
+    // And no Insect Swarm or Moonfire for one that is nearly dead.
+    for (bool roots : { true, false })
+        RegisterTest(roots ? "fight_druid_opens_with_roots" : "fight_druid_spares_dots", { needAlive,
+            roots ? "monitor casts entangling roots => pass \"Roots first, after <time elapsed>\"" : "monitor wasted dot => fail \"A spell that takes twelve seconds on a creature nearly dead, after <time elapsed>\"",
+            roots ? "monitor casts faerie fire => fail \"Faerie Fire came first, after <time elapsed>\"" : "monitor mob 3099 is dead => pass \"It died without one, after <time elapsed>\"",
+            roots ? "monitor time > 60 => fail \"No roots\"" : "monitor time > 180 => fail \"The creature still lives\"",
+            "require bot is level=30 class=druid race=tauren role=healer",
+            "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,+restoration", "co +restoration,+balance,+cc",
+            roots ? "teleport 1;-2879;283;91.4;0" : // No other creature by: that one is pulled away from it with Faerie Fire
+                 "teleport 1;-2544;12;10.5;0", "wait 3",
+            "spawn mob 3099 dist=28 level=29 hp=" + std::string(roots ? "1" : "2"), "nc +grind", "observe" });
+
     // A bot sets out for one creature and another comes upon it: that one first, and the cast at the other broken off.
     for (auto const& [name, who, strategy, when, place] : std::vector<std::tuple<std::string, std::string, std::string, std::string, std::string>>{
         { "elemental", "class=shaman race=orc", "+elemental", "casting", "1;172;-4700;19" },

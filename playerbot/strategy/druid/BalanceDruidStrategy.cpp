@@ -342,6 +342,11 @@ void BalanceDruidCcStrategy::InitCombatTriggers(std::list<TriggerNode*>& trigger
 {
     DruidCcStrategy::InitCombatTriggers(triggers);
 
+    // Restoration druids on their own fight by these rules as well.
+    triggers.push_back(new TriggerNode(
+        "entangling roots opener",
+        NextAction::array(0, new NextAction("entangling roots opener", ACTION_HIGH + 1), NULL)));
+
     triggers.push_back(new TriggerNode(
         "entangling roots",
         NextAction::array(0, new NextAction("entangling roots on cc", ACTION_INTERRUPT), NULL)));

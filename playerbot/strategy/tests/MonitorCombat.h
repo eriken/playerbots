@@ -125,6 +125,14 @@ namespace ai
         std::string GetName() const override { return "second pulled"; }
     };
 
+    // "wasted dot": the bot has just put Insect Swarm or Moonfire on a creature the test spawned that is nearly dead.
+    class MonitorWastedDot : public TestMonitor
+    {
+    private:
+        bool IsConditionMet(const std::string& monitorStr, Player* bot, TestContext& ctx) const override;
+        std::string GetName() const override { return "wasted dot"; }
+    };
+
     // "ambusher dead"
     class MonitorAmbusherDead : public TestMonitor
     {

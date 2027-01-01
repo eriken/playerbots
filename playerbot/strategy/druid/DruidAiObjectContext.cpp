@@ -215,6 +215,7 @@ namespace ai
                 creators["party member remove curse"] = [](PlayerbotAI* ai) { return new RemoveCurseOnPartyTrigger(ai); };
                 creators["entangling roots"] = [](PlayerbotAI* ai) { return new EntanglingRootsTrigger(ai); };
                 creators["entangling roots kite"] = [](PlayerbotAI* ai) { return new EntanglingRootsKiteTrigger(ai); };
+                creators["entangling roots opener"] = [](PlayerbotAI* ai) { return new EntanglingRootsOpenerTrigger(ai); };
                 creators["entangling roots snare"] = [](PlayerbotAI* ai) { return new EntanglingRootsSnareTrigger(ai); };
                 creators["hibernate"] = [](PlayerbotAI* ai) { return new HibernateTrigger(ai); };
                 creators["form in the way"] = [](PlayerbotAI* ai) { return new FormInTheWayTrigger(ai); };
@@ -274,6 +275,7 @@ namespace ai
                 creators["demoralizing roar"] = [](PlayerbotAI* ai) { return new CastDemoralizingRoarAction(ai); };
                 creators["hibernate"] = [](PlayerbotAI* ai) { return new CastHibernateAction(ai); };
                 creators["entangling roots"] = [](PlayerbotAI* ai) { return new CastEntanglingRootsAction(ai); };
+                creators["entangling roots opener"] = [](PlayerbotAI* ai) { return new CastEntanglingRootsOpenerAction(ai); };
                 creators["entangling roots on cc"] = [](PlayerbotAI* ai) { return new CastEntanglingRootsCcAction(ai); };
                 creators["entangling roots on snare"] = [](PlayerbotAI* ai) { return new CastEntanglingRootsSnareAction(ai); };
                 creators["hibernate"] = [](PlayerbotAI* ai) { return new CastHibernateAction(ai); };
