@@ -574,6 +574,11 @@ bool EquipUpgradesAction::Execute(Event& event)
             bestRival = std::max(bestRival, weightOf(item));
 
     items.sort([&, plr = bot](Item* i, Item* j) {
+        // A chance on hit for a caster or hunter only goes into a hand that nothing else is there for.
+        const bool iWasted = ItemUsageValue::IsWastedOnRanged(i->GetProto(), bot), jWasted = ItemUsageValue::IsWastedOnRanged(j->GetProto(), bot);
+        if (iWasted != jWasted)
+            return jWasted;
+
         const auto goesFirst = [&](Item* item) { return !shieldOnly && item->GetProto()->InventoryType == INVTYPE_WEAPONMAINHAND && weightOf(item) >= bestRival && (plainFirst || !isPlainRival(item)); };
         const bool iMain = goesFirst(i);
         const bool jMain = goesFirst(j);

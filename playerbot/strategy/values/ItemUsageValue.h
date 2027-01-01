@@ -216,6 +216,8 @@ namespace ai
         static bool PetCanLearnFrom(ItemPrototype const* proto, Player* bot);
         // Something to hold in the off-hand that gives this class nothing, where a shield or weapon could be.
         static bool IsIdleOffhand(ItemPrototype const* proto, Player* bot);
+        // A weapon with a chance on hit, for one that shoots, casts or heals and so hardly ever hits (the user's rule, 2027-01-01).
+        static bool IsWastedOnRanged(ItemPrototype const* proto, Player* bot);
         // Fights one-handed with nothing of use in the other hand, and can carry a shield.
         static bool WantsShield(Player* bot);
         // Can dual wield and fights one-handed, but holds nothing in the other hand

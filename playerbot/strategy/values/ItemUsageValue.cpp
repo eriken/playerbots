@@ -801,6 +801,11 @@ ItemUsage ItemUsageValue::QueryItemUsageForEquip(ItemQualifier& itemQualifier, P
     if (IsIdleOffhand(itemProto, bot))
         return ItemUsage::ITEM_USAGE_NONE;
 
+    // Flesh Piercer and what Wistine held before it gave a mage nothing, and then it went by quality and level. One that is in the bags
+    // anyway does for an empty hand.
+    if (IsWastedOnRanged(itemProto, bot) && !MustEquipForQuest(itemProto, bot))
+        return CurrentItem(itemProto, bot) && !bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND) ? ItemUsage::ITEM_USAGE_BAD_EQUIP : ItemUsage::ITEM_USAGE_NONE;
+
     // With empty hands EquipUpgradesAction makes the choice.
     Item* const heldMain = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
     if (heldMain && HealsWithShield(bot) && !MustEquipForQuest(itemProto, bot) && !MustEquipForQuest(heldMain->GetProto(), bot))
@@ -2282,6 +2287,30 @@ bool ItemUsageValue::IsFasterForTank(Player* bot, ItemPrototype const* proto, It
         proto->Delay < other->Delay && bot->HasSkill(SKILL_SHIELD) && sRandomItemMgr.GetPlayerSpecName(bot) == "prot";
 }
 
+bool ItemUsageValue::IsWastedOnRanged(ItemPrototype const* proto, Player* bot)
+{
+    if (proto->Class != ITEM_CLASS_WEAPON || proto->IsRangedWeapon() || std::none_of(std::begin(proto->Spells), std::end(proto->Spells),
+        [](_Spell const& spell) { return spell.SpellId && spell.SpellTrigger == ITEM_SPELLTRIGGER_CHANCE_ON_HIT; }))
+        return false;
+
+    const auto isSpec = [&](std::initializer_list<const char*> names)
+    {
+        const std::string spec = sRandomItemMgr.GetPlayerSpecName(bot);
+        return std::any_of(names.begin(), names.end(), [&](const char* name) { return spec == name; });
+    };
+    switch (bot->getClass())
+    {
+        case CLASS_HUNTER:
+        case CLASS_MAGE:
+        case CLASS_PRIEST:
+        case CLASS_WARLOCK: return true;
+        case CLASS_PALADIN: return isSpec({ "holy" });
+        case CLASS_SHAMAN: return isSpec({ "elem", "resto" });
+        case CLASS_DRUID: return isSpec({ "balance", "resto" });
+        default: return false;
+    }
+}
+
 bool ItemUsageValue::HealsWithShield(Player* bot)
 {
     if (!bot->HasSkill(SKILL_SHIELD))
@@ -2293,7 +2322,7 @@ bool ItemUsageValue::HealsWithShield(Player* bot)
 
 bool ItemUsageValue::IsShieldOrItsWeapon(Player* bot, ItemPrototype const* proto)
 {
-    if (bot->CanUseItem(proto) != EQUIP_ERR_OK)
+    if (bot->CanUseItem(proto) != EQUIP_ERR_OK || IsWastedOnRanged(proto, bot))
         return false;
 
     return proto->InventoryType == INVTYPE_SHIELD || (proto->Class == ITEM_CLASS_WEAPON && (proto->InventoryType == INVTYPE_WEAPON || proto->InventoryType == INVTYPE_WEAPONMAINHAND) &&

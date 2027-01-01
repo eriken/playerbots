@@ -5066,6 +5066,33 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // A chance on hit is nothing for those who never hit. Wistine, a mage, had Flesh Piercer, as it beat another weapon without stats by its level.
+    struct ProcWeapon { std::string name, who, worn, found, wields; };
+    for (ProcWeapon const& c : { ProcWeapon{ "mage_turns_down_chance_on_hit", "class=mage", "3227", "3336", "3227" }, // Nightbane Staff
+        ProcWeapon{ "priest_turns_down_chance_on_hit", "class=priest", "3227", "3336", "3227" },
+        ProcWeapon{ "hunter_turns_down_chance_on_hit", "class=hunter", "3227", "3336", "3227" },
+        ProcWeapon{ "mage_gives_up_chance_on_hit", "class=mage", "3336", "15242 property=112", "15242" }, // Honed Stiletto of Intellect
+        ProcWeapon{ "rogue_takes_chance_on_hit", "class=rogue", "2819", "3336", "3336" } }) // Cross Dagger
+        RegisterTest("gear_" + c.name, {
+            gmInvisible,
+            needAlive,
+            "require bot is level=29 " + c.who + " gear=empty",
+            "monitor time > 15 => pass \"It wields the right one\"",
+            "learn 1180",
+            "learn 227",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
+            "give " + c.worn,
+            "do equip upgrades",
+            "wait 3",
+            "require equip main hand=" + c.worn,
+            "give " + c.found,
+            "do equip upgrades",
+            "wait 3",
+            "require equip main hand=" + c.wields,
+            "observe",
+            gmVisible
+        });
+
     // A green sword of 2.7 seconds against the common Longsword of 2.3: only its suffix counted (2026-12-28).
     RegisterTest("gear_protection_warrior_takes_slower_weapon", {
         gmInvisible,
