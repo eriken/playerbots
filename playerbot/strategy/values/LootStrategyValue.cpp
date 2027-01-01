@@ -45,6 +45,10 @@ bool LootStrategyValue::CanLoot(ItemQualifier& itemQualifier, PlayerbotAI* ai)
     if ((TradeWork::IsCloth(itemQualifier.GetId()) || TradeWork::IsOre(itemQualifier.GetId())) && usage != ItemUsage::ITEM_USAGE_NONE)
         return true;
 
+    // The leather, herbs and stones it works with.
+    if (usage == ItemUsage::ITEM_USAGE_KEEP && TradeWork::IsKept(ai->GetBot(), itemQualifier.GetId()))
+        return true;
+
     if (usage == ItemUsage::ITEM_USAGE_FORCE_GREED)
         return true;
 

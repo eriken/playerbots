@@ -1011,9 +1011,18 @@ bool GatherTravelDestination::IsActive(Player* bot, const PlayerTravelInfo& info
     PlayerbotAI* ai = bot->GetPlayerbotAI();
     AiObjectContext* context = ai->GetAiObjectContext();
 
-    if (!IsPossible(info))
-        return false;   
+    // A smith needs its copper also when that teaches the miner nothing any more.
+    const bool forTrade = TradeWork::IsGathered(bot, GetEntry());
+    if (!IsPossible(info) && !forTrade)
+        return false;
 
+    // No vein where it is now does not mean there is none anywhere. Only where it came for one.
+    if (forTrade)
+    {
+        TravelTarget* target = AI_VALUE(TravelTarget*, "travel target");
+        if (target->GetStatus() != TravelStatus::TRAVEL_STATUS_WORK || target->GetEntry() != GetEntry())
+            return true;
+    }
 
     if (GetPurpose() != TravelDestinationPurpose::GatherFishing)
     {

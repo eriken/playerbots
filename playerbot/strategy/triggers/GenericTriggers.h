@@ -910,7 +910,7 @@ namespace ai
     {
     public:
         CanSmeltTrigger(PlayerbotAI* ai) : Trigger(ai, "can smelt", 4) {}
-        virtual bool IsActive() override { return TradeWork::SpellToSmelt(bot) && TradeWork::ForgeNear(bot); }
+        virtual bool IsActive() override { return TradeWork::SpellAtFocus(bot); }
     };
 
     // Its class quest wants an elite, see HelpParty.

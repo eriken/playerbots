@@ -542,7 +542,7 @@ namespace ai
         uint32 SpellToCast() override { return TradeWork::SpellToMake(bot); }
     };
 
-    // Walks up to the forge first.
+    // Walks up to the forge or the anvil first.
     class SmeltAction : public MovementAction
     {
     public:
@@ -557,7 +557,7 @@ namespace ai
             Work(PlayerbotAI* ai) : MakeBandageAction(ai, "smelt at forge") {}
 
         protected:
-            uint32 SpellToCast() override { return TradeWork::ForgeNear(bot) ? TradeWork::SpellToSmelt(bot) : 0; }
+            uint32 SpellToCast() override { return TradeWork::SpellAtFocus(bot); }
         };
         Work work;
     };

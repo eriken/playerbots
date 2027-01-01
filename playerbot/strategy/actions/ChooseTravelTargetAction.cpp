@@ -1,5 +1,6 @@
 
 #include "playerbot/playerbot.h"
+#include <random>
 #include "playerbot/LootObjectStack.h"
 #include "ChooseTravelTargetAction.h"
 #include "DropQuestAction.h"
@@ -1451,33 +1452,54 @@ bool RequestNamedTravelTargetAction::Execute(Event& event)
 
         const TravelDestinationPurpose purpose = plan.errand == TradeWork::Errand::Lesson ? TravelDestinationPurpose::Trainer :
             plan.errand == TradeWork::Errand::Vendor ? TravelDestinationPurpose::Vendor : plan.errand == TradeWork::Errand::Forge ? TravelDestinationPurpose::GenericRpg :
-            plan.errand == TradeWork::Errand::Mine ? TravelDestinationPurpose::GatherMining : TravelDestinationPurpose::Grind;
+            plan.errand == TradeWork::Errand::Mine ? TravelDestinationPurpose::GatherMining :
+            plan.errand == TradeWork::Errand::Herb ? TravelDestinationPurpose::GatherHerbalism : TravelDestinationPurpose::Grind;
+        const bool gathers = plan.errand == TradeWork::Errand::Mine || plan.errand == TradeWork::Errand::Herb;
         // What Find Minerals shows a player on the minimap: the veins around that are really there.
         static constexpr float MINIMAP = 100.0f;
         std::vector<WorldPosition> veins;
-        if (plan.errand == TradeWork::Errand::Mine)
+        if (gathers)
             veins = TradeWork::VeinsNear(bot, plan.entries, MINIMAP);
 
         // None left here to kill for cloth: on to another place.
         const bool huntedOut = plan.errand == TradeWork::Errand::Hunt && !TradeWork::HuntedInSight(bot);
 
-        *AI_VALUE(FutureDestinations*, "future travel destinations") = std::async(std::launch::async, [entries = plan.entries, partitions = travelPartitions, travelInfo = PlayerTravelInfo(bot), center, purpose, veins, huntedOut]()
+        *AI_VALUE(FutureDestinations*, "future travel destinations") = std::async(std::launch::async, [entries = plan.entries, partitions = travelPartitions, travelInfo = PlayerTravelInfo(bot), center, purpose, veins, gathers, huntedOut]()
             {
-                PartitionedTravelList list = sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)purpose, entries, false);
-
-                if (purpose != TravelDestinationPurpose::GatherMining && !huntedOut)
-                    return list;
+                if (!gathers && !huntedOut)
+                    return sTravelMgr.GetPartitions(center, partitions, travelInfo, (uint32)purpose, entries, false);
 
                 // A vein grows now here and now there: not to a place close by where there is none. Nor where there is nothing left to hunt.
-                for (auto& [partition, points] : list)
-                    points.erase(std::remove_if(points.begin(), points.end(), [range = huntedOut ? sPlayerbotAIConfig.sightDistance : MINIMAP](TravelPoint const& point) { return std::get<2>(point) < range; }), points.end());
-
-                PartitionedTravelList near;
+                // GetPartitions gives one spot for each kind, a close one. With that one left out, a smith in Durotar ran 5000 yards
+                // for the one other kind of copper vein, past a hundred of its own (2027-01-02). So a few of each, the nearest that remain.
+                static constexpr size_t SPOTS = 6;
+                const float range = huntedOut ? sPlayerbotAIConfig.sightDistance : MINIMAP;
+                std::mt19937 random(std::random_device{}());
+                PartitionedTravelList list, near;
                 for (TravelDestination* destination : sTravelMgr.GetDestinations(travelInfo, (uint32)purpose, entries, false, 0))
+                {
+                    std::map<uint32, std::vector<TravelPoint>> spots;
                     for (WorldPosition* spot : destination->GetPoints())
+                    {
+                        const float distance = spot->distance(center);
                         for (WorldPosition const& vein : veins)
                             if (spot->getMapId() == vein.getMapId() && spot->distance(vein) < 3.0f)
-                                near[partitions.front()].emplace_back(destination, spot, spot->distance(center));
+                                near[partitions.front()].emplace_back(destination, spot, distance);
+                        auto partition = std::find_if(partitions.begin(), partitions.end(), [distance](uint32 limit) { return distance < limit; });
+                        if (distance >= range && partition != partitions.end() && *partition <= 50000)
+                            spots[*partition * *partition].emplace_back(destination, spot, distance);
+                    }
+
+                    size_t left = SPOTS;
+                    for (auto& [partition, points] : spots)
+                    {
+                        std::shuffle(points.begin(), points.end(), random);
+                        for (size_t i = 0; left && i < points.size(); ++i, --left)
+                            list[partition].push_back(points[i]);
+                    }
+                }
+                for (auto& [partition, points] : list)
+                    std::shuffle(points.begin(), points.end(), random);
                 return near.empty() ? list : near;
             });
     }

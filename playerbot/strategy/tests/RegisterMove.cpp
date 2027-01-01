@@ -5092,6 +5092,7 @@ void TestRegistry::RegisterMoveTests()
         "monitor time > 120 => fail \"It did not weave\"",
         "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
         "teleport 0;215;-1420;50;0",
+        "unlearn professions",
         "learn 3908",
         "give 2589 20",
         "wait 2",
@@ -5106,6 +5107,7 @@ void TestRegistry::RegisterMoveTests()
         "monitor time > 900 => fail \"It bought no thread\"",
         "nc -bg,-grind,-gather,-travel",
         "money 50000",
+        "unlearn professions",
         "learn 3908",
         "set skill 197 52",
         "give 2996 10",
@@ -5129,6 +5131,7 @@ void TestRegistry::RegisterMoveTests()
         "unlearn 3273", // No bandages of the silk while it has not learnt the pattern yet
         "unlearn 3274",
         "unlearn 7924",
+        "unlearn professions",
         "learn 3908",
         "set skill 197 150",
         "learn 3839",
@@ -5149,7 +5152,7 @@ void TestRegistry::RegisterMoveTests()
         "monitor time > 900 => fail \"It got no linen\"",
         "nc -bg,-gather,-rpg,-travel",
         "money 0",
-        "unlearn 2575", // Some are miners too, and take turns
+        "unlearn professions",
         "unlearn 3273", // Its first linen would go into bandages
         "unlearn 3274",
         "unlearn 7924",
@@ -5170,6 +5173,7 @@ void TestRegistry::RegisterMoveTests()
         "monitor time > 120 => fail \"It did not smelt\"",
         "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather",
         "teleport 0;-5588;-440;398;0",
+        "unlearn professions",
         "learn 2575",
         "give 2770 10",
         "wait 15",
@@ -5199,19 +5203,55 @@ void TestRegistry::RegisterMoveTests()
         "monitor has item 2770 > 0 => pass \"It mined copper in <time elapsed>\"",
         "monitor time > 900 => fail \"It mined nothing\"",
         "nc -bg,-travel",
+        "unlearn professions",
         "learn 2575",
         "set skill 186 1", // Some are miners at the top of their skill already
-        "take item 2901", // Some have one already, and sell the spare one, and with it the other
         "give 2901",
         "teleport 1;340;-4690;16;0",
         "give 935", // Without any gear it looks for a repairer
         "do equip upgrades",
+        "money 0", // No lessons of any kind first
         "wait 2",
         "trade hour",
         "do action request named travel target::trade errand",
         "nc +travel",
         "observe"
     });
+
+    // The other crafts all stood at a skill of 1 (2027-01-02). One thing made by each, of what it has in its bags.
+    struct Craft { std::string name; std::vector<std::string> has; std::string makes, place; };
+    for (Craft const& c : {
+        Craft{ "trade_smith_makes_bracers", { "learn 2018", "give 5956", "give 2840 10" }, "2853", "0;-5588;-440;398;0" },
+        Craft{ "trade_smith_smelts_and_forges", { "learn 2018", "learn 2575", "set skill 186 1", "give 5956", "give 2901", "give 2835 5", "give 2770 10" }, "2862", "0;-5588;-440;398;0" },
+        Craft{ "trade_leatherworker_makes_kit", { "learn 2108", "give 2318 10" }, "2304", "0;215;-1420;50;0" },
+        Craft{ "trade_alchemist_brews", { "learn 2259", "give 2447 5", "give 765 5", "give 3371 5" }, "118", "0;-9240;-2150;64;0" },
+        Craft{ "trade_engineer_makes_powder", { "learn 4036", "give 5956", "give 2835 5" }, "4357", "1;172;-4700;19;0" } })
+    {
+        std::vector<std::string> steps = { gmInvisible, needAlive, "require bot is level=20 class=warrior race=dwarf gear=empty",
+            "monitor has item " + c.makes + " > 0 => pass \"It made it in <time elapsed>\"", "monitor time > 150 => fail \"It made nothing\"",
+            "nc -bg,-travel,-rpg,-grind,-wander,-loot,-gather" };
+        steps.push_back("unlearn professions");
+        steps.push_back("teleport " + c.place);
+        steps.insert(steps.end(), c.has.begin(), c.has.end());
+        steps.push_back("observe");
+        steps.push_back(gmVisible);
+        RegisterTest(c.name, steps);
+    }
+
+    // And out for what it takes, also where that teaches the gatherer nothing any more.
+    struct Fetch { std::string name; std::vector<std::string> has; std::string item, place; };
+    for (Fetch const& c : {
+        Fetch{ "trade_smith_mines_gray_copper", { "learn 2018", "learn 2575", "give 5956", "give 2901", "set skill 186 149" }, "2770", "1;340;-4690;16;0" },
+        Fetch{ "trade_alchemist_picks_gray_herb", { "learn 2259", "learn 2366", "set skill 182 149" }, "765", "1;340;-4690;16;0" },
+        Fetch{ "trade_leatherworker_hunts_leather", { "learn 2108", "learn 8613", "give 7005", "set skill 393 100" }, "2318", "1;-600;-2550;92;0" } })
+    {
+        std::vector<std::string> steps = { needAlive, "require bot is level=28 class=warrior race=orc gear=empty",
+            "monitor has item " + c.item + " > 0 => pass \"It got it in <time elapsed>\"", "monitor time > 900 => fail \"It got nothing\"", "nc -bg,-travel" };
+        steps.push_back("unlearn professions");
+        steps.insert(steps.end(), c.has.begin(), c.has.end());
+        steps.insert(steps.end(), { "teleport " + c.place, "give 935", "do equip upgrades", "money 0", "wait 2", "trade hour", "do action request named travel target::trade errand", "nc +travel", "observe" });
+        RegisterTest(c.name, steps);
+    }
 
     // A chance on hit is nothing for those who never hit. Wistine, a mage, had Flesh Piercer, as it beat another weapon without stats by its level.
     struct ProcWeapon { std::string name, who, worn, found, wields; };

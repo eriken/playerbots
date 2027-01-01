@@ -105,6 +105,13 @@ namespace ai
         }
     };
 
+    class TradeUsesValue : public CalculatedValue<std::set<uint32>>
+    {
+    public:
+        TradeUsesValue(PlayerbotAI* ai) : CalculatedValue<std::set<uint32>>(ai, "trade uses", 60) {}
+        virtual std::set<uint32> Calculate() override { return TradeWork::MaterialsUsed(bot); }
+    };
+
     // Where a tailor or a miner goes for its trade now, if anywhere
     class TradePlanValue : public CalculatedValue<TradeWork::Plan>
     {
@@ -113,9 +120,9 @@ namespace ai
         virtual TradeWork::Plan Calculate() override { return TradeWork::PlanOf(bot); }
         virtual std::string Format() override
         {
-            static char const* const names[] = { "none", "lesson", "vendor", "forge", "mine", "hunt" };
+            static char const* const names[] = { "none", "lesson", "vendor", "forge", "mine", "hunt", "herb" };
             std::ostringstream out;
-            out << names[uint8(value.errand)];
+            out << names[uint8(value.errand)] << " for recipe " << value.recipe << ":";
             for (int32 entry : value.entries)
                 out << " " << entry;
             return out.str();

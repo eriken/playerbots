@@ -1489,6 +1489,18 @@ TestResult CommandForgetFlights::Execute(const std::string& params, Player* bot,
 TestResult CommandUnlearn::Execute(const std::string& params, Player* bot,
                     PlayerbotAI* ai, TestContext& ctx, std::string& message)
 {
+    // "professions": a bot is made with two, and with their recipes
+    if (params == "professions")
+    {
+        for (uint32 skill : { SKILL_ALCHEMY, SKILL_BLACKSMITHING, SKILL_ENCHANTING, SKILL_ENGINEERING, SKILL_HERBALISM, SKILL_LEATHERWORKING, SKILL_MINING, SKILL_SKINNING, SKILL_TAILORING })
+            if (bot->HasSkill(skill))
+                TradeWork::Forget(bot, skill);
+        for (uint32 tool : { 2901, 5956, 6219, 7005 })
+            if (const uint32 count = bot->GetItemCount(tool, true))
+                bot->DestroyItemCount(tool, count, true);
+        return TestResult::PASS;
+    }
+
     // "mounts": a bot is made with one from level 40 on, and with the riding to go with it
     if (params == "mounts")
     {

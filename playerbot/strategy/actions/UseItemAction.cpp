@@ -1777,8 +1777,8 @@ bool MakeBandageAction::Execute(Event& event)
 
 bool SmeltAction::Execute(Event& event)
 {
-    const WorldPosition forge = TradeWork::ForgeNear(bot);
-    if (!forge)
+    WorldPosition forge;
+    if (!TradeWork::SpellAtFocus(bot, &forge))
         return false;
 
     if (forge.distance(WorldPosition(bot)) > 6.0f)

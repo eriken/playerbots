@@ -406,6 +406,7 @@ namespace ai
             creators["vendor has useful item"] = [](PlayerbotAI* ai) { return new VendorHasUsefulItemValue(ai); };
             creators["craft spells"] = [](PlayerbotAI* ai) { return new CraftSpellsValue(ai); };
             creators["trade materials"] = [](PlayerbotAI* ai) { return new TradeMaterialsValue(ai); };
+            creators["trade uses"] = [](PlayerbotAI* ai) { return new TradeUsesValue(ai); };
             creators["trade plan"] = [](PlayerbotAI* ai) { return new TradePlanValue(ai); };
             creators["enchanting wanted"] = [](PlayerbotAI* ai) { return new EnchantingWantedValue(ai); };
             creators["enchant spells"] = [](PlayerbotAI* ai) { return new EnchantSpellsValue(ai); };
