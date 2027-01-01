@@ -1,5 +1,6 @@
 #include <fstream>
 #include "playerbot/playerbot.h"
+#include "playerbot/TradeWork.h"
 #include "playerbot/TripDanger.h"
 #include "playerbot/FlightPoints.h"
 #include "DebugAction.h"
@@ -398,6 +399,57 @@ bool DebugAction::Execute(Event& event)
             }
         }
         ai->TellPlayer(requester, out.str());
+        return true;
+    }
+    else if (text.find("professions ") == 0)
+    {
+        // professions <skill> <skill>: these two instead of what it has, such as "professions 186 164" for mining and blacksmithing.
+        // One it has already keeps its skill, a new one begins at 1, with its tool. For the console and game masters.
+        if (!isMod)
+            return false;
+
+        static const std::map<uint32, std::pair<uint32, uint32>> professions = { // Skill -> the first rank, and the tool
+            { SKILL_ALCHEMY, { 2259, 0 } }, { SKILL_BLACKSMITHING, { 2018, 5956 } }, { SKILL_ENCHANTING, { 7411, 6218 } },
+            { SKILL_ENGINEERING, { 4036, 5956 } }, { SKILL_HERBALISM, { 2366, 0 } }, { SKILL_LEATHERWORKING, { 2108, 0 } },
+            { SKILL_MINING, { 2575, 2901 } }, { SKILL_SKINNING, { 8613, 7005 } }, { SKILL_TAILORING, { 3908, 0 } } };
+
+        uint32 wanted[2] = { 0, 0 };
+        std::ostringstream out;
+        if (sscanf(text.c_str() + 12, "%u %u", &wanted[0], &wanted[1]) != 2 || wanted[0] == wanted[1] || !professions.count(wanted[0]) || !professions.count(wanted[1]))
+        {
+            ai->TellPlayer(requester, "professions: two different skill ids are needed");
+            return true;
+        }
+
+        for (auto const& [skill, start] : professions)
+        {
+            if (skill == wanted[0] || skill == wanted[1] || !bot->HasSkill(skill))
+                continue;
+
+            out << "-" << skill << " (" << bot->GetSkillValuePure(skill) << ") ";
+            TradeWork::Forget(bot, skill);
+        }
+
+        for (uint32 skill : wanted)
+        {
+            auto const& [spell, tool] = professions.at(skill);
+            if (!bot->HasSkill(skill))
+            {
+                bot->learnSpell(spell, false);
+                out << "+" << skill << " ";
+            }
+            ItemPosCountVec dest;
+            if (tool && !bot->HasItemCount(tool, 1, true) && bot->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, tool, 1) == EQUIP_ERR_OK)
+            {
+                bot->StoreNewItem(dest, tool, true);
+                out << "tool " << tool << " ";
+            }
+            out << skill << "=" << bot->GetSkillValuePure(skill) << "/" << bot->GetSkillMaxPure(skill) << " ";
+        }
+        sRandomPlayerbotMgr.SetValue(bot, "firstSkill", wanted[0]);
+        sRandomPlayerbotMgr.SetValue(bot, "secondSkill", wanted[1]);
+        bot->SaveToDB();
+        ai->TellPlayer(requester, "professions: " + out.str());
         return true;
     }
     else if (text.find("give ") == 0)
