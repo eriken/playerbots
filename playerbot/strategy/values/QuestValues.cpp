@@ -1327,6 +1327,17 @@ std::list<GuidPosition> ActiveQuestObjectivesValue::Calculate()
 	return retQuestObjectives;
 }
 
+uint32 NeedQuestObjectiveValue::SpiritCatcher(Quest const* quest, uint32 objective)
+{
+	ItemPrototype const* proto = quest->GetSrcItemId() && quest->ReqItemId[objective] ? sObjectMgr.GetItemPrototype(quest->GetSrcItemId()) : nullptr;
+	SpellEntry const* spellInfo = proto && proto->Spells[0].SpellId ? sServerFacade.LookupSpellInfo(proto->Spells[0].SpellId) : nullptr;
+	if (spellInfo)
+		for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+			if (spellInfo->EffectApplyAuraName[i] == SPELL_AURA_CHANNEL_DEATH_ITEM && spellInfo->EffectItemType[i] == quest->ReqItemId[objective])
+				return proto->ItemId;
+	return 0;
+}
+
 bool NeedQuestObjectiveValue::IsNeeded(PlayerbotAI* ai, uint32 questId, uint32 objective, int32 entry)
 {
 	if (objective >= QUEST_OBJECTIVES_COUNT)
@@ -1377,6 +1388,14 @@ bool NeedQuestObjectiveValue::IsNeeded(PlayerbotAI* ai, uint32 questId, uint32 o
 
 		if (objective == 0 && entry == -(int32)MANA_RIFT && IsRiftQuest(questId) && CatchesRiftSpawn(ai->GetBot()))
 			return true;
+
+		if (const uint32 catcher = entry > 0 ? SpiritCatcher(quest, objective) : 0)
+		{
+			ItemRequiredTargetMapBounds bounds = sObjectMgr.GetItemRequiredTargetMapBounds(catcher);
+			for (ItemRequiredTargetMap::const_iterator itr = bounds.first; itr != bounds.second; ++itr)
+				if (itr->second.m_uiTargetEntry == uint32(entry))
+					return ai->GetBot()->HasItemCount(catcher, 1);
+		}
 
 		auto combined = CombineQuests().find(questId);
 		if (combined != CombineQuests().end() && combined->second.count(objective) && entry < 0 && combined->second.at(objective).objects.count(-entry))
@@ -1878,6 +1897,39 @@ static CanUseItemOn::ItemUse RiftItemUse(PlayerbotAI* ai)
 	return result;
 }
 
+// A gem that catches the spirit of a demon, for the warlocks' shards: on one that is about to die, and that dies during the channel.
+// Fifteen had the quest and had killed demon after demon without it (2027-01-01).
+static CanUseItemOn::ItemUse SpiritItemUse(PlayerbotAI* ai)
+{
+	CanUseItemOn::ItemUse result;
+	Player* bot = ai->GetBot();
+	if (bot->getClass() != CLASS_WARLOCK || !bot->IsInCombat())
+		return result;
+
+	Unit* target = ai->GetUnit(ai->GetAiObjectContext()->GetValue<ObjectGuid>("current target")->Get());
+	if (!target || !target->IsAlive() || !target->IsCreature() || target->GetHealthPercent() > 30.0f || target->getAttackers().empty() ||
+		!bot->IsWithinDistInMap(target, 28.0f) || !bot->IsWithinLOSInMap(target))
+		return result;
+
+	for (auto& [questId, status] : bot->getQuestStatusMap())
+	{
+		Quest const* quest = status.m_status == QUEST_STATUS_INCOMPLETE ? sObjectMgr.GetQuestTemplate(questId) : nullptr;
+		if (!quest)
+			continue;
+
+		for (uint32 objective = 0; objective < QUEST_OBJECTIVES_COUNT; objective++)
+			if (const uint32 catcher = NeedQuestObjectiveValue::SpiritCatcher(quest, objective))
+				if (NeedQuestObjectiveValue::IsNeeded(ai, questId, objective, target->GetEntry()))
+				{
+					result.item = bot->GetItemByEntry(catcher);
+					result.unit = target;
+					return result;
+				}
+	}
+
+	return result;
+}
+
 // On the way to something else, past the place where an item is used up to call a creature or the like. A druid short of food
 // called Lunaclaw as it passed the Moonkin Stone and walked on to the shop: the lunardust was gone (2026-12-30).
 static bool IsPassingBy(PlayerbotAI* ai, ItemPrototype const* proto, SpellEntry const* spellInfo)
@@ -1920,6 +1972,10 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 	const bool inCombat = bot->IsInCombat();
 
 	result = RiftItemUse(ai);
+	if (result.item)
+		return result;
+
+	result = SpiritItemUse(ai);
 	if (result.item)
 		return result;
 

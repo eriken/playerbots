@@ -1089,7 +1089,8 @@ bool UseQuestItemAction::Execute(Event& event)
         return false;
 
     // A Taming Rod tames its beast when the aura it leaves runs out: stop hitting it (the beast may have attacked first).
-    if (use.unit && sObjectMgr.GetItemRequiredTargetMapBounds(itemId).first != sObjectMgr.GetItemRequiredTargetMapBounds(itemId).second)
+    // Not with what has to catch a spirit: the creature is to die during that channel.
+    if (use.unit && !bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL) && sObjectMgr.GetItemRequiredTargetMapBounds(itemId).first != sObjectMgr.GetItemRequiredTargetMapBounds(itemId).second)
     {
         bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
         bot->AttackStop();

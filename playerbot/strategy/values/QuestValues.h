@@ -335,6 +335,8 @@ namespace ai
         // The mages' Investigate the Blue Recluse and its Undercity twin: invisible creatures, seen after the cantation, beaten until
         // they are stunned, and caught in a coffer. No mage had done either (2027-01-01).
         static constexpr uint32 RIFT_SPAWN = 6492, MANA_RIFT = 103708, COFFERS = 7247, CANTATION = 7308, EMPTY_COFFER = 122088, FILLED_COFFER = 103574;
+        // An item channelled on a dying creature, as Drain Soul is, puts what this objective asks for in the bags. The quest's own item or 0.
+        static uint32 SpiritCatcher(Quest const* quest, uint32 objective);
         static constexpr uint32 RIFT_SEEN = 9095, RIFT_STUNNED = 9032; // The cantation leaves its aura on them.
         static bool IsRiftQuest(uint32 questId) { return questId == 1920 || questId == 1960; }
         static bool CatchesRiftSpawn(Player* bot); // It has such a quest, both its tools and not yet enough of them

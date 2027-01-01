@@ -313,6 +313,13 @@ void TestRegistry::RegisterMoveTests()
             "monitor time > 900 => fail \"They are not caught, the mage is at <current position>\"", "require bot is " + who, "nc -bg",
             "accept quest " + quest, "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", "teleport " + place + ";0", "observe" });
 
+    // A gem channelled on a demon that is about to die.
+    for (auto const& [quest, race, demon, place] : std::vector<std::array<std::string, 4>>{
+        { "4962", "orc", "4681", "1;-600;-2550;92;0" }, { "4963", "human", "4676", "1;172;-4700;19;0" } })
+        RegisterTest("quest_warlock_catches_spirit_" + quest, { needAlive, "monitor quest complete " + quest + " => pass \"The spirit is caught after <time elapsed>\"",
+            "monitor time > 200 => fail \"No spirit is caught, the warlock is at <current position>\"", "require bot is level=42 class=warlock race=" + race, "nc -bg,-rpg,-wander,-grind,-travel",
+            "accept quest " + quest, "give 4544 20", "give 1645 20", "give 6265 5", "teleport " + place, "wait 45", "spawn mob " + demon + " dist=28 level=38", "nc +grind", "observe" });
+
     // The Symbol of Life comes with the step before, and again from who gave that.
     RegisterTest("quest_paladin_raises_henze", { needAlive,
         "monitor quest complete 1786 => pass \"Henze lives, after <time elapsed>\"",
