@@ -1856,7 +1856,11 @@ TravelNodeRoute TravelNodeMap::getRoute(TravelNode* start, TravelNode* goal, Uni
 
     // Where no way leads on from here on foot, a hearthstone or teleport is the only route there is. From the shops and the Cleft of
     // Shadow in Orgrimmar bots took it to the far end of Durotar, for a goal in the city (2026-12-25). It may land a bot farther off, as across a deep sea, but not twice as far.
-    auto worthTeleport = [start, goal](TravelNode* landing) { return landing->fDist(goal) < start->fDist(goal) * 2; };
+    // Nor to where the bot already is: the druid Zushi teleported from Moonglade to Moonglade, over and over (2027-01-01).
+    auto worthTeleport = [start, goal](TravelNode* landing)
+    {
+        return landing->fDist(goal) < start->fDist(goal) * 2 && landing->getPosition()->distance(*start->getPosition()) > 100.0f;
+    };
 
     Player* bot = dynamic_cast<Player*>(unit);
     if (bot)
