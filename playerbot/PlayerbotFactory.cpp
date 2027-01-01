@@ -3960,6 +3960,61 @@ void PlayerbotFactory::InitAllSkills()
     InitTradeSkills();
 }
 
+// Two professions that serve each other, and the class: a craft and what gathers its materials. Only a tailor, whose cloth comes from
+// what it kills, may have enchanting, for what it sews and nobody wears. Until 2027-01-01 a warrior or paladin became a blacksmith and
+// engineer, and 71 of 200 bots had two crafts and nothing to gather with. With one known already, the other goes with it.
+static std::pair<uint16, uint16> PickProfessions(uint8 cls, uint16 known)
+{
+    using Pair = std::pair<uint16, uint16>;
+    static const Pair SMITH{ SKILL_MINING, SKILL_BLACKSMITHING }, ENGINEER{ SKILL_MINING, SKILL_ENGINEERING }, ALCHEMIST{ SKILL_HERBALISM, SKILL_ALCHEMY },
+        LEATHERWORKER{ SKILL_SKINNING, SKILL_LEATHERWORKING }, TAILOR{ SKILL_SKINNING, SKILL_TAILORING }, ENCHANTER{ SKILL_TAILORING, SKILL_ENCHANTING };
+
+    std::vector<Pair> pairs; // One that is in it twice is twice as likely
+    switch (cls)
+    {
+        case CLASS_PRIEST:
+        case CLASS_MAGE:
+        case CLASS_WARLOCK:
+            pairs = { ENCHANTER, TAILOR, ALCHEMIST, ALCHEMIST, ENGINEER };
+            break;
+        case CLASS_HUNTER:
+            pairs = { LEATHERWORKER, LEATHERWORKER, ENGINEER };
+            break;
+        case CLASS_ROGUE:
+            pairs = { LEATHERWORKER, LEATHERWORKER, ENGINEER, ALCHEMIST };
+            break;
+        case CLASS_SHAMAN:
+        case CLASS_DRUID:
+            pairs = { LEATHERWORKER, LEATHERWORKER, ALCHEMIST };
+            break;
+        default: // Who wears plate later
+            pairs = { SMITH, SMITH, ENGINEER };
+            break;
+    }
+
+    if (!known)
+        return pairs[urand(0, pairs.size() - 1)];
+
+    std::vector<uint16> partners;
+    for (Pair const& pair : pairs)
+        if (pair.first == known || pair.second == known)
+            partners.push_back(pair.first == known ? pair.second : pair.first);
+    if (!partners.empty())
+        return { known, partners[urand(0, partners.size() - 1)] };
+
+    // No pair of its class has it.
+    switch (known)
+    {
+        case SKILL_HERBALISM: return { known, SKILL_ALCHEMY };
+        case SKILL_ALCHEMY: return { known, SKILL_HERBALISM };
+        case SKILL_SKINNING: return { known, SKILL_LEATHERWORKING };
+        case SKILL_LEATHERWORKING:
+        case SKILL_TAILORING: return { known, SKILL_SKINNING };
+        case SKILL_MINING: return { known, SKILL_BLACKSMITHING };
+        default: return { known, SKILL_MINING }; // Smiths and engineers; enchanters, for the metal of their rods
+    }
+}
+
 void PlayerbotFactory::InitTradeSkills()
 {
     uint16 firstSkill = sRandomPlayerbotMgr.GetValue(bot, "firstSkill");
@@ -3999,78 +4054,9 @@ void PlayerbotFactory::InitTradeSkills()
         uint16 preservedFirstSkill = firstSkill;
         uint16 preservedSecondSkill = secondSkill;
 
-        std::vector<uint32> firstSkills;
-        std::vector<uint32> secondSkills;
-        switch (urand(0, 4))
-        {
-            case 0:
-                switch (urand(0, 5))
-                {
-                    case 0:
-                        firstSkill = SKILL_HERBALISM;
-                        secondSkill = SKILL_ALCHEMY;
-                        break;
-                    case 1:
-                        firstSkill = SKILL_HERBALISM;
-                        secondSkill = SKILL_MINING;
-                        break;
-                    case 2:
-                        firstSkill = SKILL_MINING;
-                        secondSkill = SKILL_SKINNING;
-                        break;
-                    case 3:
-#ifdef MANGOSBOT_ZERO
-                        firstSkill = SKILL_HERBALISM;
-                        secondSkill = SKILL_SKINNING;
-#else
-                        firstSkill = SKILL_JEWELCRAFTING;
-                        secondSkill = SKILL_MINING;
-#endif
-                        break;
-                    case 4:
-                        firstSkill = SKILL_ENCHANTING;
-                        secondSkill = SKILL_SKINNING;
-                        break;
-                    case 5:
-                        firstSkill = SKILL_ENCHANTING;
-                        secondSkill = SKILL_HERBALISM;
-                        break;
-                }
-                break;
-            default:
-                switch (bot->getClass())
-                {
-                    case CLASS_WARRIOR:
-                    case CLASS_PALADIN:
-#ifdef MANGOSBOT_TWO
-                    case CLASS_DEATH_KNIGHT:
-#endif
-                        firstSkills.push_back(SKILL_BLACKSMITHING);
-                        secondSkills.push_back(SKILL_ENGINEERING);
-                        break;
-                    case CLASS_SHAMAN:
-                    case CLASS_DRUID:
-                    case CLASS_HUNTER:
-                    case CLASS_ROGUE:
-                        firstSkills.push_back(SKILL_SKINNING);
-                        firstSkills.push_back(SKILL_ENGINEERING);
-                        secondSkills.push_back(SKILL_LEATHERWORKING);
-                        break;
-                    case CLASS_WARLOCK:
-                    case CLASS_MAGE:
-                    case CLASS_PRIEST:
-                        firstSkills.push_back(SKILL_TAILORING);
-#ifndef MANGOSBOT_ZERO
-                        firstSkills.push_back(SKILL_JEWELCRAFTING);
-#endif
-                        secondSkills.push_back(SKILL_ENCHANTING);
-                }
-                if (!firstSkill)
-                    firstSkill = firstSkills[urand(0, firstSkills.size() - 1)];
-                if (!secondSkill)
-                    secondSkill = secondSkills[urand(0, secondSkills.size() - 1)];
-                break;
-        }
+        std::tie(firstSkill, secondSkill) = PickProfessions(bot->getClass(), preservedFirstSkill ? preservedFirstSkill : preservedSecondSkill);
+        if (preservedSecondSkill && !preservedFirstSkill)
+            std::swap(firstSkill, secondSkill);
 
         if (preservedFirstSkill)
             firstSkill = preservedFirstSkill;
