@@ -4572,7 +4572,8 @@ bool DebugAction::HandleLoot(Event& event, Player* requester, const std::string&
         WorldObject* wo = ai->GetWorldObject(loot.guid);
 
         if (wo)
-            ai->TellPlayerNoFacing(requester, chat->formatWorldobject(wo) + " " + (loot.IsLootPossible(bot) ? "can loot" : "can not loot"));
+            ai->TellPlayerNoFacing(requester, chat->formatWorldobject(wo) + " " + (loot.IsLootPossible(bot) ? "can loot" : "can not loot") +
+                (!bot->IsWithinLOSInMap(wo, true) ? ", out of sight" : sServerFacade.IsGroundBetween(bot, wo) ? ", behind the ground" : ", in sight"));
         else
             ai->TellPlayerNoFacing(requester,
                                    std::to_string(loot.guid) + " " + (loot.IsLootPossible(bot) ? "can loot" : "can not loot") + " " + std::to_string(loot.guid.GetEntry()));

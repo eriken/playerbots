@@ -217,7 +217,9 @@ bool AddGatheringLootAction::AddLoot(Player* requester, ObjectGuid guid)
     if (loot.IsEmpty() || !wo)
         return false;
 
-    if (!sServerFacade.IsWithinLOSInMap(bot, wo))
+    // A vein is a rock, and hides its own middle: miners beside one did not see it, and only found it by the look around every half
+    // minute, for which nothing is hidden. Herbs are not solid (2027-01-01).
+    if (loot.skillId == SKILL_MINING ? !sServerFacade.IsWithinStaticLOSInMap(bot, wo) || sServerFacade.IsGroundBetween(bot, wo) : !sServerFacade.IsWithinLOSInMap(bot, wo))
         return false;
 
     if (loot.skillId == SKILL_NONE)
