@@ -324,6 +324,8 @@ namespace ai
 
         // The lockpicking skill this object takes, if the bot has less, else 0.
         static uint32 LockAbove(Player* bot, uint32 objectEntry);
+        // A vein or herb this bot can't gather from.
+        static bool IsBeyondGathering(Player* bot, uint32 objectEntry);
         // The creature this bot has just summoned for a quest and still has to kill, null if there is none near
         static Creature* SummonedFoe(Player* bot);
         // Whether the place to use the quest's start item is only there for a few minutes after someone takes the quest

@@ -300,6 +300,13 @@ void TestRegistry::RegisterMoveTests()
         "require bot is level=25 class=shaman race=orc", "nc -bg", "accept quest 63", "give 6637",
         "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", "teleport 0;424;1860;13;0", "observe" });
 
+    // What lies in an object without being marked as a quest item, and the mages' creatures at the mana rifts (2027-01-01).
+    for (auto const& [name, item, quest, who, place] : std::vector<std::array<std::string, 5>>{
+        { "treatise_1938", "7266", "1938", "level=32 class=mage race=human", "0;-9262.5;-3288.5;150.2" },
+        { "snapdragons_1882", "7227", "1882", "level=16 class=mage race=undead", "0;1985;-455;36.5" } })
+        RegisterTest("quest_mage_finds_" + name, { needAlive, "monitor has item " + item + " > 0 => pass \"The mage has it after <time elapsed>\"",
+            "monitor time > 180 => fail \"The mage has not got it, it is at <current position>\"", "require bot is " + who, gmInvisible, "nc -bg,-rpg,-wander",
+            "accept quest " + quest, "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", "teleport " + place + ";0", "observe" });
     // The Symbol of Life comes with the step before, and again from who gave that.
     RegisterTest("quest_paladin_raises_henze", { needAlive,
         "monitor quest complete 1786 => pass \"Henze lives, after <time elapsed>\"",

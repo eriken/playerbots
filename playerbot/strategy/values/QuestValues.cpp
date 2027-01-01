@@ -230,6 +230,22 @@ uint32 NeedQuestObjectiveValue::LockAbove(Player* bot, uint32 objectEntry)
 	return 0;
 }
 
+bool NeedQuestObjectiveValue::IsBeyondGathering(Player* bot, uint32 objectEntry)
+{
+	GameObjectInfo const* object = sObjectMgr.GetGameObjectInfo(objectEntry);
+	LockEntry const* lock = object ? sLockStore.LookupEntry(object->GetLockId()) : nullptr;
+	if (lock)
+		for (uint32 i = 0; i < 8; ++i)
+		{
+			const uint32 skill = lock->Type[i] == LOCK_KEY_SKILL ? uint32(SkillByLockType(LockType(lock->Index[i]))) : 0;
+			if ((skill == SKILL_MINING || skill == SKILL_HERBALISM) && lock->Skill[i] > 1 && bot->GetSkillValue(skill) < lock->Skill[i])
+				return true;
+			if (skill == SKILL_MINING && (!bot->HasSkill(SKILL_MINING) || !bot->HasItemCount(2901, 1))) // Mining Pick
+				return true;
+		}
+	return false;
+}
+
 Creature* NeedQuestObjectiveValue::SummonedFoe(Player* bot)
 {
 	// The elite that came to a help party: the leader attacks it, and the others help.

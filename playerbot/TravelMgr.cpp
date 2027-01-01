@@ -475,7 +475,7 @@ bool QuestObjectiveTravelDestination::IsActive(Player* bot, const PlayerTravelIn
 
     // A lock it can't pick yet.
     if (GetEntry() < 0)
-        if (NeedQuestObjectiveValue::LockAbove(bot, -GetEntry()))
+        if (NeedQuestObjectiveValue::LockAbove(bot, -GetEntry()) || NeedQuestObjectiveValue::IsBeyondGathering(bot, -GetEntry()))
             return false;
 
     WorldPosition botPos(bot);

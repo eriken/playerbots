@@ -264,8 +264,8 @@ float LootChanceValue::Calculate()
 
 	if (entry > 0)
 		lTemplateA = DropMapValue::GetLootTemplate(ObjectGuid(HIGHGUID_UNIT, entry, uint32(1)), LOOT_CORPSE);
-	else
-		lTemplateA = DropMapValue::GetLootTemplate(ObjectGuid(HIGHGUID_GAMEOBJECT, entry, uint32(1)), LOOT_CORPSE);
+	else // An object's entry is negative here. Without the minus it was none at all, and nothing dropped from any object (2027-01-01).
+		lTemplateA = DropMapValue::GetLootTemplate(ObjectGuid(HIGHGUID_GAMEOBJECT, uint32(-entry), uint32(1)), LOOT_CORPSE);
 
 	if (lTemplateA)
 	{
