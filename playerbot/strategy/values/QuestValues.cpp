@@ -246,8 +246,37 @@ bool NeedQuestObjectiveValue::IsBeyondGathering(Player* bot, uint32 objectEntry)
 	return false;
 }
 
+bool NeedQuestObjectiveValue::CatchesRiftSpawn(Player* bot)
+{
+	if (bot->getClass() != CLASS_MAGE || !bot->HasItemCount(COFFERS, 1) || !bot->HasItemCount(CANTATION, 1))
+		return false;
+
+	for (uint32 questId : { 1920, 1960 })
+		if (bot->GetQuestStatus(questId) == QUEST_STATUS_INCOMPLETE)
+			if (Quest const* quest = sObjectMgr.GetQuestTemplate(questId))
+				if (bot->GetItemCount(quest->ReqItemId[0]) < quest->ReqItemCount[0])
+					return true;
+	return false;
+}
+
+static std::list<Unit*> RiftSpawnsNear(Player* bot, float range)
+{
+	std::list<Unit*> creatures;
+	MaNGOS::AllCreaturesOfEntryInRangeCheck check(bot, NeedQuestObjectiveValue::RIFT_SPAWN, range);
+	MaNGOS::UnitListSearcher<MaNGOS::AllCreaturesOfEntryInRangeCheck> searcher(creatures, check);
+	Cell::VisitAllObjects(bot, searcher, range);
+	creatures.remove_if([](Unit* creature) { return !creature->IsAlive(); });
+	return creatures;
+}
+
 Creature* NeedQuestObjectiveValue::SummonedFoe(Player* bot)
 {
+	// One made visible by the cantation. It is far below most of the mages and doesn't always attack by itself.
+	if (CatchesRiftSpawn(bot))
+		for (Unit* spawn : RiftSpawnsNear(bot, 30.0f))
+			if (spawn->HasAura(RIFT_SEEN) && !spawn->HasAura(RIFT_STUNNED) && (!spawn->GetVictim() || spawn->GetVictim() == bot) && bot->IsWithinLOSInMap(spawn))
+				return static_cast<Creature*>(spawn);
+
 	// The elite that came to a help party: the leader attacks it, and the others help.
 	if (auto party = HelpParty::Of(bot->GetObjectGuid()))
 		if (party->gathered && party->need.giver && party->leader == bot->GetObjectGuid() && bot->GetQuestStatus(party->need.quest) == QUEST_STATUS_INCOMPLETE)
@@ -989,6 +1018,11 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 			for (uint32 entry : objects)
 				rMap[-(int32)entry][questId] |= (uint8)(1 << (objective + 1));
 
+	//What is caught at the mana rifts.
+	for (auto& [questId, questPtr] : questMap)
+		if (NeedQuestObjectiveValue::IsRiftQuest(questId))
+			rMap[-(int32)NeedQuestObjectiveValue::MANA_RIFT][questId] |= (uint8)TravelDestinationPurpose::QuestObjective1;
+
 	//Items to fetch before they can be used at another objective: what drops them is the fourth objective.
 	for (auto& [questId, objectives] : NeedQuestObjectiveValue::FetchQuests())
 		for (auto& [objective, items] : objectives)
@@ -1340,6 +1374,9 @@ bool NeedQuestObjectiveValue::IsNeeded(PlayerbotAI* ai, uint32 questId, uint32 o
 			if (!proto || proto->Class == ITEM_CLASS_QUEST || dropsOften(entry) || std::none_of(drops.begin(), drops.end(), dropsOften))
 				return true;
 		}
+
+		if (objective == 0 && entry == -(int32)MANA_RIFT && IsRiftQuest(questId) && CatchesRiftSpawn(ai->GetBot()))
+			return true;
 
 		auto combined = CombineQuests().find(questId);
 		if (combined != CombineQuests().end() && combined->second.count(objective) && entry < 0 && combined->second.at(objective).objects.count(-entry))
@@ -1778,6 +1815,69 @@ namespace
 
 bool IsTargetValidForItemUse(uint32 itemID, Unit* target);
 
+// At a mana rift: a coffer for one that lies stunned, else the cantation close to one that nobody sees yet.
+static CanUseItemOn::ItemUse RiftItemUse(PlayerbotAI* ai)
+{
+	using Need = NeedQuestObjectiveValue;
+	CanUseItemOn::ItemUse result;
+	Player* bot = ai->GetBot();
+	if (!Need::CatchesRiftSpawn(bot))
+		return result;
+
+	Item* coffers = bot->GetItemByEntry(Need::COFFERS);
+	Item* cantation = bot->GetItemByEntry(Need::CANTATION);
+	SpellEntry const* capture = coffers ? sServerFacade.LookupSpellInfo(coffers->GetProto()->Spells[0].SpellId) : nullptr;
+	if (!capture || !cantation || !HasSpellFocusNearby(bot, capture))
+		return result;
+
+	const std::list<Unit*> spawns = RiftSpawnsNear(bot, 40.0f);
+	auto cofferBy = [](Unit* unit, float range)
+	{
+		return GetClosestGameObjectWithEntry(unit, Need::EMPTY_COFFER, range) || GetClosestGameObjectWithEntry(unit, Need::FILLED_COFFER, range);
+	};
+
+	for (Unit* spawn : spawns)
+		if (spawn->HasAura(Need::RIFT_STUNNED) && bot->GetDistance(spawn) < 18.0f && bot->IsWithinLOSInMap(spawn) && !cofferBy(spawn, 8.0f))
+		{
+			result.item = coffers;
+			result.about = spawn;
+			return result;
+		}
+
+	if (bot->IsInCombat() || bot->GetLootGuid() || bot->GetHealthPercent() < 60.0f || bot->GetPowerPercent() < 40.0f)
+		return result;
+
+	const std::map<ObjectGuid, time_t> used = ai->GetAiObjectContext()->GetValue<std::map<ObjectGuid, time_t>>("quest item used targets")->Get();
+	const time_t now = time(nullptr);
+
+	// Not before the last one is dealt with and in the bags. Others may be at it here too: their coffers are no reason to wait.
+	for (auto& [guid, until] : used)
+		if (guid.IsCreature() && guid.GetEntry() == Need::RIFT_SPAWN && until > now)
+			return result;
+
+	Unit* nearest = nullptr;
+	for (Unit* spawn : spawns)
+	{
+		if (spawn->HasAura(Need::RIFT_SEEN))
+		{
+			if (bot->IsWithinLOSInMap(spawn))
+				return result;
+			continue;
+		}
+
+		if (!nearest || bot->GetDistance(spawn) < bot->GetDistance(nearest))
+			nearest = spawn;
+	}
+
+	if (!nearest)
+		return result;
+
+	result.item = cantation;
+	result.about = nearest;
+	result.tooFar = bot->GetDistance(nearest) > 7.0f || !bot->IsWithinLOSInMap(nearest);
+	return result;
+}
+
 // On the way to something else, past the place where an item is used up to call a creature or the like. A druid short of food
 // called Lunaclaw as it passed the Moonkin Stone and walked on to the shop: the lunardust was gone (2026-12-30).
 static bool IsPassingBy(PlayerbotAI* ai, ItemPrototype const* proto, SpellEntry const* spellInfo)
@@ -1818,6 +1918,10 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 	// In combat only a Taming Rod (an item made for one kind of creature) on its own beast while that beast fights the bot:
 	// an Armored Scorpid attacks first, and Ohjosh then killed every one of them instead of taming it (2026-12-21).
 	const bool inCombat = bot->IsInCombat();
+
+	result = RiftItemUse(ai);
+	if (result.item)
+		return result;
 
 	if (!inCombat)
 		if (Item* sapta = SaptaToDrink(ai))

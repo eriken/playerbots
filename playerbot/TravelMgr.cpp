@@ -468,6 +468,10 @@ bool QuestObjectiveTravelDestination::IsActive(Player* bot, const PlayerTravelIn
     if (GetEntry() < 0 && NeedQuestObjectiveValue::SummonAtFocusQuests().count(GetQuestId()) && !bot->HasItemCount(GetQuestTemplate()->GetSrcItemId(), 1))
         return false;
 
+    // A mana rift is of no use without the coffers and the cantation.
+    if (GetEntry() == -(int32)NeedQuestObjectiveValue::MANA_RIFT && !NeedQuestObjectiveValue::CatchesRiftSpawn(bot))
+        return false;
+
     // Of several items to fetch, only what drops one that is still missing.
     if (GetObjective() == 3 && NeedQuestObjectiveValue::FetchQuests().count(GetQuestId()) && !bot->GetGroup() &&
         !NeedQuestObjectiveValue::IsNeeded(ai, GetQuestId(), GetObjective(), GetEntry()))

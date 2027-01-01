@@ -307,6 +307,12 @@ void TestRegistry::RegisterMoveTests()
         RegisterTest("quest_mage_finds_" + name, { needAlive, "monitor has item " + item + " > 0 => pass \"The mage has it after <time elapsed>\"",
             "monitor time > 180 => fail \"The mage has not got it, it is at <current position>\"", "require bot is " + who, gmInvisible, "nc -bg,-rpg,-wander",
             "accept quest " + quest, "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", "teleport " + place + ";0", "observe" });
+    for (auto const& [quest, who, place] : std::vector<std::array<std::string, 3>>{
+        { "1920", "level=24 class=mage race=human", "0;-8993.8;866.6;29.6" }, { "1960", "level=24 class=mage race=undead", "0;1810;53;-47.4" } })
+        RegisterTest("quest_mage_catches_rift_spawn_" + quest, { needAlive, "monitor quest complete " + quest + " => pass \"Three are caught after <time elapsed>\"",
+            "monitor time > 900 => fail \"They are not caught, the mage is at <current position>\"", "require bot is " + who, "nc -bg",
+            "accept quest " + quest, "give 4541 20", "give 1179 20", "give 4542 20", "give 1205 20", "teleport " + place + ";0", "observe" });
+
     // The Symbol of Life comes with the step before, and again from who gave that.
     RegisterTest("quest_paladin_raises_henze", { needAlive,
         "monitor quest complete 1786 => pass \"Henze lives, after <time elapsed>\"",

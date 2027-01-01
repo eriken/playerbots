@@ -1051,7 +1051,7 @@ bool UseQuestItemAction::Execute(Event& event)
     if (!use.item)
         return false;
 
-    ObjectGuid targetGuid = use.unit ? use.unit->GetObjectGuid() :
+    ObjectGuid targetGuid = use.about ? use.about->GetObjectGuid() : use.unit ? use.unit->GetObjectGuid() :
         (use.gameObject ? use.gameObject->GetObjectGuid() : bot->GetObjectGuid());
 
     Value<std::map<ObjectGuid, time_t>>* usedValue = context->GetValue<std::map<ObjectGuid, time_t>>("quest item used targets");

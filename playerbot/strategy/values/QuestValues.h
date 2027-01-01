@@ -332,6 +332,12 @@ namespace ai
         static bool IsAtCalledObject(uint32 questId);
         // A quest handed in to somebody who stands nowhere and only comes once one takes it.
         static bool TakerComesWhenCalled(uint32 questId);
+        // The mages' Investigate the Blue Recluse and its Undercity twin: invisible creatures, seen after the cantation, beaten until
+        // they are stunned, and caught in a coffer. No mage had done either (2027-01-01).
+        static constexpr uint32 RIFT_SPAWN = 6492, MANA_RIFT = 103708, COFFERS = 7247, CANTATION = 7308, EMPTY_COFFER = 122088, FILLED_COFFER = 103574;
+        static constexpr uint32 RIFT_SEEN = 9095, RIFT_STUNNED = 9032; // The cantation leaves its aura on them.
+        static bool IsRiftQuest(uint32 questId) { return questId == 1920 || questId == 1960; }
+        static bool CatchesRiftSpawn(Player* bot); // It has such a quest, both its tools and not yet enough of them
         // The key without which there is no getting at the item, 0 if it can be had in another way
         static uint32 KeyToAllSources(uint32 itemId);
         // The priests' Garments quests: the quest for which this wounded guard still wants its Lesser Heal and Fortitude.
@@ -348,6 +354,7 @@ namespace ai
             Item* item = nullptr;
             Unit* unit = nullptr;
             GameObject* gameObject = nullptr;
+            Unit* about = nullptr;  // The creature it is for, when it is not used on that.
             bool tooFar = false; // The object is near, but the bot has to walk up to it before the item reaches it.
         };
 

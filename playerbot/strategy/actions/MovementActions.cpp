@@ -4734,13 +4734,14 @@ bool FleeAction::Execute(Event& event)
 bool ReachQuestItemObjectAction::Execute(Event& event)
 {
     CanUseItemOn::ItemUse use = CanUseItemOn::GetQuestItemUse(ai);
-    if (!use.gameObject || !use.tooFar)
+    WorldObject* goal = use.gameObject ? static_cast<WorldObject*>(use.gameObject) : use.about;
+    if (!goal || !use.tooFar)
         return false;
 
     const time_t now = time(nullptr);
-    if (object != use.gameObject->GetObjectGuid() || now - since > 120)
+    if (object != goal->GetObjectGuid() || now - since > 120)
     {
-        object = use.gameObject->GetObjectGuid();
+        object = goal->GetObjectGuid();
         since = now;
     }
 
@@ -4753,7 +4754,7 @@ bool ReachQuestItemObjectAction::Execute(Event& event)
         return false;
     }
 
-    return MoveNear(use.gameObject, 1.0f);
+    return MoveNear(goal, 1.0f);
 }
 
 float MovementAction::Room(const WorldPosition& place)
