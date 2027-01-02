@@ -6,6 +6,7 @@
 #include "playerbot/strategy/values/QuestValues.h"
 #include "playerbot/strategy/generic/PullStrategy.h"
 #include "playerbot/strategy/values/FreeMoveValues.h"
+#include "playerbot/strategy/values/HelpTargetValue.h"
 #include "playerbot/strategy/values/PossibleAttackTargetsValue.h"
 
 bool DpsAssistAction::isUseful()
@@ -125,7 +126,10 @@ bool ai::AttackAnythingAction::Execute(Event& event)
 {
     std::string note;
     if (Unit* target = GetTarget(); target && AI_VALUE(ObjectGuid, "help target") == target->GetObjectGuid())
+    {
         note = "help";
+        HelpTargetValue::Began(bot, target);
+    }
     else if (target && target->IsCreature() && SoloPull::Allowed(ai))
     {
         const std::list<Creature*> around = PullRisk::Around(bot, bot->GetDistance(target) + 45.0f);

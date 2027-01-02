@@ -12,6 +12,8 @@ using namespace ai;
 
 static const float HELP_RANGE = 40.0f;      // about as far as one sees that somebody is in trouble, and gets there in time
 static const uint32 HELP_MAX_HELPERS = 2;   // on one creature
+static const time_t HELP_AGAIN_AFTER = 5 * MINUTE; // the same one, unless it is losing: two that hunt side by side would share every kill
+static const float HELP_WORTH_IT = 30.0f;   // health of the creature in percent. Below that it is dead before the helper is there
 static const uint32 HELP_MAX_ATTACKERS = 3; // more than that would only cost the helper's life too
 
 ObjectGuid HelpTargetValue::Calculate()
@@ -28,6 +30,7 @@ ObjectGuid HelpTargetValue::Calculate()
 
     Unit* best = nullptr;
     float bestHealth = 101.0f;
+    bool bestLosing = false;
 
     for (ObjectGuid const& guid : AI_VALUE(std::list<ObjectGuid>, "nearest friendly players"))
     {
@@ -49,12 +52,19 @@ ObjectGuid HelpTargetValue::Calculate()
             attackers.push_back(creature);
         }
 
-        if (attackers.empty() || hopeless || attackers.size() > HELP_MAX_ATTACKERS || !IsLosing(neighbour, attackers))
+        if (attackers.empty() || hopeless || attackers.size() > HELP_MAX_ATTACKERS)
+            continue;
+
+        const bool losing = IsLosing(neighbour, attackers);
+        if (bestLosing && !losing)
             continue;
 
         for (Creature* creature : attackers)
         {
-            if (creature->GetHealthPercent() >= bestHealth || HelpersOn(creature, neighbour) >= HELP_MAX_HELPERS)
+            if ((creature->GetHealthPercent() >= bestHealth && losing == bestLosing) || HelpersOn(creature, neighbour) >= (losing ? HELP_MAX_HELPERS : 1))
+                continue;
+
+            if (!losing && ((creature->GetHealthPercent() < HELP_WORTH_IT && bot->GetVictim() != creature) || HelpedLately(neighbour, creature)))
                 continue;
 
             // Who is losing has hit it, so it was always somebody else's: three in four bots walked past (2027-01-02).
@@ -72,11 +82,34 @@ ObjectGuid HelpTargetValue::Calculate()
 
             best = creature;
             bestHealth = creature->GetHealthPercent();
+            bestLosing = losing;
         }
     }
 
     helpingAgainst = best ? best->GetObjectGuid() : bot->IsInCombat() ? before : ObjectGuid();
     return best ? best->GetObjectGuid() : ObjectGuid();
+}
+
+void HelpTargetValue::Began(Player* bot, Unit* target)
+{
+    auto* value = dynamic_cast<HelpTargetValue*>(bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<ObjectGuid>("help target"));
+    Unit* neighbour = target ? target->GetVictim() : nullptr;
+    if (!value || !neighbour || neighbour == bot || !neighbour->IsPlayer())
+        return;
+
+    const time_t now = time(nullptr);
+    for (auto it = value->helped.begin(); it != value->helped.end();)
+        it = now - it->second.when > HELP_AGAIN_AFTER ? value->helped.erase(it) : std::next(it);
+
+    Help& help = value->helped[neighbour->GetObjectGuid()];
+    if (help.creature != target->GetObjectGuid())
+        help = { target->GetObjectGuid(), now };
+}
+
+bool HelpTargetValue::HelpedLately(Player* neighbour, Creature* creature) const
+{
+    auto const it = helped.find(neighbour->GetObjectGuid());
+    return it != helped.end() && it->second.creature != creature->GetObjectGuid() && time(nullptr) - it->second.when < HELP_AGAIN_AFTER;
 }
 
 bool HelpTargetValue::IsHelpingAgainst(Player* bot, Unit* target)
@@ -117,7 +150,7 @@ uint32 HelpTargetValue::HelpersOn(Unit* target, Player* neighbour)
 {
     uint32 count = 0;
     for (Unit* attacker : target->getAttackers())
-        if (attacker != neighbour && attacker->IsPlayer())
+        if (attacker != neighbour && attacker != bot && attacker->IsPlayer())
             ++count;
     return count;
 }

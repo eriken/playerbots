@@ -205,6 +205,10 @@ void FightWatch::Update(PlayerbotAI* ai)
         for (Unit* attacker : pet->getAttackers())
             seen.insert(attacker->GetObjectGuid());
 
+    // The creature mostly stays on the one that is helped, and the helper never was its victim: such a fight was not counted.
+    if (pull == "help" && bot->GetVictim() && bot->GetVictim()->GetObjectGuid() == target && bot->IsInCombat())
+        seen.insert(target);
+
     const time_t lasted = time(nullptr) - start;
     const bool died = !bot->IsAlive();
     if (!died && lasted < 180 && (bot->IsInCombat() || lasted < (seen.empty() ? 30 : 3)))

@@ -1057,7 +1057,7 @@ void TestRegistry::RegisterMoveTests()
         "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,-attack tagged",
         "teleport 1;172;-4700;19;0",
         "wait 3",
-        "spawn level=18 class=warrior race=orc login=1",
+        "spawn level=18 class=warrior race=orc login=1 group=",
         "wait 5",
         "spawn mob 3099 dist=12 level=19 xp still",
         "neighbour in trouble 3099 dist=30 level=20 wound=45",
@@ -1080,18 +1080,39 @@ void TestRegistry::RegisterMoveTests()
             "observe"
         });
 
-    RegisterTest("fight_leaves_winning_neighbour_alone", {
+    // Also one that does well, in passing. The second time within a few minutes it is left to itself.
+    RegisterTest("fight_helps_neighbour_in_passing", {
         needAlive,
-        "monitor wants to help => fail \"It would meddle in a fight that goes well\"",
-        "monitor mob 3099 is dead => pass \"The neighbour won by itself after <time elapsed>\"",
-        "monitor time > 120 => fail \"The neighbour did not win\"",
+        "monitor attacks focus => pass \"It helps its neighbour after <time elapsed>\"",
+        "monitor time > 120 => fail \"It passed by, and is at <current position>\"",
         "require bot is level=20 class=warrior race=orc",
-        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-attack tagged",
+        "unlearn professions",
+        "money 0",
         "teleport 1;-600;-2550;92;0",
         "wait 3",
-        "spawn level=20 class=warrior race=orc login=1",
+        "spawn level=20 class=warrior race=orc login=1 group=",
         "wait 5",
-        "neighbour in trouble 3099 dist=30 level=12",
+        "neighbour in trouble 3099 dist=30 level=20",
+        "nc +travel",
+        "set destination crossroads",
+        "observe"
+    });
+
+    RegisterTest("fight_helps_neighbour_once", {
+        needAlive,
+        "monitor attacks focus => fail \"It helps the same one all the time\"",
+        "monitor time > 110 => pass \"It left the second boar to its neighbour\"",
+        "require bot is level=20 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,-attack tagged",
+        "teleport 1;-600;-2550;92;0",
+        "wait 3",
+        "spawn level=20 class=warrior race=orc login=1 group=",
+        "wait 5",
+        "neighbour in trouble 3099 dist=30 level=18 helped",
+        "wait 45",
+        "neighbour in trouble 3099 dist=30 level=18",
+        "nc +grind",
         "observe"
     });
 

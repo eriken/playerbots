@@ -2,6 +2,7 @@
 #include "CommandSetup.h"
 #include "playerbot/TradeWork.h"
 #include "playerbot/strategy/generic/PullStrategy.h"
+#include "playerbot/strategy/values/HelpTargetValue.h"
 #include "playerbot/strategy/values/ItemUsageValue.h"
 #include "playerbot/AiFactory.h"
 #include "playerbot/WorldPosition.h"
@@ -1450,13 +1451,16 @@ TestResult CommandNeighbourInTrouble::Execute(const std::string& params, Player*
         return TestResult::IMPOSSIBLE;
     }
 
-    ctx.focusMobEntry = attacker->GetEntry();
+    // Not its entry: that makes it the boss of the test, which the bot is ordered to attack. Until 2027-01-02 the tests of helping
+    // passed for no other reason.
     ctx.focusMobGuid = attacker->GetObjectGuid();
     ctx.spawnedMobs.push_back(attacker->GetObjectGuid());
     attacker->SetNoXP(false);
     neighbour->SetHealth(std::max<uint32>(1, neighbour->GetMaxHealth() * number("wound=", 100.0f) / 100));
     attacker->AI()->AttackStart(neighbour);
     attacker->SetLootRecipient(neighbour); // As in every fight that has gone on for a moment
+    if (params.find("helped") != std::string::npos) // The bot does nothing of its own before it is observed
+        HelpTargetValue::Began(bot, attacker);
     return TestResult::PASS;
 }
 
