@@ -297,6 +297,14 @@ namespace ai
         virtual bool IsActive() override;
     };
 
+    // The barrel for Bitter Rivals is guarded, or free for a moment.
+    class GuardedBarrelTrigger : public Trigger
+    {
+    public:
+        GuardedBarrelTrigger(PlayerbotAI* ai) : Trigger(ai, "guarded barrel", 1) {}
+        virtual bool IsActive() override;
+    };
+
     // This wounded guard is waiting for the priest's Lesser Heal and Power Word: Fortitude, for a Garments quest.
     class RpgGarmentsQuestTrigger : public RpgTrigger
     {

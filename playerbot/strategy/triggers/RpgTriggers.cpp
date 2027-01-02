@@ -990,6 +990,11 @@ bool RpgGossipQuestEventTrigger::IsActive()
     return creature && (creature->isGossip() || NeedQuestObjectiveValue::EmoteToEvent(questId, guidP.GetEntry()));
 }
 
+bool GuardedBarrelTrigger::IsActive()
+{
+    return bot->IsAlive() && !bot->IsInCombat() && !bot->GetGroup() && NeedQuestObjectiveValue::IsAtGuardedBarrel(bot);
+}
+
 bool SummonedGossipCreatureTrigger::IsActive()
 {
     Creature* creature = NeedQuestObjectiveValue::SummonedGossipCreature(ai);

@@ -335,6 +335,10 @@ namespace ai
         static bool TakerComesWhenCalled(uint32 questId);
         // The mages' Investigate the Blue Recluse and its Undercity twin: invisible creatures, seen after the cantation, beaten until
         // they are stunned, and caught in a coffer. No mage had done either (2027-01-01).
+        // Bitter Rivals is handed in at a barrel that only stands there for a minute, after its guard got a Thunder Ale for another quest
+        // that can be done again and again. Mastal waited there from level 12 to 21 (2027-01-02).
+        static constexpr uint32 BITTER_RIVALS = 310, DISTRACTING_JARVEN = 308, JARVEN = 1373, FREE_BARREL = 270, THUNDER_ALE = 2686, ALE_SELLER = 1247;
+        static bool IsAtGuardedBarrel(Player* bot); // In Kharanos with the quest done
         // The rogues' Plundering the Plunderers: the box brings out Polly (50), whom a cracker from Wrenix's machine in Ratchet turns into
         // one of level 18. Without it she killed the ten rogues of the Horde 390 times in a week (2027-01-02).
         static constexpr uint32 PLUNDERING = 2381, POLLY = 7167, SMALL_POLLY = 7168, POLLY_BOX = 123462, CRACKER = 7970, CRACKER_MACHINE = 7166;

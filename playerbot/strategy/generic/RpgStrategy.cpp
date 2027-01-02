@@ -50,6 +50,10 @@ void RpgStrategy::InitNonCombatTriggers(std::list<TriggerNode*> &triggers)
         "no rpg target",
         NextAction::array(0, new NextAction("choose rpg target", 5.0f), NULL)));
 
+    triggers.push_back(new TriggerNode(
+        "guarded barrel",
+        NextAction::array(0, new NextAction("distract barrel guard", 6.995f), NULL)));
+
     // Right before the choice of a trip.
     triggers.push_back(new TriggerNode(
         "summoned gossip creature",

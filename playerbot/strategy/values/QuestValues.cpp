@@ -341,6 +341,12 @@ Creature* NeedQuestObjectiveValue::SummonedFoe(Player* bot)
 	return nullptr;
 }
 
+bool NeedQuestObjectiveValue::IsAtGuardedBarrel(Player* bot)
+{
+	return bot->GetMapId() == 0 && bot->GetQuestStatus(BITTER_RIVALS) == QUEST_STATUS_COMPLETE && !bot->GetQuestRewardStatus(BITTER_RIVALS) &&
+		bot->GetDistance2d(-5607.2f, -547.9f) < 150.0f;
+}
+
 bool NeedQuestObjectiveValue::IsAtCalledObject(uint32 questId)
 {
 	static const std::set<uint32> quests = []()

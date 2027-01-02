@@ -2661,6 +2661,19 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // The barrel stands free for a minute once its guard has had an ale.
+    RegisterTest("quest_bitter_rivals_barrel", {
+        needAlive,
+        "monitor quest rewarded 310 => pass \"Handed in at the barrel after <time elapsed>\"",
+        "monitor time > 400 => fail \"The quest is still there, the bot is at <current position>\"",
+        "require bot is level=21 class=paladin race=dwarf",
+        "nc -bg",
+        "money 10000",
+        "accept quest 310",
+        "teleport 0;-5588;-440;398;0",
+        "observe"
+    });
+
     // Who comes out of the box is level 50, until she gets her cracker. First with it in the bags, then from the machine in Ratchet on.
     for (auto const& [name, item, place] : std::vector<std::array<std::string, 3>>{
         { "feeds_polly", "give 7970", "1;-1400;-3900;5;0" }, { "fetches_cracker", "wait 1", "1;-860;-3740;20;0" } })

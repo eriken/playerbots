@@ -15,6 +15,10 @@
 #include "playerbot/strategy/values/PositionValue.h"
 #include "playerbot/strategy/values/TravelValues.h"
 #include "playerbot/strategy/values/FreeMoveValues.h"
+#include "Grids/GridNotifiers.h"
+#include "Grids/GridNotifiersImpl.h"
+#include "Grids/CellImpl.h"
+#include "AI/ScriptDevAI/include/sc_grid_searchers.h"
 #include <iomanip>
 
 using namespace ai;
@@ -603,6 +607,89 @@ bool GoToSummonedGossipCreatureAction::Execute(Event& event)
 
     SET_AI_VALUE(std::string, "next rpg action", "");
     SET_AI_VALUE(GuidPosition, "rpg target", GuidPosition(creature));
+    return true;
+}
+
+bool DistractBarrelGuardAction::isUseful()
+{
+    return time(nullptr) >= restUntil && AI_VALUE(bool, "can move around") && bot->GetMoney() >= 50;
+}
+
+bool DistractBarrelGuardAction::Execute(Event& event)
+{
+    using Need = NeedQuestObjectiveValue;
+
+    // Something is wrong if it takes that long: other work first.
+    const time_t now = time(nullptr);
+    if (now - since > 15 * MINUTE)
+        since = now;
+    if (now - since > 10 * MINUTE)
+    {
+        restUntil = now + 30 * MINUTE;
+        return false;
+    }
+
+    if (bot->IsMounted() && bot->GetDistance2d(-5607.2f, -547.9f) < 30.0f)
+        ai->Unmount();
+
+    std::list<GameObject*> barrels;
+    MaNGOS::GameObjectEntryInPosRangeCheck check(*bot, Need::FREE_BARREL, bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(), 60.0f);
+    MaNGOS::GameObjectListSearcher<MaNGOS::GameObjectEntryInPosRangeCheck> searcher(barrels, check);
+    Cell::VisitGridObjects(bot, searcher, 60.0f);
+    for (GameObject* barrel : barrels)
+    {
+        if (!barrel->IsSpawned())
+            continue;
+
+        if (!bot->GetGameObjectIfCanInteractWith(barrel->GetObjectGuid(), MAX_GAMEOBJECT_TYPE))
+            return MoveTo(barrel->GetMapId(), barrel->GetPositionX(), barrel->GetPositionY(), barrel->GetPositionZ());
+
+        ai->StopMoving();
+        WorldPacket reward(CMSG_QUESTGIVER_CHOOSE_REWARD);
+        reward << barrel->GetObjectGuid() << uint32(Need::BITTER_RIVALS) << uint32(0);
+        bot->GetSession()->HandleQuestgiverChooseRewardOpcode(reward);
+        since = 0;
+        sLog.outString("[Barrel] %s (%u) hands in Bitter Rivals: %s", bot->GetName(), bot->GetLevel(), bot->GetQuestRewardStatus(Need::BITTER_RIVALS) ? "done" : "refused");
+        return true;
+    }
+
+    const bool hasAle = bot->HasItemCount(Need::THUNDER_ALE, 1);
+    Creature* goal = GetClosestCreatureWithEntry(bot, hasAle ? Need::JARVEN : Need::ALE_SELLER, 150.0f);
+    if (!goal)
+        return false;
+
+    // Guarding, he takes the ale. On his round he takes nothing, and the barrel is about to be free.
+    const bool away = hasAle && !goal->HasFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
+    if (!bot->GetNPCIfCanInteractWith(goal->GetObjectGuid(), UNIT_NPC_FLAG_NONE) && !away)
+        return MoveTo(goal->GetMapId(), goal->GetPositionX(), goal->GetPositionY(), goal->GetPositionZ());
+
+    if (away)
+    {
+        SetDuration(1000);
+        return true;
+    }
+
+    ai->StopMoving();
+    sServerFacade.SetFacingTo(bot, goal);
+    if (!hasAle)
+    {
+        // What it returns only says whether the vendor has a limited number of them.
+        bot->BuyItemFromVendor(goal->GetObjectGuid(), Need::THUNDER_ALE, 1, NULL_BAG, NULL_SLOT);
+        return bot->HasItemCount(Need::THUNDER_ALE, 1);
+    }
+
+    if (bot->GetQuestStatus(Need::DISTRACTING_JARVEN) != QUEST_STATUS_COMPLETE)
+    {
+        WorldPacket accept(CMSG_QUESTGIVER_ACCEPT_QUEST);
+        accept << goal->GetObjectGuid() << uint32(Need::DISTRACTING_JARVEN) << uint32(0);
+        bot->GetSession()->HandleQuestgiverAcceptQuestOpcode(accept);
+    }
+
+    WorldPacket reward(CMSG_QUESTGIVER_CHOOSE_REWARD);
+    reward << goal->GetObjectGuid() << uint32(Need::DISTRACTING_JARVEN) << uint32(0);
+    bot->GetSession()->HandleQuestgiverChooseRewardOpcode(reward);
+    sLog.outString("[Barrel] %s (%u) gives Jarven an ale: %s", bot->GetName(), bot->GetLevel(), bot->HasItemCount(Need::THUNDER_ALE, 1) ? "refused" : "done");
+    SetDuration(2000);
     return true;
 }
 

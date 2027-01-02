@@ -32,6 +32,17 @@ namespace ai
         virtual bool Execute(Event& event) override;
     };
 
+    // Buys an ale for the guard of the barrel in Kharanos, and hands in Bitter Rivals while he is away.
+    class DistractBarrelGuardAction : public MovementAction {
+    public:
+        DistractBarrelGuardAction(PlayerbotAI* ai) : MovementAction(ai, "distract barrel guard") {}
+
+        virtual bool Execute(Event& event) override;
+        virtual bool isUseful() override;
+    private:
+        time_t since = 0, restUntil = 0;
+    };
+
     class ClearRpgTargetAction : public ChooseRpgTargetAction {
     public:
         ClearRpgTargetAction(PlayerbotAI* ai) : ChooseRpgTargetAction(ai, "clear rpg target") {}
