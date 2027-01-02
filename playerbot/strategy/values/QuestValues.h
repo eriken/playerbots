@@ -335,6 +335,9 @@ namespace ai
         static bool TakerComesWhenCalled(uint32 questId);
         // The mages' Investigate the Blue Recluse and its Undercity twin: invisible creatures, seen after the cantation, beaten until
         // they are stunned, and caught in a coffer. No mage had done either (2027-01-01).
+        // The rogues' Plundering the Plunderers: the box brings out Polly (50), whom a cracker from Wrenix's machine in Ratchet turns into
+        // one of level 18. Without it she killed the ten rogues of the Horde 390 times in a week (2027-01-02).
+        static constexpr uint32 PLUNDERING = 2381, POLLY = 7167, SMALL_POLLY = 7168, POLLY_BOX = 123462, CRACKER = 7970, CRACKER_MACHINE = 7166;
         static constexpr uint32 RIFT_SPAWN = 6492, MANA_RIFT = 103708, COFFERS = 7247, CANTATION = 7308, EMPTY_COFFER = 122088, FILLED_COFFER = 103574;
         static bool IsUsedUp(uint32 questId, uint32 itemId);
         static constexpr uint32 BENDING_SHINBONE = 8856;

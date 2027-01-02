@@ -97,6 +97,10 @@ bool GossipHelloAction::Execute(Event& event)
                     break;
 
                 ProcessGossip(nullptr, guid, option, true);
+
+                // What it gives comes a moment later.
+                if (questId == NeedQuestObjectiveValue::PLUNDERING)
+                    break;
             }
         }
         else

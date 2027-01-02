@@ -2661,6 +2661,26 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // Who comes out of the box is level 50, until she gets her cracker. First with it in the bags, then from the machine in Ratchet on.
+    for (auto const& [name, item, place] : std::vector<std::array<std::string, 3>>{
+        { "feeds_polly", "give 7970", "1;-1400;-3900;5;0" }, { "fetches_cracker", "wait 1", "1;-860;-3740;20;0" } })
+        RegisterTest("quest_rogue_" + name, {
+            needAlive,
+            "monitor quest complete 2381 => pass \"The treasure is taken after <time elapsed>\"",
+            "monitor time > 900 => fail \"It has no treasure, the rogue is at <current position>\"",
+            "require bot is level=24 class=rogue race=orc",
+            "nc -bg",
+            "take ranged",
+            "unlearn professions",
+            "money 0",
+            "learn 1804",
+            "set skill 633 120",
+            "accept quest 2381",
+            item,
+            "teleport " + place,
+            "observe"
+        });
+
     // A rogue whose quest wants an elite calls a tank and a healer. They meet, set out, kill it, and part.
     RegisterTest("help_party_gallywix_2478", {
         "monitor help party done 2478 => pass \"The quest is done and the party has parted after <time elapsed>\"",

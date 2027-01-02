@@ -282,6 +282,10 @@ bool LootObject::IsLootPossible(Player* bot)
                     {
                         return false;
                     }
+
+                    // Not before it has the cracker for who comes out.
+                    if (guid.GetEntry() == NeedQuestObjectiveValue::POLLY_BOX && !bot->HasItemCount(NeedQuestObjectiveValue::CRACKER, 1))
+                        return false;
                 }
             }
             

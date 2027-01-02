@@ -38,6 +38,26 @@ namespace
 		return scripts;
 	}
 
+	// Whether this option of a conversation puts the item in the bags
+	bool GossipScriptGives(uint32 scriptId, uint32 itemId)
+	{
+		std::shared_ptr<ScriptMapMapName> scriptMaps = scriptId ? sScriptMgr.GetScriptMap(SCRIPT_TYPE_GOSSIP) : nullptr;
+		if (!scriptMaps)
+			return false;
+
+		auto steps = scriptMaps->second.find(scriptId);
+		if (steps == scriptMaps->second.end())
+			return false;
+
+		for (auto& [delay, step] : steps->second)
+			if (step && step->command == SCRIPT_COMMAND_CAST_SPELL)
+				if (SpellEntry const* spell = sServerFacade.LookupSpellInfo(step->castSpell.spellId))
+					for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+						if (spell->Effect[i] == SPELL_EFFECT_CREATE_ITEM && spell->EffectItemType[i] == itemId)
+							return true;
+		return false;
+	}
+
 	// item -> the vendors who only have a few of it at a time
 	std::multimap<uint32, uint32> ScarceGoods()
 	{
@@ -259,18 +279,25 @@ bool NeedQuestObjectiveValue::CatchesRiftSpawn(Player* bot)
 	return false;
 }
 
-static std::list<Unit*> RiftSpawnsNear(Player* bot, float range)
+static std::list<Unit*> LivingNear(Player* bot, uint32 entry, float range)
 {
 	std::list<Unit*> creatures;
-	MaNGOS::AllCreaturesOfEntryInRangeCheck check(bot, NeedQuestObjectiveValue::RIFT_SPAWN, range);
+	MaNGOS::AllCreaturesOfEntryInRangeCheck check(bot, entry, range);
 	MaNGOS::UnitListSearcher<MaNGOS::AllCreaturesOfEntryInRangeCheck> searcher(creatures, check);
 	Cell::VisitAllObjects(bot, searcher, range);
 	creatures.remove_if([](Unit* creature) { return !creature->IsAlive(); });
 	return creatures;
 }
 
+static std::list<Unit*> RiftSpawnsNear(Player* bot, float range) { return LivingNear(bot, NeedQuestObjectiveValue::RIFT_SPAWN, range); }
+
 Creature* NeedQuestObjectiveValue::SummonedFoe(Player* bot)
 {
+	if (bot->getClass() == CLASS_ROGUE && bot->GetQuestStatus(PLUNDERING) == QUEST_STATUS_INCOMPLETE)
+		for (Unit* polly : LivingNear(bot, SMALL_POLLY, 30.0f))
+			if ((!polly->GetVictim() || polly->GetVictim() == bot) && bot->IsWithinLOSInMap(polly))
+				return static_cast<Creature*>(polly);
+
 	// One made visible by the cantation. It is far below most of the mages and doesn't always attack by itself.
 	if (CatchesRiftSpawn(bot))
 		for (Unit* spawn : RiftSpawnsNear(bot, 30.0f))
@@ -688,6 +715,12 @@ const std::map<uint32, std::map<uint32, std::vector<NeedQuestObjectiveValue::Fet
 			if (quest->ReqCreatureOrGOId[3] || quest->ReqItemId[3])
 				continue;
 
+			if (questId == PLUNDERING)
+			{
+				found[questId][0].push_back({ CRACKER, { int32(CRACKER_MACHINE) }, true });
+				continue;
+			}
+
 			// The druids' Trial of the Lake: find a bauble in the lake, then use it at the shrine. None of 21 had got through it, and
 			// some had let its half hour run out sixty times (2026-12-29). The place of use is the third objective.
 			if (const uint32 itemId = quest->GetSrcItemId() ? 0 : EventItem(quest))
@@ -859,6 +892,9 @@ int32 NeedQuestObjectiveValue::GossipOptionToEvent(Player* bot, uint32 questId)
 		if (!data)
 			continue;
 
+		if (questId == PLUNDERING && GossipScriptGives(data->m_gAction_script, CRACKER))
+			return i;
+
 		auto script = scripts.find(data->m_gAction_script);
 		if (script != scripts.end() && script->second == questId)
 			return i;
@@ -904,7 +940,7 @@ uint32 NeedQuestObjectiveValue::NeededGossipEventQuest(Player* bot, uint32 creat
 			return questId;
 	}
 
-	return 0;
+	return creatureEntry == CRACKER_MACHINE && IsSourceToFetch(bot, PLUNDERING, creatureEntry) ? PLUNDERING : 0;
 }
 
 uint32 NeedQuestObjectiveValue::NeededGarmentsQuest(Player* bot, uint32 creatureEntry)
@@ -1047,7 +1083,7 @@ EntryQuestRelationMap EntryQuestRelationMapValue::Calculate()
 				rMap[-(int32)entry][questId] |= (uint8)(1 << (objective + 1));
 
 	//The box that brings out Polly, who has what Plundering the Plunderers wants (2381). All nine rogues of the Horde were stuck there.
-	rMap[-123462][2381] |= (uint8)TravelDestinationPurpose::QuestObjective1;
+	rMap[-(int32)NeedQuestObjectiveValue::POLLY_BOX][NeedQuestObjectiveValue::PLUNDERING] |= (uint8)TravelDestinationPurpose::QuestObjective1;
 
 	//Hard coded:
 #ifdef MANGOSBOT_TWO
@@ -1856,6 +1892,24 @@ namespace
 
 bool IsTargetValidForItemUse(uint32 itemID, Unit* target);
 
+// For Polly, as soon as she is out of her box.
+static CanUseItemOn::ItemUse CrackerUse(Player* bot)
+{
+	using Need = NeedQuestObjectiveValue;
+	CanUseItemOn::ItemUse result;
+	if (bot->getClass() != CLASS_ROGUE || bot->GetQuestStatus(Need::PLUNDERING) != QUEST_STATUS_INCOMPLETE || !bot->HasItemCount(Need::CRACKER, 1))
+		return result;
+
+	for (Unit* polly : LivingNear(bot, Need::POLLY, 20.0f))
+		if (bot->IsWithinLOSInMap(polly))
+		{
+			result.item = bot->GetItemByEntry(Need::CRACKER);
+			result.unit = polly;
+			break;
+		}
+	return result;
+}
+
 // At a mana rift: a coffer for one that lies stunned, else the cantation close to one that nobody sees yet.
 static CanUseItemOn::ItemUse RiftItemUse(PlayerbotAI* ai)
 {
@@ -2008,6 +2062,10 @@ CanUseItemOn::ItemUse CanUseItemOn::GetQuestItemUse(PlayerbotAI* ai)
 	// In combat only a Taming Rod (an item made for one kind of creature) on its own beast while that beast fights the bot:
 	// an Armored Scorpid attacks first, and Ohjosh then killed every one of them instead of taming it (2026-12-21).
 	const bool inCombat = bot->IsInCombat();
+
+	result = CrackerUse(bot);
+	if (result.item)
+		return result;
 
 	result = RiftItemUse(ai);
 	if (result.item)
