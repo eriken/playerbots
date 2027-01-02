@@ -435,6 +435,20 @@ TestResult RequireGoalPutOff::Execute(const std::string& params, Player* bot,
     if (ai->deadlyGoals.AvoidsPlace(goal, WorldPosition(bot), level + 5) || !ai->deadlyGoals.AvoidsPlace(goal, WorldPosition(bot), level + 4))
         return fail("The place is not left alone until the bot's level is right for it");
 
+    // A trip to a vein or herb: not there for two hours, nor past where it died, but to others of the kind
+    GatherTravelDestination herbs(TravelDestinationPurpose::GatherHerbalism, 0, 1617);
+    const WorldPosition spot(here.getMapId(), here.getX() + 2000.0f, here.getY(), here.getZ());
+    const WorldPosition halfway(here.getMapId(), here.getX() + 1000.0f, here.getY() + 50.0f, here.getZ());
+    const WorldPosition otherWay(here.getMapId(), here.getX() - 2000.0f, here.getY(), here.getZ());
+    DeadlyGoals gatherer;
+    gatherer.DiedOnWayToGather(&herbs, spot, now);
+    if (!gatherer.AvoidsPlace(&herbs, spot, level, now + 2 * HOUR - MINUTE) || gatherer.AvoidsPlace(&herbs, spot, level, now + 2 * HOUR + MINUTE) || gatherer.AvoidsPlace(&herbs, otherWay, level, now))
+        return fail("A death on the way to a herb does not put that spot, and only that, off for two hours");
+    DeadlyGoals passer;
+    passer.PutOffPlace(halfway, now);
+    if (!passer.AvoidsWay(&herbs, here, spot, level, now) || passer.AvoidsWay(&herbs, here, otherWay, level, now) || passer.AvoidsWay(&herbs, here, spot, level, now + 2 * HOUR + MINUTE) || passer.AvoidsWay(&herbs, halfway, spot, level, now))
+        return fail("The way to a herb past the place of a death is not avoided for two hours");
+
     ai->deadlyGoals.Died(goal, level, now);
     if (pick())
         return fail("The bot would go again after two deaths");

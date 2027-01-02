@@ -38,6 +38,11 @@ namespace ai
         void NoWay(TravelDestination* destination, uint32 level, time_t now = time(nullptr));
         bool Avoids(TravelDestination* destination, uint32 level, time_t now = time(nullptr)) const;
         bool AvoidsPlace(TravelDestination* destination, const WorldPosition& place, uint32 level, time_t now = time(nullptr)) const;
+        // For trips to a vein or herb, which are no goals of their own: whether a place it stays away from lies on the straight way there.
+        // Trade errands led bots past the guards of Southshore again and again, 76 deaths in the first night (2027-01-02).
+        bool AvoidsWay(TravelDestination* destination, const WorldPosition& from, const WorldPosition& to, uint32 level, time_t now = time(nullptr)) const;
+        // It died on a trip to gather something there: two hours without that spot. The kind grows elsewhere too.
+        void DiedOnWayToGather(TravelDestination* destination, const WorldPosition& spot, time_t now = time(nullptr));
         bool AvoidsObjectives(uint32 questId, uint32 level, time_t now = time(nullptr)) const;
     private:
         struct Goal

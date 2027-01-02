@@ -2,6 +2,7 @@
 #include "playerbot/DeadlyGoals.h"
 #include "playerbot/TravelMgr.h"
 #include "playerbot/TripDanger.h"
+#include <algorithm>
 #include <sstream>
 
 using namespace ai;
@@ -13,6 +14,7 @@ namespace
     constexpr time_t LEAVE_FOR = 6 * HOUR;
     constexpr time_t LEAVE_FIRST_FOR = 2 * HOUR;
     constexpr float PLACE = 300.0f;
+    constexpr float ON_THE_WAY = 150.0f;
     constexpr time_t AGAIN_WITHIN = 30 * MINUTE;
     constexpr time_t LEAVE_PLACE_FOR = 2 * HOUR;
 
@@ -228,9 +230,41 @@ void DeadlyGoals::PutOffPlace(const WorldPosition& place, time_t now)
     SaveUntil("place later", saved.str());
 }
 
+void DeadlyGoals::DiedOnWayToGather(TravelDestination* destination, const WorldPosition& spot, time_t now)
+{
+    if (dynamic_cast<GatherTravelDestination*>(destination))
+        PutOffPlace(spot, now);
+}
+
+bool DeadlyGoals::AvoidsWay(TravelDestination* destination, const WorldPosition& from, const WorldPosition& to, uint32 level, time_t now) const
+{
+    if (!dynamic_cast<GatherTravelDestination*>(destination) || from.getMapId() != to.getMapId())
+        return false;
+
+    const float dx = to.getX() - from.getX(), dy = to.getY() - from.getY();
+    const float length = dx * dx + dy * dy;
+    auto const passes = [&](const WorldPosition& place)
+    {
+        if (place.getMapId() != from.getMapId() || length <= 0.0f)
+            return false;
+
+        // Not one it is in now: it has to leave there anyway.
+        const float fx = place.getX() - from.getX(), fy = place.getY() - from.getY();
+        if (fx * fx + fy * fy < ON_THE_WAY * ON_THE_WAY)
+            return false;
+
+        const float part = std::clamp((fx * dx + fy * dy) / length, 0.0f, 1.0f);
+        const float ox = fx - part * dx, oy = fy - part * dy;
+        return ox * ox + oy * oy < ON_THE_WAY * ON_THE_WAY;
+    };
+
+    return std::any_of(putOffPlaces.begin(), putOffPlaces.end(), [&](auto const& known) { return now < known.second && passes(known.first); }) ||
+        std::any_of(places.begin(), places.end(), [&](auto const& known) { return level < known.second && passes(known.first); });
+}
+
 bool DeadlyGoals::AvoidsPlace(TravelDestination* destination, const WorldPosition& place, uint32 level, time_t now) const
 {
-    if ((places.empty() && putOffPlaces.empty()) || !destination || !KeyOf(destination))
+    if ((places.empty() && putOffPlaces.empty()) || !destination || (!KeyOf(destination) && !dynamic_cast<GatherTravelDestination*>(destination)))
         return false;
 
     if (std::any_of(putOffPlaces.begin(), putOffPlaces.end(), [&](auto const& known) { return now < known.second && known.first.distance(place) < PLACE; }))

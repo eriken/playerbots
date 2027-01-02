@@ -1353,6 +1353,9 @@ void PlayerbotAI::OnDeath()
                 else if (bot->GetLastDeath().recorded) // Not a bot that was dead when it logged in
                     deadlyGoals.Died(goal, bot->GetLevel());
 
+                if (goal && bot->GetLastDeath().recorded && !bot->GetGroup() && travelTarget->GetPosition())
+                    deadlyGoals.DiedOnWayToGather(goal, *travelTarget->GetPosition());
+
                 // Getting up by the body a second time leads to a third death: Aldiir died ten times in an hour among the same
                 // murlocs, with half its health each time (2026-12-24).
                 diedAgain = !bot->GetGroup() && place.isOverworld() && deadlyGoals.DiedAgain(place);

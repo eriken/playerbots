@@ -455,7 +455,7 @@ TravelPoint ChooseTravelTargetAction::PickBestTarget(Player* bot, Player* reques
 
             if (forced || (isActive[destination] = !botAi->deadlyGoals.Avoids(destination, bot->GetLevel()) && destination->IsActive(bot, info)))
             {
-                if (!forced && botAi->deadlyGoals.AvoidsPlace(destination, *position, bot->GetLevel()))
+                if (!forced && (botAi->deadlyGoals.AvoidsPlace(destination, *position, bot->GetLevel()) || botAi->deadlyGoals.AvoidsWay(destination, here, *position, bot->GetLevel())))
                     continue;
 
                 if (!forced && IsAreaTooHigh(bot, destination, *position))
