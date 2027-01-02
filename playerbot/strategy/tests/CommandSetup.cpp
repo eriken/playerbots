@@ -1456,6 +1456,7 @@ TestResult CommandNeighbourInTrouble::Execute(const std::string& params, Player*
     attacker->SetNoXP(false);
     neighbour->SetHealth(std::max<uint32>(1, neighbour->GetMaxHealth() * number("wound=", 100.0f) / 100));
     attacker->AI()->AttackStart(neighbour);
+    attacker->SetLootRecipient(neighbour); // As in every fight that has gone on for a moment
     return TestResult::PASS;
 }
 

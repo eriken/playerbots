@@ -1054,7 +1054,7 @@ void TestRegistry::RegisterMoveTests()
         "monitor attacks other => fail \"It fights a boar of its own\"",
         "monitor time > 120 => fail \"It fights nothing\"",
         "require bot is level=20 class=warrior race=orc",
-        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,-attack tagged",
         "teleport 1;172;-4700;19;0",
         "wait 3",
         "spawn level=18 class=warrior race=orc login=1",

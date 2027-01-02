@@ -16,8 +16,15 @@ static const uint32 HELP_MAX_ATTACKERS = 3; // more than that would only cost th
 
 ObjectGuid HelpTargetValue::Calculate()
 {
+    const ObjectGuid before = helpingAgainst;
+    helpingAgainst.Clear();
+
     if (!CanSpareTheTime())
+    {
+        if (bot->IsInCombat())
+            helpingAgainst = before;
         return ObjectGuid();
+    }
 
     Unit* best = nullptr;
     float bestHealth = 101.0f;
@@ -50,6 +57,9 @@ ObjectGuid HelpTargetValue::Calculate()
             if (creature->GetHealthPercent() >= bestHealth || HelpersOn(creature, neighbour) >= HELP_MAX_HELPERS)
                 continue;
 
+            // Who is losing has hit it, so it was always somebody else's: three in four bots walked past (2027-01-02).
+            helpingAgainst = creature->GetObjectGuid();
+
             if (ai->IsAvoidedDroppedTarget(creature) || !CanFreeMoveValue::CanFreeTarget(ai, GuidPosition(creature)) ||
                 !AttackersValue::IsValid(creature, bot, nullptr, false, false) ||
                 !PossibleAttackTargetsValue::IsPossibleTarget(creature, bot, HELP_RANGE + 10.0f, false))
@@ -65,7 +75,18 @@ ObjectGuid HelpTargetValue::Calculate()
         }
     }
 
+    helpingAgainst = best ? best->GetObjectGuid() : bot->IsInCombat() ? before : ObjectGuid();
     return best ? best->GetObjectGuid() : ObjectGuid();
+}
+
+bool HelpTargetValue::IsHelpingAgainst(Player* bot, Unit* target)
+{
+    PlayerbotAI* ai = bot->GetPlayerbotAI();
+    if (!ai || !target)
+        return false;
+
+    auto* value = dynamic_cast<HelpTargetValue*>(ai->GetAiObjectContext()->GetValue<ObjectGuid>("help target"));
+    return value && value->helpingAgainst == target->GetObjectGuid();
 }
 
 bool HelpTargetValue::CanSpareTheTime()

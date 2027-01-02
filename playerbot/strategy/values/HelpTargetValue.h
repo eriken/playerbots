@@ -12,7 +12,12 @@ namespace ai
 
         ObjectGuid Calculate() override;
 
+        // It helps against this one, or is thinking about it: that somebody else hit it first is no matter then.
+        static bool IsHelpingAgainst(Player* bot, Unit* target);
+
     private:
+        ObjectGuid helpingAgainst; // kept through the fight, also once the neighbour does better
+
         bool CanSpareTheTime();
         static bool IsLosing(Player* neighbour, std::list<Creature*> const& attackers);
         static uint32 HelpersOn(Unit* target, Player* neighbour);

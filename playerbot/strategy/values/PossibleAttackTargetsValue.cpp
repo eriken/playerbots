@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "PossibleAttackTargetsValue.h"
+#include "HelpTargetValue.h"
 #include "PossibleTargetsValue.h"
 
 #include "playerbot/ServerFacade.h"
@@ -345,6 +346,9 @@ bool PossibleAttackTargetsValue::IsTapped(Unit* target, Player* player)
                 return true;
 
             if (creature->IsTappedBy(player)) //Target is tapped by player.
+                return true;
+
+            if (HelpTargetValue::IsHelpingAgainst(player, target)) //Somebody is losing to it, and keeps the kill.
                 return true;
 
             if (master && target->getThreatManager().getThreat(master)) //Master as threat
