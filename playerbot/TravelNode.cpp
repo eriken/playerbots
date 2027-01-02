@@ -2164,7 +2164,9 @@ TravelNodeRoute TravelNodeMap::getRoute(WorldPosition startPos, WorldPosition en
                 {
                     endPath = endNodePosition.getPathTo(endPos, unit);
 
-                    bool hasPath = endPos.isPathTo(endPath, 1.0f);
+                    // Somebody can stand a little off where one can walk: two trainers of the dwarf shamans did, and no route from afar
+                    // led to them. Three bots stood for up to a day (2027-01-02). That near one can talk to them.
+                    bool hasPath = endPos.isPathTo(endPath, 3.0f);
 
                     if (!hasPath)
                     {
