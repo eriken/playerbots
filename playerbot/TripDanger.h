@@ -21,6 +21,7 @@ namespace ai
 
         // The mean level of those creatures in the square of 100 yards around a place, 0 where there are none. A camp counts as
         // two levels higher, a big one as four. Elites near by and at that height count as ten more, one by itself as five.
+        // The highest of the other side's people within 80 yards counts for itself.
         uint8 HostileLevel(uint32 map, float x, float y, float z, bool alliance);
 
         // How many times as far a yard counts among creatures of that level: 1 up to three levels above the traveller, 6 at most.

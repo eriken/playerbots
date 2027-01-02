@@ -833,6 +833,32 @@ void TestRegistry::RegisterMoveTests()
         gmVisible
     });
 
+    // Guards of 55 vanished in one average with the wildlife around their town: half of the 59 bots they killed in a morning died
+    // where the map saw nothing (2027-01-02). Zaricotl was left out as a rare one, and is there nearly always.
+    RegisterTest("travel_guards_count_for_themselves_alliance", {
+        gmInvisible,
+        "monitor time > 5 => pass \"Horde guards count for the Alliance only\"",
+        "require bot is level=35 class=warrior race=human",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "require area level 0;-71;-726;67 55-55", // By Tarren Mill
+        "require area level 0;-851;-539;11 0-40", // Southshore
+        "require area level 0;-6784;-2932;241 55-55", // Zaricotl
+        "observe",
+        gmVisible
+    });
+
+    RegisterTest("travel_guards_count_for_themselves_horde", {
+        gmInvisible,
+        "monitor time > 5 => pass \"Alliance guards count for the Horde only\"",
+        "require bot is level=35 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-grind",
+        "require area level 0;-71;-726;67 0-40", // By Tarren Mill
+        "require area level 0;-851;-539;11 55-55", // Southshore
+        "require area level 0;-6784;-2932;241 55-55", // Zaricotl
+        "observe",
+        gmVisible
+    });
+
     RegisterTest("travel_way_through_jungle_fine_at_45", {
         gmInvisible,
         "monitor time > 5 => pass \"The jungle is fine for a bot of 45\"",
