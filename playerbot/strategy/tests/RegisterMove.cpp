@@ -1116,6 +1116,52 @@ void TestRegistry::RegisterMoveTests()
         "observe"
     });
 
+    // An elite well below the helper, or one of its level that is nearly beaten (2027-01-02). Any other would kill the two.
+    RegisterTest("fight_helps_against_low_elite", {
+        needAlive,
+        "monitor attacks focus => pass \"It helps against the elite after <time elapsed>\"",
+        "monitor time > 40 => fail \"It leaves its neighbour to the elite\"",
+        "require bot is level=26 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,-attack tagged",
+        "teleport 1;-2254;-818;-4.2;0",
+        "wait 3",
+        "spawn level=22 class=warrior race=orc login=1 group=",
+        "wait 5",
+        "neighbour in trouble 3861 dist=25 level=19",
+        "nc +grind",
+        "observe"
+    });
+
+    RegisterTest("fight_helps_finish_elite", {
+        needAlive,
+        "monitor attacks focus => pass \"It helps against the elite after <time elapsed>\"",
+        "monitor time > 40 => fail \"It leaves its neighbour to the elite\"",
+        "require bot is level=20 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,-attack tagged",
+        "teleport 1;-2879;283;91.4;0",
+        "wait 3",
+        "spawn level=20 class=warrior race=orc login=1 group=",
+        "wait 5",
+        "neighbour in trouble 3861 dist=18 level=20 wound=45 hurt=48",
+        "nc +grind",
+        "observe"
+    });
+
+    RegisterTest("fight_leaves_fresh_elite", {
+        needAlive,
+        "monitor attacks focus => fail \"It attacks an elite of its own level\"",
+        "monitor time > 25 => pass \"It leaves the elite alone\"",
+        "require bot is level=20 class=warrior race=orc",
+        "nc -bg,-travel,-rpg,-wander,-loot,-gather,-grind,-attack tagged",
+        "teleport 1;-2179;84;40.5;0",
+        "wait 3",
+        "spawn level=28 class=warrior race=orc login=1 group=",
+        "wait 5",
+        "neighbour in trouble 3861 dist=30 level=20 wound=60 hp=4",
+        "nc +grind",
+        "observe"
+    });
+
     // Each city has its own version of a class quest, for the same reward: one is enough. A rogue's dagger from Ironforge,
     // Stormwind (2206) or Darnassus (2242), a warrior's Defensive Stance from Stormwind, Ironforge (1679) or Darnassus (1684).
     RegisterTest("quest_class_one_version_rogue", {

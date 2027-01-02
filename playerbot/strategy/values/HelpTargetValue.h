@@ -5,7 +5,8 @@ namespace ai
 {
     // The creature a bot on its own takes on to help a bot nearby. One that is losing its fight is always helped, any other once
     // in a while: help with the one creature, then move on (the user, 2027-01-02). Neither says a word, and they don't
-    // group up: the kill stays with the one who began it.
+    // group up: the kill stays with the one who began it. Elites only where the helper can make the difference: well below
+    // its level, or nearly beaten by one that is losing.
     class HelpTargetValue : public TargetValue
     {
     public:

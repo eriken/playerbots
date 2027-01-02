@@ -287,8 +287,8 @@ namespace ai
         std::string GetName() const override { return "wound"; }
     };
 
-    // neighbour in trouble <creature> [dist=<yards>] [level=<level>] [wound=<percent>]: the spawned bot, no party member, stands that
-    // far off with that much health left, and the creature is at it.
+    // neighbour in trouble <creature> [dist=<yards>] [level=<level>] [wound=<percent>] [hurt=<percent>] [hp=<times>]: the spawned
+    // bot, no party member, stands that far off with "wound" health left, and the creature, with "hurt" health left, is at it.
     class CommandNeighbourInTrouble : public TestCommand
     {
     public:

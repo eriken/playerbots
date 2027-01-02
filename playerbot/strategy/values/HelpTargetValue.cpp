@@ -15,6 +15,9 @@ static const uint32 HELP_MAX_HELPERS = 2;   // on one creature
 static const time_t HELP_AGAIN_AFTER = 5 * MINUTE; // the same one, unless it is losing: two that hunt side by side would share every kill
 static const float HELP_WORTH_IT = 30.0f;   // health of the creature in percent. Below that it is dead before the helper is there
 static const uint32 HELP_MAX_ATTACKERS = 3; // more than that would only cost the helper's life too
+static const int32 HELP_MAX_LEVELS_ABOVE = 3;
+static const int32 HELP_ELITE_BELOW = 5;      // an elite this many levels below the helper is like any other creature
+static const float HELP_ELITE_BEATEN = 50.0f; // health in percent below which one of up to the helper's level can be finished by two
 
 ObjectGuid HelpTargetValue::Calculate()
 {
@@ -42,21 +45,28 @@ ObjectGuid HelpTargetValue::Calculate()
 
         std::list<Creature*> attackers;
         bool hopeless = false;
+        uint32 toughElites = 0;
         for (Unit* attacker : neighbour->getAttackers())
         {
             if (!attacker->IsCreature() || !attacker->IsAlive() || attacker->GetVictim() != neighbour)
                 continue;
 
             Creature* creature = static_cast<Creature*>(attacker);
-            hopeless |= creature->IsElite() || int32(creature->GetLevel()) > int32(bot->GetLevel()) + 3;
+            const int32 levelsAbove = int32(creature->GetLevel()) - int32(bot->GetLevel());
+            if (creature->IsElite() && levelsAbove > -HELP_ELITE_BELOW)
+            {
+                ++toughElites;
+                hopeless |= levelsAbove > 0 || creature->GetHealthPercent() >= HELP_ELITE_BEATEN;
+            }
+            hopeless |= creature->IsWorldBoss() || levelsAbove > HELP_MAX_LEVELS_ABOVE;
             attackers.push_back(creature);
         }
 
-        if (attackers.empty() || hopeless || attackers.size() > HELP_MAX_ATTACKERS)
+        if (attackers.empty() || hopeless || toughElites > 1 || attackers.size() > HELP_MAX_ATTACKERS)
             continue;
 
         const bool losing = IsLosing(neighbour, attackers);
-        if (bestLosing && !losing)
+        if (!losing && (bestLosing || toughElites))
             continue;
 
         for (Creature* creature : attackers)
@@ -141,7 +151,7 @@ bool HelpTargetValue::IsLosing(Player* neighbour, std::list<Creature*> const& at
     const float health = neighbour->GetHealthPercent();
     float theirs = 0.0f;
     for (Creature const* creature : attackers)
-        theirs += creature->GetHealthPercent();
+        theirs += creature->GetHealthPercent() * (creature->IsElite() ? 2.0f : 1.0f); // It has more of it, and hits harder
 
     return health < 80.0f && health + 15.0f < theirs;
 }

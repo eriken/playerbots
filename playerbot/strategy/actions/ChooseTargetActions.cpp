@@ -127,7 +127,7 @@ bool ai::AttackAnythingAction::Execute(Event& event)
     std::string note;
     if (Unit* target = GetTarget(); target && AI_VALUE(ObjectGuid, "help target") == target->GetObjectGuid())
     {
-        note = "help";
+        note = target->IsCreature() && static_cast<Creature*>(target)->IsElite() ? "help elite" : "help";
         HelpTargetValue::Began(bot, target);
     }
     else if (target && target->IsCreature() && SoloPull::Allowed(ai))

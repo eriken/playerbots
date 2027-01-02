@@ -206,7 +206,7 @@ void FightWatch::Update(PlayerbotAI* ai)
             seen.insert(attacker->GetObjectGuid());
 
     // The creature mostly stays on the one that is helped, and the helper never was its victim: such a fight was not counted.
-    if (pull == "help" && bot->GetVictim() && bot->GetVictim()->GetObjectGuid() == target && bot->IsInCombat())
+    if (pull.rfind("help", 0) == 0 && bot->GetVictim() && bot->GetVictim()->GetObjectGuid() == target && bot->IsInCombat())
         seen.insert(target);
 
     const time_t lasted = time(nullptr) - start;
